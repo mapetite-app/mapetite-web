@@ -962,6 +962,7 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
               userPos={c.pos}
               googlePlaceId={openCard.id}
               booking={c.bookingMode ? c.booking : null}
+              gruppo={c.bookingMode ? c.booking?.people ?? null : null}
             />
           </div>
         </div>

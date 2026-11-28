@@ -6,13 +6,15 @@ import { fraseApertura } from "@/lib/aperto-dal";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { oggiRomaFeste, pulisciMenuFeste, rigaMenuFeste } from "@/lib/menu-feste";
 import { fraseGlutineLocale, pulisciGlutineLocale } from "@/lib/glutine-locale";
+import { useOptIn } from "@/lib/beta";
+import { TAVOLATA_DA, pezziTavolate, pulisciTavolate, troppiPer } from "@/lib/tavolate";
 
 // Parola del titolare nella scheda (POSIZIONAMENTO.md: "al massimo un badge e una riga"):
 // se il titolare l'ha detto, "🌙 Martedì c'è posto". Solo locali verificati; per tutti gli altri
 // non compare niente (nemmeno uno spazio vuoto). Dati da /api/ristoratore/serate.
 // Il badge "Verificato" non sta qui: la scheda lo mette come spunta accanto al nome (Semplificare,
 // 20/10), la pagina pubblica del locale ha il suo.
-export type InfoLocale = { verificato: boolean; giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: { min?: unknown; max?: unknown; bevande?: unknown } | null; omaggio?: { testo?: unknown; soglia?: unknown } | null; feste?: { prezzo?: unknown; bevande?: unknown; giorni?: unknown; gruppi?: unknown; at?: unknown } | null; glutine?: { piatti?: unknown; separati?: unknown; afc?: unknown; at?: unknown } | null };
+export type InfoLocale = { verificato: boolean; giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: { min?: unknown; max?: unknown; bevande?: unknown } | null; omaggio?: { testo?: unknown; soglia?: unknown } | null; feste?: { prezzo?: unknown; bevande?: unknown; giorni?: unknown; gruppi?: unknown; at?: unknown } | null; glutine?: { piatti?: unknown; separati?: unknown; afc?: unknown; at?: unknown } | null; tavolate?: { max?: unknown; caparra?: unknown; disdetta?: unknown; at?: unknown } | null };
 
 // Una sola richiesta per locale anche se la scheda la chiede da più punti (pillole e omaggio):
 // la risposta resta in memoria 60 secondi, poi si rilegge (il titolare può averla cambiata).
@@ -114,6 +116,27 @@ export function PrezzoLocale({ info }: { info: InfoLocale | null }) {
       ))}
       <span className="font-sans font-normal text-text-muted">dice il locale</span>
     </span>
+  );
+}
+
+/** Le regole del locale per i gruppi (PROPOSTE.md 95), solo per chi organizza una tavolata (`persone` ≥ 6):
+ *  "👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale".
+ *  Se il gruppo supera il massimo, prima la frase che lo dice. Senza dati del titolare niente (mai indovinate). */
+export function TavolateRiga({ info, persone, className = "" }: { info: InfoLocale | null; persone: number | null | undefined; className?: string }) {
+  // Bocciata due volte (28/11): spenta per tutti, si prova con ?beta=tavolate.
+  const acceso = useOptIn("tavolate");
+  if (!acceso || !persone || persone < TAVOLATA_DA || !info?.verificato || !info.tavolate) return null;
+  const t = pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at);
+  const pezzi = pezziTavolate(t);
+  if (!pezzi.length) return null;
+  const troppi = troppiPer(t, persone);
+  return (
+    <p data-testid="tavolate-scheda" className={`text-[13px] font-sans leading-snug text-text ${className}`}>
+      {troppi && <span data-testid="tavolate-troppi" className="block font-display font-semibold text-error">{troppi}</span>}
+      <span aria-hidden>👥 </span>
+      <span className="font-display font-semibold text-brand">{pezzi.join("\u00a0· ")}</span>
+      <span className="text-text-muted">{"\u00a0· dice il locale"}</span>
+    </p>
   );
 }
 

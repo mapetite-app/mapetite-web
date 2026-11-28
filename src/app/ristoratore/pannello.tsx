@@ -12,6 +12,8 @@ import PrezzoMedio from "./prezzo-medio";
 import MenuFesteModulo from "./menu-feste";
 import GlutineModulo from "./glutine-locale";
 import type { GlutineLocale } from "@/lib/glutine-locale";
+import TavolateModulo, { SoloConTavolate } from "./tavolate-locale";
+import type { Tavolate } from "@/lib/tavolate";
 import { oggiRomaFeste, stagioneMenu, type MenuFeste } from "@/lib/menu-feste";
 import OmaggioRitorno from "./omaggio";
 import type { Omaggio } from "@/lib/omaggio";
@@ -383,7 +385,7 @@ export default function Pannello({
   demo?: boolean;
   avviso?: string | null;
   vista?: string;
-  serate?: { giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: Prezzo | null; feste?: MenuFeste | null; glutine?: GlutineLocale | null; omaggio?: Omaggio | null; codiceOggi?: string | null; omaggiMostrati?: number };
+  serate?: { giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: Prezzo | null; feste?: MenuFeste | null; glutine?: GlutineLocale | null; tavolate?: Tavolate | null; omaggio?: Omaggio | null; codiceOggi?: string | null; omaggiMostrati?: number };
   prenotazioni?: { tavoli: number; diParola: number; persone: number; personeParola: number } | null;
   // Proposta 58: tra chi ti vuole provare, quanti l'hanno salvato su consiglio di un amico. Solo il numero, mai chi.
   passaparola?: number;
@@ -629,6 +631,12 @@ export default function Pannello({
       <Sezione titolo="Senza glutine" nota="Tre scelte a tocco. Lo vede chi apre la tua scheda, accanto a quello che dicono le recensioni." piano="Verified" testId="pannello-glutine">
         <GlutineModulo placeId={locale.id} iniziale={demo ? { piatti: "richiesta", separati: true, afc: null, at: new Date().toISOString() } : serate.glutine ?? null} verificato={verificato} demo={demo} />
       </Sezione>
+      {/* "Per le tavolate" (PROPOSTE.md, proposta 95): tre scelte a tocco, le vede solo chi organizza un gruppo. */}
+      <SoloConTavolate>
+      <Sezione titolo="Per le tavolate" nota="Le vede solo chi organizza un gruppo: chi cerca per 6 o più, o vota il posto con gli amici." piano="Verified" testId="pannello-tavolate">
+        <TavolateModulo placeId={locale.id} iniziale={demo ? { max: 14, caparra: 10, disdetta: 48, at: new Date().toISOString() } : serate.tavolate ?? null} verificato={verificato} demo={demo} />
+      </Sezione>
+      </SoloConTavolate>
       <Sezione titolo="Serate tranquille" nota="I giorni in cui di solito hai posto. Chi ti ha salvato lo vede nella tua scheda: niente sconti, niente commissioni." piano="Verified" testId="pannello-serate">
         <SerateTranquille placeId={locale.id} iniziali={demo ? [2, 3] : serate.giorni} at={demo ? new Date().toISOString() : serate.at} verificato={verificato} demo={demo} />
       </Sezione>

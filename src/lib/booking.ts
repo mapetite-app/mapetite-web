@@ -29,6 +29,8 @@ const NUMBER_WORDS: Record<string, number> = {
 const NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")})`;
 // Per le persone niente "uno/una" ("prenota per una cena") e niente "sei" ("sei libero?").
 const PEOPLE_NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).filter((w) => !["uno", "una", "sei"].includes(w)).join("|")})`;
+// Dopo il numero: euro, minuti, chilometri, anni, "a testa" dicono altro (revisori 28/11, proposta 95).
+const NON_PERSONE = "(?!\\s?(?:€|euro\\b|eur\\b|minut|min\\b|km\\b|chilometr|metri\\b|anni\\b|a testa|a persona|per persona|%))";
 const toNum = (s: string): number => (/^\d+$/.test(s) ? Number(s) : NUMBER_WORDS[s] ?? NaN);
 
 export function dateKey(d: Date): string {
@@ -107,14 +109,15 @@ export function parseBooking(text: string, now: Date = new Date()): ParsedBookin
   if (time) evening = evening || Number(time.slice(0, 2)) >= 18;
 
   // Persone: "per 2", "in 4", "per due", "2 persone", "siamo in 3", "per noi due"
+  // Revisori 28/11 (proposta 95): "per 30 euro", "in 10 minuti", "per 18 anni", "per 30 a testa" non sono persone.
   let people: number | null = null;
-  const pm = t.match(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)`))
+  const pm = t.match(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}`))
     ?? t.match(new RegExp(`\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b`));
   if (pm) {
     const n = toNum(pm[1]);
     if (n >= 1 && n <= 30) {
       people = n;
-      take(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)`));
+      take(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}`));
       take(new RegExp(`\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b`));
     }
   } else if (/\b(in due|per due|in coppia|io e (la mia|il mio)|anniversario)\b/.test(t)) {
