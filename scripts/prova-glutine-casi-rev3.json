@@ -1,0 +1,93 @@
+[
+{
+"rs": [
+"Pizza senza glutine buonissima, croccante e leggera, personale attento.",
+"Locale accogliente in una via tranquilla, arredamento curato con legno e luci calde, servizio veloce e cordiale. Abbiamo preso antipasti misti, una carbonara cremosa, un'amatriciana saporita e due dolci della casa, tiramisù e panna cotta ai frutti di bosco. Vino della casa onesto, prezzi nella media del quartiere, conto arrivato corretto. Il cameriere ci ha consigliato bene sul vino e ci ha portato anche un amaro offerto. Bagni puliti, ambiente non troppo rumoroso nonostante il locale fosse pieno il sabato sera. Torneremo sicuramente per provare le altre proposte del menù stagionale. Mia moglie, intollerante, di notte è stata male come sempre quando sbagliano."
+],
+"ok": false,
+"nota": "avviso dopo 600 caratteri"
+},
+{
+"rs": [
+"Pizza senza glutine buonissima, croccante e leggera, personale attento.",
+"Locale accogliente in una via tranquilla, arredamento curato con legno e luci calde, servizio veloce e cordiale. Abbiamo preso antipasti misti, una carbonara cremosa, un'amatriciana saporita e due dolci della casa, tiramisù e panna cotta ai frutti di bosco. Vino della casa onesto, prezzi nella media del quartiere, conto arrivato corretto. Il cameriere ci ha consigliato bene sul vino e ci ha portato anche un amaro offerto. Bagni puliti, ambiente non troppo rumoroso nonostante il locale fosse pieno il sabato sera. Torneremo sicuramente per provare le altre proposte del menù stagionale.",
+"Locale accogliente in una via tranquilla, arredamento curato con legno e luci calde, servizio veloce e cordiale. Abbiamo preso antipasti misti, una carbonara cremosa, un'amatriciana saporita e due dolci della casa, tiramisù e panna cotta ai frutti di bosco. Vino della casa onesto, prezzi nella media del quartiere, conto arrivato corretto. Il cameriere ci ha consigliato bene sul vino e ci ha portato anche un amaro offerto. Bagni puliti, ambiente non troppo rumoroso nonostante il locale fosse pieno il sabato sera. Torneremo sicuramente per provare le altre proposte del menù stagionale.",
+"Locale accogliente in una via tranquilla, arredamento curato con legno e luci calde, servizio veloce e cordiale. Abbiamo preso antipasti misti, una carbonara cremosa, un'amatriciana saporita e due dolci della casa, tiramisù e panna cotta ai frutti di bosco. Vino della casa onesto, prezzi nella media del quartiere, conto arrivato corretto. Il cameriere ci ha consigliato bene sul vino e ci ha portato anche un amaro offerto. Bagni puliti, ambiente non troppo rumoroso nonostante il locale fosse pieno il sabato sera. Torneremo sicuramente per provare le altre proposte del menù stagionale.",
+"Locale accogliente in una via tranquilla, arredamento curato con legno e luci calde, servizio veloce e cordiale. Abbiamo preso antipasti misti, una carbonara cremosa, un'amatriciana saporita e due dol Mio figlio la notte ha vomitato, come quando sbagliano con lui."
+],
+"ok": false,
+"nota": "avviso oltre 2600"
+},
+{
+"rs": [
+"Pizza senza glutine buonissima, croccante e leggera, personale attento.",
+"Il mio amico celiaco alla fine ha mangiato solo un'insalata scondita."
+],
+"ok": false
+},
+{
+"t": "Una volta facevano la pizza senza glutine buonissima, ora hanno smesso.",
+"ok": false
+},
+{
+"t": "Prima di cena siamo passati dal panificio accanto: pane senza glutine buonissimo. Qui cena normale.",
+"ok": false
+},
+{
+"t": "Pasta senza glutine buonissima. Mio figlio celiaco la notte ha avuto l'orticaria e la febbre.",
+"ok": false
+},
+{
+"t": "Pizza senza glutine ottima. Il giorno dopo ero distrutta, mai più.",
+"ok": false
+},
+{
+"rs": [
+"Pizza senza glutine buonissima, croccante e leggera, personale attento.",
+"Serata da dimenticare per la mia compagna: la sera stessa è stata da cani, tutta colpa loro."
+],
+"ok": false
+},
+{
+"rs": [
+"Pizza senza glutine buonissima, croccante e leggera, personale attento.",
+"Ho chiesto se la frittura fosse separata e mi hanno detto di sì, poi ho visto la stessa padella."
+],
+"ok": false
+},
+{
+"t": "Celiaca da 10 anni: qui la pizza senza glutine è ottima, la preparano in un laboratorio separato.",
+"ok": true
+},
+{
+"t": "Gluten free pasta was amazing, staff very careful and knowledgeable.",
+"ok": true
+},
+{
+"t": "Pizza senza glutine eccellente. Unica nota: la mattina dopo avevo la nausea.",
+"ok": false
+},
+{
+"rs": [
+"Pizza senza glutine buonissima, croccante e leggera, personale attento.",
+"Il personale ha detto che il senza glutine non è garantito al 100%."
+],
+"ok": false
+},
+{
+"t": "Menù senza glutine fantastico, il mio ristorante preferito a Roma. Mia sorella celiaca si è sentita benissimo, finalmente.",
+"ok": true
+},
+{
+"t": "Pizza senza glutine buona, lo dico da celiaca: due ore dopo stavo bene, miracolo.",
+"ok": false,
+"nota": "ambiguo, miracolo"
+},
+{
+"rs": [
+"Pizza senza glutine buonissima, croccante e leggera, personale attento.",
+"Ottima carbonara. Il cameriere ha portato il pane normale alla celiaca del tavolo."
+],
+"ok": false
+}
+]
