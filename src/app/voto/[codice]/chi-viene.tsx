@@ -7,6 +7,7 @@ import { trackFeature } from "@/lib/track";
 import { PERSONE_MAX, PERSONE_MIN, TAVOLO_GIORNI, daAvvisare, giornoRoma, messaggioNumero, quandoTavolo, type VotoPosto, type VotoStato } from "@/lib/voto-gruppo";
 import { chiHaVotato } from "./chi-ha-votato";
 import { useInfoLocale } from "@/components/posto-locale";
+import { useOptIn } from "@/lib/beta";
 import { caparraPer, pezziTavolate, pulisciTavolate, scadenzaDisdetta, troppiPer } from "@/lib/tavolate";
 
 // "Chi viene?" (proposta 94): dopo il voto, il link diventa la conferma. Chi ha proposto dice quando e per
@@ -208,7 +209,8 @@ export function AvvisaLocale({ stato, posto, telefono, nome, onStato }: { stato:
  *  Solo se il titolare verificato l'ha detto; altrimenti niente. */
 export function TavolateVoto({ posto, tavolo }: { posto: VotoPosto; tavolo: { alle: string; persone: number } | null }) {
   const info = useInfoLocale(posto.id);
-  const t = info?.verificato && info.tavolate ? pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at) : null;
+  const acceso = useOptIn("tavolate"); // spenta per tutti dopo due bocciature (28/11), ?beta=tavolate
+  const t = acceso && info?.verificato && info.tavolate ? pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at) : null;
   if (!t) return null;
   const righe: { id: string; testo: string; forte?: boolean }[] = [];
   if (tavolo) {

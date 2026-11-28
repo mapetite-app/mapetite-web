@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
+import { useOptIn } from "@/lib/beta";
 import { DISDETTA_ORE, TAVOLATE_MAX, TAVOLATE_MIN, pezziTavolate, pulisciTavolate, type Tavolate } from "@/lib/tavolate";
 
 // "Per le tavolate" nel pannello del ristoratore (PROPOSTE.md, proposta 95): tre scelte a tocco, niente testo libero.
@@ -74,7 +75,7 @@ export default function TavolateModulo({ placeId, iniziale, verificato, demo }: 
         ) : (
           <>
             <Contatore etichetta="Tavolate fino a" testId="tavolate-max" valore={scelta.max} min={TAVOLATE_MIN} max={TAVOLATE_MAX} onCambia={(n) => cambia({ max: n })} />
-            <button type="button" data-testid="tavolate-max-togli" aria-label="Non dire il massimo" onClick={() => cambia({ max: null })} className="min-h-11 px-2 text-sm font-display font-semibold text-text-muted underline underline-offset-2">No</button>
+            <button type="button" data-testid="tavolate-max-togli" aria-label="Non dire il massimo" onClick={() => cambia({ max: null })} className="min-h-11 px-2 text-sm font-display font-semibold text-text-muted underline underline-offset-2">Togli</button>
           </>
         )}
       </div>
@@ -119,11 +120,16 @@ export default function TavolateModulo({ placeId, iniziale, verificato, demo }: 
       </div>
       <p data-testid="tavolate-anteprima" className="mt-3 text-xs font-sans leading-snug text-text-muted">
         {pezzi.length ? (
-          <>A chi organizza un gruppo: <strong className="font-display text-text">👥 {pezzi.join(" · ")}</strong> · dice il locale. Con la data del tavolo, anche fino a quando si disdice gratis.</>
+          <>A chi organizza un gruppo: <strong className="font-display text-text">👥 {pezzi.join(" · ")}</strong> · dice il locale.</>
         ) : (
           "Niente detto: chi organizza un gruppo non vede nessuna regola."
         )}
       </p>
     </div>
   );
+}
+
+/** Spenta per tutti dopo due bocciature (28/11): la sezione del pannello si vede solo con ?beta=tavolate. */
+export function SoloConTavolate({ children }: { children: React.ReactNode }) {
+  return useOptIn("tavolate") ? <>{children}</> : null;
 }

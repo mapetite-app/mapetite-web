@@ -6,6 +6,7 @@ import { fraseApertura } from "@/lib/aperto-dal";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { oggiRomaFeste, pulisciMenuFeste, rigaMenuFeste } from "@/lib/menu-feste";
 import { fraseGlutineLocale, pulisciGlutineLocale } from "@/lib/glutine-locale";
+import { useOptIn } from "@/lib/beta";
 import { TAVOLATA_DA, pezziTavolate, pulisciTavolate, troppiPer } from "@/lib/tavolate";
 
 // Parola del titolare nella scheda (POSIZIONAMENTO.md: "al massimo un badge e una riga"):
@@ -122,7 +123,9 @@ export function PrezzoLocale({ info }: { info: InfoLocale | null }) {
  *  "👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale".
  *  Se il gruppo supera il massimo, prima la frase che lo dice. Senza dati del titolare niente (mai indovinate). */
 export function TavolateRiga({ info, persone, className = "" }: { info: InfoLocale | null; persone: number | null | undefined; className?: string }) {
-  if (!persone || persone < TAVOLATA_DA || !info?.verificato || !info.tavolate) return null;
+  // Bocciata due volte (28/11): spenta per tutti, si prova con ?beta=tavolate.
+  const acceso = useOptIn("tavolate");
+  if (!acceso || !persone || persone < TAVOLATA_DA || !info?.verificato || !info.tavolate) return null;
   const t = pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at);
   const pezzi = pezziTavolate(t);
   if (!pezzi.length) return null;

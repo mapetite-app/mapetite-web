@@ -170,7 +170,7 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
       {/* Minore della 94: passate 3 ore dalla cena non si risponde più; la pagina lo dice invece di restare vuota. */}
       {conTavolo && !risposte && (
         <p data-testid="cena-passata" suppressHydrationWarning className="px-5 pt-4 text-center text-sm font-sans text-text-muted">
-          {(() => { const n = stato.presenze.filter((p) => p.ciSono).length; return n >= 2 ? `La cena è passata · eravate in ${n}` : "La cena è passata"; })()}
+          {(() => { const n = stato.presenze.filter((p) => p.ciSono).length; return n >= 2 ? `La cena è passata · in ${n} avevano detto sì` : "La cena è passata"; })()}
         </p>
       )}
 

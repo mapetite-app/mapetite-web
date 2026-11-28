@@ -8463,7 +8463,9 @@ else {
       const jt = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
       ok(jt.glutine == null && JSON.stringify(jt.giorni) === "[5]" && (await gm.getByTestId("glutine-piatti-richiesta").getAttribute("aria-pressed")) === "false", `pannello: 'Togli' leva il senza glutine dalla scheda e svuota le scelte (${JSON.stringify(jt.glutine)})`); }
     // "Per le tavolate" (proposta 95): tre scelte a tocco, si salva, la scheda rilegge, "Togli" svuota.
-    { const tm = rp.getByTestId("tavolate-modulo");
+    { ok((await rp.getByTestId("pannello-tavolate").count()) === 0, "pannello: 'Per le tavolate' spenta per tutti (serve ?beta=tavolate)");
+      await rp.goto(`${BASE}/ristoratore/${LOC}?vista=promozione&beta=tavolate`, { waitUntil: "networkidle" });
+      const tm = rp.getByTestId("tavolate-modulo");
       ok((await rp.getByTestId("pannello-tavolate").count()) === 1 && await tm.getByTestId("tavolate-salva").isDisabled(), "pannello: 'Per le tavolate' c'è, Salva spento finché non si sceglie");
       await tm.getByTestId("tavolate-max-metti").click();
       await tm.getByTestId("tavolate-max-piu").click(); await tm.getByTestId("tavolate-max-piu").click();
@@ -12984,6 +12986,7 @@ else {
   // Proposta 95: Trattoria Prima (T1) ha detto le sue regole per le tavolate (cookie del giro al posto di places).
   await ctx.addCookies([{ name: "e2e_serate", value: encodeURIComponent(JSON.stringify({ id: "T1", verificato: true, giorni: [], tavolate: { max: 14, caparra: 6, disdetta: 48, at: new Date().toISOString() } })), url: BASE }]);
   { const r = m.c.request;
+    await mp.evaluate(() => { try { localStorage.setItem("mapetite.beta", "tavolate"); } catch { /* ignorato */ } }); // proposta 95 spenta per tutti
     await mp.reload({ waitUntil: "networkidle" }); // chiude il foglio Prenota aperto dal passo prima
     await mp.getByTestId("tavolate-regole").waitFor({ timeout: 4000 }).catch(() => {});
     ok(((await mp.getByTestId("tavolate-regole").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ") === "Tavolate fino a 14 · caparra da 6 persone · disdetta gratis fino a 48 ore prima", "tavolate nel voto: prima di prenotare chi organizza vede le regole del locale");
@@ -13068,7 +13071,7 @@ else {
     const tardiva = await r.post(`${BASE}/api/voto/${codice}/presenza`, { data: { nome: "Marco", ciSono: false } });
     ok((await m.p.getByTestId("ci-sei").count()) === 0 && tardiva.status() === 409, `chi viene: dopo la cena niente domanda, risposta rifiutata (${tardiva.status()})`);
     { const t = ((await m.p.getByTestId("cena-passata").textContent().catch(() => "")) ?? "").trim();
-      ok(t === "La cena è passata · eravate in 2", `chi viene: dopo la cena la pagina lo dice, con quanti eravate (${t})`); }
+      ok(t === "La cena è passata · in 2 avevano detto sì", `chi viene: dopo la cena la pagina lo dice, con quanti eravate (${t})`); }
   }
   await ctx.clearCookies({ name: "e2e_voto_ora" }).catch(() => {});
   await g.c.close(); await m.c.close(); await mp.close();
@@ -13288,8 +13291,8 @@ else {
   ok(!/sicur|garant|rimbors|€|euro/i.test(P(14, 10, 48) + P(null, 0, 24)), "tavolate: mai importi né garanzie (dice solo la regola)");
   { const bk = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
     const pr = (q) => tv.personeDallaRicerca(q, (t) => bk.parseBooking(t));
-    const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10 };
-    const sbagli = Object.entries(casi).filter(([q, n]) => (pr(q) ?? null) !== n).map(([q]) => `${q} → ${pr(q)}`);
+    const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10, "cena per 30 a testa": null, "festa per 18 anni": null, "compleanno per 18 anni in 12": 12, "tavolo per 4 domani alle 21": 4 };
+    const sbagli = Object.entries(casi).filter(([q, n]) => (pr(q) ?? null) !== n || (bk.parseBooking(q).people ?? null) !== n).map(([q]) => `${q} → ${pr(q)} / ${bk.parseBooking(q).people}`);
     ok(sbagli.length === 0, `tavolate: le persone della ricerca, mai euro, minuti o chilometri (revisore 28/11) (${sbagli.join(" | ")})`); }
   const tc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   await tc.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });
@@ -13304,8 +13307,8 @@ else {
   await tc.route("**/api/ristoratore/serate**", (r) => r.fulfill({ json: new URL(r.request().url()).searchParams.get("id") === "V1" ? { verificato: true, giorni: [], at: null, tavolate: { max: maxV1, caparra: 10, disdetta: 48, at: new Date().toISOString() } } : { verificato: true, giorni: [], at: null } }));
   const tp = await tc.newPage();
   const terr = []; tp.on("pageerror", (e) => terr.push(e.message));
-  const apriT = async (q, nome) => {
-    await tp.goto(`${BASE}/mappa?q=${encodeURIComponent(q)}&at=41.888,12.53`, { waitUntil: "networkidle" });
+  const apriT = async (q, nome, beta = "") => {
+    await tp.goto(`${BASE}/mappa?q=${encodeURIComponent(q)}&at=41.888,12.53${beta}`, { waitUntil: "networkidle" });
     const card = tp.locator("ul.snap-x li").filter({ hasText: nome }).first();
     await card.click();
     if (!(await tp.locator("h2", { hasText: nome }).isVisible().catch(() => false))) { await tp.waitForTimeout(500); await card.click(); }
@@ -13313,6 +13316,8 @@ else {
     await tp.waitForTimeout(1200);
   };
   await apriT("osteria per 8 a Roma", "Osteria dei Gruppi");
+  ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: spenta per tutti dopo due bocciature (senza ?beta=tavolate niente riga)");
+  await apriT("osteria per 8 a Roma", "Osteria dei Gruppi", "&beta=tavolate");
   { const t = ((await tp.getByTestId("tavolate-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
     const b = await tp.getByTestId("tavolate-scheda").boundingBox().catch(() => null);
     ok(t.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale") && (await tp.getByTestId("tavolate-troppi").count()) === 0 && b != null && b.y + b.height < 844, `tavolate: cercando 'per 8' la scheda dice le regole del locale, in vista (${t})`);
