@@ -4,6 +4,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore,
 import type { Orari } from "@/lib/orari";
 import type { Glutine } from "@/lib/glutine";
 import { parseBooking, type BookingDetails } from "@/lib/booking";
+import { personeDallaRicerca } from "@/lib/tavolate";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Map, { Layer, Marker, Source } from "react-map-gl/mapbox";
@@ -2466,7 +2467,7 @@ export default function MapView({
   // "‹ 2 di 8 ›" nella barra azioni della scheda: posizione del locale aperto tra i risultati (stesso ordine del
   // carosello) e passaggio al vicino senza tornare alla lista.
   // "Per le tavolate" (proposta 95): "trattoria per 8 a Monti" → la scheda mostra le regole del locale per i gruppi.
-  const gruppoRicerca = useMemo(() => (view === "all" && aiSearch?.query ? parseBooking(aiSearch.query).people : null), [view, aiSearch?.query]);
+  const gruppoRicerca = useMemo(() => (view === "all" && aiSearch?.query ? personeDallaRicerca(aiSearch.query, (t) => parseBooking(t)) : null), [view, aiSearch?.query]);
   const navScheda = (() => {
     if (!selected) return null;
     const ids = carouselOrder.length > 0 ? carouselOrder : displayedPlaces.map((p) => p.id);

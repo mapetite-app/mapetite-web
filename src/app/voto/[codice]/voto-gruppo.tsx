@@ -169,7 +169,7 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
       )}
       {/* Minore della 94: passate 3 ore dalla cena non si risponde più; la pagina lo dice invece di restare vuota. */}
       {conTavolo && !risposte && (
-        <p data-testid="cena-passata" className="px-5 pt-4 text-center text-sm font-sans text-text-muted">
+        <p data-testid="cena-passata" suppressHydrationWarning className="px-5 pt-4 text-center text-sm font-sans text-text-muted">
           {(() => { const n = stato.presenze.filter((p) => p.ciSono).length; return n >= 2 ? `La cena è passata · eravate in ${n}` : "La cena è passata"; })()}
         </p>
       )}
@@ -252,7 +252,7 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
         ) : null}
         {/* Per le tavolate (proposta 95): a chi organizza, le regole del locale prima di prenotare. */}
         {vince && stato.sonoIo && !conTavolo && !fissa && (
-          <div className="mt-2"><TavolateVoto posto={stato.posti.find((x) => x.id === vince.id)!} tavolo={null} /></div>
+          (() => { const pv = stato.posti.find((x) => x.id === vince.id); return pv ? <div className="mt-2"><TavolateVoto posto={pv} tavolo={null} /></div> : null; })()
         )}
         {vince && stato.sonoIo && !conTavolo && !fissa && (
           <button type="button" data-testid="chi-viene-apri" onClick={() => setFissa(true)} className="mt-2 flex min-h-12 w-full items-center justify-center rounded-pill border border-border bg-bg px-6 font-display text-[15px] font-semibold text-brand active:scale-[0.98]">

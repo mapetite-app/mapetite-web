@@ -13286,6 +13286,11 @@ else {
     const sp2 = tv.scadenzaDisdetta(T, "2026-12-04T19:30:00Z", new Date("2026-12-03T10:00:00Z"));
     ok(sc?.testo === "Disdetta gratis fino a mercoledì 2 dicembre alle 20:30" && !sc.passata && sp2?.passata === true && sp2.testo.startsWith("Il termine per disdire gratis è passato"), `tavolate: la scadenza della disdetta in ora italiana (${sc?.testo} / ${sp2?.testo})`); }
   ok(!/sicur|garant|rimbors|€|euro/i.test(P(14, 10, 48) + P(null, 0, 24)), "tavolate: mai importi né garanzie (dice solo la regola)");
+  { const bk = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
+    const pr = (q) => tv.personeDallaRicerca(q, (t) => bk.parseBooking(t));
+    const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10 };
+    const sbagli = Object.entries(casi).filter(([q, n]) => (pr(q) ?? null) !== n).map(([q]) => `${q} → ${pr(q)}`);
+    ok(sbagli.length === 0, `tavolate: le persone della ricerca, mai euro, minuti o chilometri (revisore 28/11) (${sbagli.join(" | ")})`); }
   const tc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   await tc.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });
   await tc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));

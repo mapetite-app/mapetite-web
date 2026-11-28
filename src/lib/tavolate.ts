@@ -30,12 +30,21 @@ export function pulisciTavolate(max: unknown, caparra: unknown, disdetta: unknow
   return { max: m, caparra: c2, disdetta: d, at: quando };
 }
 
+/** Le persone di una ricerca ("trattoria per 8 a Monti" → 8), togliendo prima euro, minuti, chilometri e ore
+ *  (revisore 28/11: "cena per 30 euro a testa" diventava "Siete in 30"). `leggi` è parseBooking (passato da fuori,
+ *  così questo file resta senza import). */
+export function personeDallaRicerca(q: string | null | undefined, leggi: (t: string) => { people: number | null }): number | null {
+  if (!q) return null;
+  const pulita = q.replace(/\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|minut\w*|min\b|km\b|chilometr\w*|metri\b|m\b|ore\b|h\b|%)/gi, " ").replace(/€\s?\d+/g, " ");
+  return leggi(pulita).people;
+}
+
 /** true se i valori grezzi sono tutti validi (null = non detto). Serve alla route per non scartare niente in silenzio. */
 export function tavolateValide(max: unknown, caparra: unknown, disdetta: unknown): boolean {
   if (max != null && intero(max, TAVOLATE_MIN, TAVOLATE_MAX) == null) return false;
-  if (caparra != null && caparra !== 0 && intero(caparra, 2, TAVOLATE_MAX) == null) return false;
+  if (caparra != null && caparra !== 0 && caparra !== "0" && intero(caparra, 2, TAVOLATE_MAX) == null) return false;
   if (disdetta != null && !(DISDETTA_ORE as readonly number[]).includes(Number(disdetta))) return false;
-  if (max != null && caparra != null && caparra !== 0 && Number(caparra) > Number(max)) return false;
+  if (max != null && caparra != null && Number(caparra) > 0 && Number(caparra) > Number(max)) return false;
   return max != null || caparra != null || disdetta != null;
 }
 
