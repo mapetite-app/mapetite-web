@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarCheck, Check } from "lucide-react";
+import { CalendarCheck, Check, MapPin } from "lucide-react";
 import PlacePhoto from "@/components/place-photo";
 import BookingSheet from "@/components/booking-sheet";
 import CondividiLink from "@/components/condividi-link";
@@ -13,7 +13,7 @@ import { trackFeature } from "@/lib/track";
 import { NOME_MAX, oraChiusura, quandoTavolo, risposteAperte, vincitore, type VotoPosto, type VotoStato } from "@/lib/voto-gruppo";
 import { postoRicordato } from "@/lib/voto-gruppo-memoria";
 import { chiHaVotato } from "./chi-ha-votato";
-import { AvvisaLocale, CiSei, FissaTavolo } from "./chi-viene";
+import { AvvisaLocale, CiSei, FissaTavolo, TavolateVoto } from "./chi-viene";
 
 // Pagina del voto (proposta 56): una cosa sola da fare, toccare il posto preferito. Il nome si scrive una
 // volta (si ricorda nel telefono, lo stesso di "Prenota"). Mentre il voto è aperto la pagina si aggiorna
@@ -147,7 +147,7 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
         <h1 data-testid="voto-titolo" className="relative mt-3 font-title text-[1.6rem] font-semibold leading-tight">
           {conTavolo ? postoTavolo!.nome : vince ? "Si va qui" : stato.chiuso ? "Il voto è chiuso" : "Dove andiamo?"}
         </h1>
-        <p data-testid="voto-sottotitolo" className="relative mt-1 text-sm font-sans text-white/80">
+        <p data-testid="voto-sottotitolo" suppressHydrationWarning className="relative mt-1 text-sm font-sans text-white/80">
           {conTavolo ? `${quandoTavolo(tavolo!.alle).replace(/^./, (c) => c.toUpperCase())} · tavolo per ${tavolo!.persone}` : sottotitolo}
         </p>
       </header>
@@ -158,7 +158,20 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
         <div className="flex flex-col gap-2.5 px-4 pt-4">
           {stato.sonoIo && <AvvisaLocale stato={stato} posto={postoTavolo!} telefono={postoRicordato(stato.codice, postoTavolo!.id)?.phone ?? null} nome={nome} onStato={setStato} />}
           <CiSei stato={stato} nome={nome} onNome={(n) => { setNome(n); salvaNome(n); }} onStato={setStato} campoNome={campoNome} />
+          <TavolateVoto posto={postoTavolo!} tavolo={tavolo!} />
+          {/* Minore della 94: dove si va, per chi è invitato e non ha il locale salvato. */}
+          {postoTavolo!.lat != null && postoTavolo!.lng != null && (
+            <a data-testid="chi-viene-indicazioni" href={`https://www.google.com/maps/dir/?api=1&destination=${postoTavolo!.lat},${postoTavolo!.lng}${postoTavolo!.gid ? `&destination_place_id=${encodeURIComponent(postoTavolo!.gid)}` : ""}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center gap-1.5 text-[13px] font-display font-semibold text-brand">
+              <MapPin size={15} aria-hidden /> {postoTavolo!.zona ? `${postoTavolo!.zona} · Indicazioni` : "Indicazioni"}
+            </a>
+          )}
         </div>
+      )}
+      {/* Minore della 94: passate 3 ore dalla cena non si risponde più; la pagina lo dice invece di restare vuota. */}
+      {conTavolo && !risposte && (
+        <p data-testid="cena-passata" className="px-5 pt-4 text-center text-sm font-sans text-text-muted">
+          {(() => { const n = stato.presenze.filter((p) => p.ciSono).length; return n >= 2 ? `La cena è passata · eravate in ${n}` : "La cena è passata"; })()}
+        </p>
       )}
 
       <ul className="flex flex-col gap-2.5 px-4 pt-3" aria-label="Posti da votare">
@@ -237,6 +250,10 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
             {stato.pieno ? "Hanno già votato in 30: il voto è pieno." : stato.mioVoto ? "Fatto. Puoi cambiare voto finché è aperto." : votanti > 0 ? "Tocca un posto per votarlo." : "Tocca un posto per votarlo: sei il primo."}
           </p>
         ) : null}
+        {/* Per le tavolate (proposta 95): a chi organizza, le regole del locale prima di prenotare. */}
+        {vince && stato.sonoIo && !conTavolo && !fissa && (
+          <div className="mt-2"><TavolateVoto posto={stato.posti.find((x) => x.id === vince.id)!} tavolo={null} /></div>
+        )}
         {vince && stato.sonoIo && !conTavolo && !fissa && (
           <button type="button" data-testid="chi-viene-apri" onClick={() => setFissa(true)} className="mt-2 flex min-h-12 w-full items-center justify-center rounded-pill border border-border bg-bg px-6 font-display text-[15px] font-semibold text-brand active:scale-[0.98]">
             Prenotato? Chiedi chi viene

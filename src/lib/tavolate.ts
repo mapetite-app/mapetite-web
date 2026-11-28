@@ -1,0 +1,81 @@
+// "Per le tavolate" (PROPOSTE.md, proposta 95; migrazione 20261128c_tavolate.sql): il titolare di un locale
+// VERIFICATO dice a tocco le sue regole per i gruppi: fino a quante persone prende, da quante persone chiede la
+// caparra (o "niente caparra") e fino a quante ore prima si disdice senza costi. Niente testo libero, mai indovinato
+// dalle recensioni: senza dati la riga non c'è. Si vede solo a chi organizza una tavolata (ricerca "per 8",
+// prenotazione per 6 o più, pagina del voto di gruppo): agli altri non serve e allungherebbe la scheda.
+// Mapetite non incassa niente: dice solo la regola (la caparra vera è la proposta 96, DA DECIDERE LORENZO).
+// Funzioni pure e nessun import, così il giro automatico le prova anche senza server.
+
+export type Tavolate = { max: number | null; caparra: number | null; disdetta: number | null; at: string };
+
+export const TAVOLATA_DA = 6; // da quante persone una prenotazione è una tavolata
+export const TAVOLATE_MIN = 4;
+export const TAVOLATE_MAX = 60;
+export const DISDETTA_ORE = [24, 48, 72] as const;
+
+const intero = (v: unknown, min: number, max: number): number | null => {
+  const n = typeof v === "number" ? v : typeof v === "string" && /^\d{1,3}$/.test(v.trim()) ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
+
+/** Valori validi o null (null anche se non c'è niente di detto). caparra: 0 = "niente caparra", N = da N persone. */
+export function pulisciTavolate(max: unknown, caparra: unknown, disdetta: unknown, at: unknown): Tavolate | null {
+  const m = max == null ? null : intero(max, TAVOLATE_MIN, TAVOLATE_MAX);
+  const c = caparra == null ? null : caparra === 0 || caparra === "0" ? 0 : intero(caparra, 2, TAVOLATE_MAX);
+  const d = disdetta == null ? null : (DISDETTA_ORE as readonly number[]).includes(Number(disdetta)) ? Number(disdetta) : null;
+  if (m == null && c == null && d == null) return null;
+  // Una caparra "da 20 persone" in un locale che prende tavolate fino a 14 non succede mai: resta solo il massimo.
+  const c2 = c != null && c > 0 && m != null && c > m ? null : c;
+  const quando = typeof at === "string" && !Number.isNaN(Date.parse(at)) ? at : "";
+  return { max: m, caparra: c2, disdetta: d, at: quando };
+}
+
+/** true se i valori grezzi sono tutti validi (null = non detto). Serve alla route per non scartare niente in silenzio. */
+export function tavolateValide(max: unknown, caparra: unknown, disdetta: unknown): boolean {
+  if (max != null && intero(max, TAVOLATE_MIN, TAVOLATE_MAX) == null) return false;
+  if (caparra != null && caparra !== 0 && intero(caparra, 2, TAVOLATE_MAX) == null) return false;
+  if (disdetta != null && !(DISDETTA_ORE as readonly number[]).includes(Number(disdetta))) return false;
+  if (max != null && caparra != null && caparra !== 0 && Number(caparra) > Number(max)) return false;
+  return max != null || caparra != null || disdetta != null;
+}
+
+/** I pezzi della riga, senza "dice il locale": ["Tavolate fino a 14", "caparra da 10", "disdetta gratis fino a 48 ore prima"]. */
+export function pezziTavolate(t: Tavolate | null | undefined): string[] {
+  if (!t) return [];
+  const p: string[] = [];
+  if (t.max != null) p.push(`Tavolate fino a ${t.max}`);
+  if (t.caparra === 0) p.push("senza caparra");
+  else if (t.caparra != null) p.push(`caparra da ${t.caparra} persone`);
+  if (t.disdetta != null) p.push(`disdetta gratis fino a ${t.disdetta} ore prima`);
+  if (p.length) p[0] = p[0].charAt(0).toUpperCase() + p[0].slice(1);
+  return p;
+}
+
+/** Per un gruppo di `persone`: siete troppi per il locale? ("Siete in 16: il locale prende fino a 14"), o null. */
+export function troppiPer(t: Tavolate | null | undefined, persone: number | null | undefined): string | null {
+  if (!t?.max || !persone || persone <= t.max) return null;
+  return `Siete in ${persone}: il locale prende tavolate fino a ${t.max}`;
+}
+
+const GIORNO = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" });
+const ORA = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** Con il tavolo fissato: "Disdetta gratis fino a mercoledì 2 dicembre alle 20:30", o "è passato" se il termine è già
+ *  scaduto, o null se il locale non l'ha detto. `alle` è l'ISO del tavolo (come voto-gruppo). */
+export function scadenzaDisdetta(t: Tavolate | null | undefined, alle: string | null | undefined, now: Date = new Date()): { testo: string; passata: boolean } | null {
+  if (!t?.disdetta || !alle) return null;
+  const inizio = Date.parse(alle);
+  if (Number.isNaN(inizio)) return null;
+  const fine = new Date(inizio - t.disdetta * 3600_000);
+  const quando = `${GIORNO.format(fine)} alle ${ORA.format(fine)}`;
+  return fine.getTime() <= now.getTime()
+    ? { testo: `Il termine per disdire gratis è passato (era ${quando})`, passata: true }
+    : { testo: `Disdetta gratis fino a ${quando}`, passata: false };
+}
+
+/** Per il tavolo fissato: la caparra vale per questo gruppo? "Per 10 il locale chiede una caparra" / "Niente caparra". */
+export function caparraPer(t: Tavolate | null | undefined, persone: number | null | undefined): string | null {
+  if (t?.caparra == null || !persone) return null;
+  if (t.caparra === 0) return "Niente caparra";
+  return persone >= t.caparra ? `Per ${persone} il locale chiede una caparra` : `Niente caparra sotto le ${t.caparra} persone`;
+}

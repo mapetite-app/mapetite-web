@@ -25,7 +25,7 @@ import type { BookingDetails } from "@/lib/booking";
 import { VisitaContext } from "@/lib/visita-context";
 import { votoOf, votoTag } from "@/lib/diario";
 import ConfrontoFonti from "@/components/confronto-fonti";
-import { AperturaPillola, PostoPillola, PrezzoLocale, useInfoLocaleStato } from "@/components/posto-locale";
+import { AperturaPillola, PostoPillola, PrezzoLocale, TavolateRiga, useInfoLocaleStato } from "@/components/posto-locale";
 import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
@@ -120,6 +120,8 @@ type VenueSheetProps = {
   onQuickSave?: (status: "Da provare" | "Già visitato") => void;
   // Prenotazione assistita: giorno, ora e persone già capiti (dall'assistente), da confermare.
   booking?: Partial<BookingDetails> | null;
+  // "Per le tavolate" (proposta 95): quante persone ha chiesto la ricerca ("per 8"), se le ha dette.
+  gruppo?: number | null;
   // Salvato senza verdetto: il server lo sta scrivendo (/api/places/verdetto).
   verdettoInArrivo?: boolean;
   // Classifica personale (piano 4.3) sotto "Com'era?": la passa map-view solo per i salvati visitati.
@@ -182,6 +184,7 @@ export default function VenueSheet({
   googlePlaceId = null,
   onQuickSave,
   booking = null,
+  gruppo = null,
   rankSlot,
   verdettoInArrivo = false,
   bookingAlternatives,
@@ -1104,6 +1107,9 @@ export default function VenueSheet({
               <BuoniPastoRiga venueId={venue.id} category={category} />
             </div>
           </div>
+
+          {/* "Per le tavolate" (PROPOSTE.md 95): le regole del locale per i gruppi, solo a chi cerca o prenota per 6 o più. */}
+          <TavolateRiga info={infoLocale} persone={booking?.people ?? gruppo} className="mt-2" />
 
           {/* IL VERDETTO MAPETITE: in corsivo tra due filetti, come una citazione di rivista.
               Se manca: "lo sto scrivendo" mentre arriva, altrimenti la frase di Google dichiarata come tale. */}

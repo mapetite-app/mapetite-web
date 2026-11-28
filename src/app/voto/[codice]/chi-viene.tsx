@@ -6,6 +6,8 @@ import { loadBookings, telHref, whatsappNumber } from "@/lib/booking";
 import { trackFeature } from "@/lib/track";
 import { PERSONE_MAX, PERSONE_MIN, TAVOLO_GIORNI, daAvvisare, giornoRoma, messaggioNumero, quandoTavolo, type VotoPosto, type VotoStato } from "@/lib/voto-gruppo";
 import { chiHaVotato } from "./chi-ha-votato";
+import { useInfoLocale } from "@/components/posto-locale";
+import { caparraPer, pezziTavolate, pulisciTavolate, scadenzaDisdetta, troppiPer } from "@/lib/tavolate";
 
 // "Chi viene?" (proposta 94): dopo il voto, il link diventa la conferma. Chi ha proposto dice quando e per
 // quanti ha prenotato; tutti rispondono "Ci sono / Non ci sono"; se il numero cambia, il messaggio per il
@@ -196,6 +198,39 @@ export function AvvisaLocale({ stato, posto, telefono, nome, onStato }: { stato:
           </button>
         )}
       </div>
+    </section>
+  );
+}
+
+/** "Per le tavolate" (proposta 95) sulla pagina del voto, che è già un gruppo: prima del tavolo le regole del locale
+ *  ("Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima"); con il tavolo fissato quello
+ *  che vale per voi ("Disdetta gratis fino a mercoledì 2 dicembre alle 20:30", "Per 8 il locale chiede una caparra").
+ *  Solo se il titolare verificato l'ha detto; altrimenti niente. */
+export function TavolateVoto({ posto, tavolo }: { posto: VotoPosto; tavolo: { alle: string; persone: number } | null }) {
+  const info = useInfoLocale(posto.id);
+  const t = info?.verificato && info.tavolate ? pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at) : null;
+  if (!t) return null;
+  const righe: { id: string; testo: string; forte?: boolean }[] = [];
+  if (tavolo) {
+    const troppi = troppiPer(t, tavolo.persone);
+    if (troppi) righe.push({ id: "tavolate-troppi", testo: troppi, forte: true });
+    const sc = scadenzaDisdetta(t, tavolo.alle);
+    if (sc) righe.push({ id: "tavolate-disdetta", testo: sc.testo, forte: sc.passata });
+    const cap = caparraPer(t, tavolo.persone);
+    if (cap) righe.push({ id: "tavolate-caparra", testo: cap });
+  } else {
+    const pezzi = pezziTavolate(t);
+    if (pezzi.length) righe.push({ id: "tavolate-regole", testo: pezzi.join("\u00a0· ") });
+  }
+  if (!righe.length) return null;
+  return (
+    <section data-testid="tavolate-voto" className="rounded-card bg-surface px-4 py-3">
+      <p className="text-[12px] font-display font-semibold uppercase tracking-wide text-text-muted">👥 Per le tavolate · dice il locale</p>
+      <ul className="mt-1 flex flex-col gap-0.5">
+        {righe.map((r) => (
+          <li key={r.id} data-testid={r.id} className={`text-[13px] leading-snug ${r.forte ? "font-display font-semibold text-error" : "font-sans text-text"}`}>{r.testo}</li>
+        ))}
+      </ul>
     </section>
   );
 }
