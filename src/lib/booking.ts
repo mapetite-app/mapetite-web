@@ -31,10 +31,10 @@ const NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")})`;
 const PEOPLE_NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).filter((w) => !["uno", "una", "sei"].includes(w)).join("|")})`;
 // Dopo il numero: euro, minuti, chilometri, anni, "a testa" dicono altro (revisori 28/11, proposta 95).
 const NON_PERSONE = "(?!\\s?(?:€|euro\\b|eur\\b|minut|min\\b|km\\b|chilometr|metri\\b|anni\\b|a testa|a persona|per persona|%))";
-// Terzo revisore 28/11 (proposta 95): invece di inseguire le eccezioni ("a cranio", "portate", "giorni", "ore"...),
-// il numero conta come persone solo se dopo c'è un confine sicuro: fine frase, punteggiatura, "persone/amici/…",
-// o una parola che apre un altro pezzo della richiesta (zona, giorno, ora, occasione).
-const DOPO_PERSONE = "(?=\\s*$|\\s?[,;!?)]|\\.(?!\\d)|\\s(?:persone|person[ae]|adulti|coperti|amici|amiche|colleghi|ospiti|invitati|bambini|ragazzi|ragazze|a(?!\\s(?:testa|persona|cranio|coppia|porzione|piatto|bottiglia|pezzo|notte|sera\\s+a\\s+testa))|al|allo|alla|ai|agli|alle|da|dal|dalla|dalle|in|nel|nella|nei|vicino|zona|verso|entro|sotto|con|e|o|per|il|la|stasera|domani|dopodomani|oggi|stanotte|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|che|senza|tra|fra|dove|vicin\\w*|questa|questo|prossim\\w*|all|sul|sulla|dopo|prima|intorno|ore(?=\\s?\\d)|h(?=\\s?\\d))(?![a-z0-9]))";
+// Revisori 28/11 sera (proposta 95): altre cose che dopo il numero non sono persone. Lista di esclusioni e non di
+// parole ammesse: "per 2 sushi", "in 4 una trattoria" devono restare persone per il foglio Prenota (revisione del
+// lettore). Il controllo stretto per la riga delle tavolate sta in personeDallaRicerca (tavolate.ts).
+const DOPO_PERSONE = "(?!\\s?(?:a\\s(?:cranio|coppia|porzione|piatto|bottiglia|pezzo|notte)|portat|giorn|nott|ore\\b(?!\\s?\\d)|h\\b(?!\\s?\\d)|mes[ei]\\b|settiman|bottigli|pezz|enne\\b|enni\\b|ciascun|dollar|etichett|al trancio|anni\\b))";
 const toNum = (s: string): number => (/^\d+$/.test(s) ? Number(s) : NUMBER_WORDS[s] ?? NaN);
 
 export function dateKey(d: Date): string {

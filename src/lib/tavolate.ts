@@ -36,8 +36,18 @@ export function pulisciTavolate(max: unknown, caparra: unknown, disdetta: unknow
 export function personeDallaRicerca(q: string | null | undefined, leggi: (t: string) => { people: number | null }): number | null {
   if (!q) return null;
   const pulita = q.replace(/\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|minut\w*|min\b|km\b|chilometr\w*|metri\b|m\b|%)/gi, " ").replace(/€\s?\d+/g, " ");
-  return leggi(pulita).people;
+  const n = leggi(pulita).people;
+  if (n == null) return null;
+  // Terzo revisore 28/11: per dire "Siete in N" il numero deve avere dopo un confine sicuro (fine frase, punteggiatura,
+  // "persone/amici", o una parola che apre un altro pezzo: zona, giorno, ora, occasione). Altrimenti niente riga:
+  // meglio un'occasione persa che un gruppo inventato ("per 30 a cranio", "per 12 portate", "tavolo 12").
+  const t = ` ${pulita.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim()} `;
+  const prima = "(?:siamo in|siamo|tavolo per|tavolata da|tavolata di|tavolo da|gruppo da|gruppo di|per|in|x)\\s(?:noi\\s)?";
+  const re = new RegExp(`(?:\\b${prima}${n}(?: persone| person[ae]| adulti)?|\\b${n} (?:persone|adulti|coperti))(?![\\d:.\\/])${CONFINE}`);
+  return re.test(t) ? n : null;
 }
+
+const CONFINE = "(?=\\s*$|\\s?[,;!?)]|\\.(?!\\d)|\\s(?:persone|person[ae]|adulti|coperti|amici|amiche|colleghi|ospiti|invitati|bambini|ragazzi|ragazze|a(?!\\s(?:testa|persona|cranio|coppia|porzione|piatto|bottiglia|pezzo|notte))|al|allo|alla|ai|agli|alle|da|dal|dalla|dalle|in|nel|nella|nei|vicino|zona|verso|entro|sotto|con|e|o|per|il|la|stasera|domani|dopodomani|oggi|stanotte|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|che|senza|tra|fra|dove|vicin\\w*|questa|questo|prossim\\w*|all|sul|sulla|dopo|prima|intorno|ore(?=\\s?\\d)|h(?=\\s?\\d))(?![a-z0-9]))";
 
 /** true se i valori grezzi sono tutti validi (null = non detto). Serve alla route per non scartare niente in silenzio. */
 export function tavolateValide(max: unknown, caparra: unknown, disdetta: unknown): boolean {
