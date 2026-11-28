@@ -31,6 +31,10 @@ const NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")})`;
 const PEOPLE_NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).filter((w) => !["uno", "una", "sei"].includes(w)).join("|")})`;
 // Dopo il numero: euro, minuti, chilometri, anni, "a testa" dicono altro (revisori 28/11, proposta 95).
 const NON_PERSONE = "(?!\\s?(?:€|euro\\b|eur\\b|minut|min\\b|km\\b|chilometr|metri\\b|anni\\b|a testa|a persona|per persona|%))";
+// Terzo revisore 28/11 (proposta 95): invece di inseguire le eccezioni ("a cranio", "portate", "giorni", "ore"...),
+// il numero conta come persone solo se dopo c'è un confine sicuro: fine frase, punteggiatura, "persone/amici/…",
+// o una parola che apre un altro pezzo della richiesta (zona, giorno, ora, occasione).
+const DOPO_PERSONE = "(?=\\s*$|\\s?[,;!?)]|\\.(?!\\d)|\\s(?:persone|person[ae]|adulti|coperti|amici|amiche|colleghi|ospiti|invitati|bambini|ragazzi|ragazze|a(?!\\s(?:testa|persona|cranio|coppia|porzione|piatto|bottiglia|pezzo|notte|sera\\s+a\\s+testa))|al|allo|alla|ai|agli|alle|da|dal|dalla|dalle|in|nel|nella|nei|vicino|zona|verso|entro|sotto|con|e|o|per|il|la|stasera|domani|dopodomani|oggi|stanotte|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|che|senza|tra|fra|dove|vicin\\w*)(?![a-z0-9]))";
 const toNum = (s: string): number => (/^\d+$/.test(s) ? Number(s) : NUMBER_WORDS[s] ?? NaN);
 
 export function dateKey(d: Date): string {
@@ -111,17 +115,17 @@ export function parseBooking(text: string, now: Date = new Date()): ParsedBookin
   // Persone: "per 2", "in 4", "per due", "2 persone", "siamo in 3", "per noi due"
   // Revisori 28/11 (proposta 95): "per 30 euro", "in 10 minuti", "per 18 anni", "per 30 a testa" non sono persone.
   let people: number | null = null;
-  const pm = t.match(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}`))
+  const pm = t.match(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`))
     ?? t.match(new RegExp(`\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b`))
     // 28/11 sera: "tavolata da 15", "gruppo di 10", "tavolo da 4", "siamo 12" (minori della 95).
-    ?? t.match(new RegExp(`\\b(?:tavolata|tavolo|gruppo|siamo) (?:da |di )?${PEOPLE_NUM}\\b(?![:.\\/]\\d)${NON_PERSONE}`));
+    ?? t.match(new RegExp(`\\b(?:(?:tavolata|tavolo|gruppo) (?:da|di)|siamo) ${PEOPLE_NUM}\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`));
   if (pm) {
     const n = toNum(pm[1]);
     if (n >= 1 && n <= 30) {
       people = n;
-      take(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}`));
+      take(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`));
       take(new RegExp(`\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b`));
-      take(new RegExp(`\\b(?:tavolata|tavolo|gruppo|siamo) (?:da |di )?${PEOPLE_NUM}\\b(?![:.\\/]\\d)${NON_PERSONE}`));
+      take(new RegExp(`\\b(?:(?:tavolata|tavolo|gruppo) (?:da|di)|siamo) ${PEOPLE_NUM}\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`));
     }
   } else if (/\b(in due|per due|in coppia|io e (la mia|il mio)|anniversario)\b/.test(t)) {
     people = 2;

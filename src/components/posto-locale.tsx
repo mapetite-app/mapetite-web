@@ -7,7 +7,7 @@ import { frasePrezzo } from "@/lib/prezzo-locale";
 import { oggiRomaFeste, pulisciMenuFeste, rigaMenuFeste } from "@/lib/menu-feste";
 import { fraseGlutineLocale, pulisciGlutineLocale } from "@/lib/glutine-locale";
 import { useOptIn } from "@/lib/beta";
-import { TAVOLATA_DA, pezziTavolate, pulisciTavolate, troppiPer } from "@/lib/tavolate";
+import { TAVOLATA_DA, pezziSenzaDoppione, pulisciTavolate, troppiPer } from "@/lib/tavolate";
 
 // Parola del titolare nella scheda (POSIZIONAMENTO.md: "al massimo un badge e una riga"):
 // se il titolare l'ha detto, "🌙 Martedì c'è posto". Solo locali verificati; per tutti gli altri
@@ -127,15 +127,15 @@ export function TavolateRiga({ info, persone, className = "" }: { info: InfoLoca
   const acceso = useOptIn("tavolate");
   if (!acceso || !persone || persone < TAVOLATA_DA || !info?.verificato || !info.tavolate) return null;
   const t = pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at);
-  const pezzi = pezziTavolate(t);
-  if (!pezzi.length) return null;
+  const pezzi = pezziSenzaDoppione(t, persone);
   const troppi = troppiPer(t, persone);
+  if (!pezzi.length && !troppi) return null;
   return (
     <p data-testid="tavolate-scheda" className={`text-[13px] font-sans leading-snug text-text ${className}`}>
       {troppi && <span data-testid="tavolate-troppi" className="block font-display font-semibold text-error">{troppi}</span>}
-      <span aria-hidden>👥 </span>
-      <span className="font-display font-semibold text-brand">{pezzi.join("\u00a0· ")}</span>
-      <span className="text-text-muted">{"\u00a0· dice il locale"}</span>
+      {pezzi.length > 0 && <span aria-hidden>👥 </span>}
+      {pezzi.length > 0 && <span className="font-display font-semibold text-brand">{pezzi.join("\u00a0· ")}</span>}
+      <span className="text-text-muted">{pezzi.length ? "\u00a0· dice il locale" : "dice il locale"}</span>
     </p>
   );
 }

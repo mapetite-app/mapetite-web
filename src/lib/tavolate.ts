@@ -66,18 +66,34 @@ export function troppiPer(t: Tavolate | null | undefined, persone: number | null
   return `Siete in ${persone}: il locale prende tavolate fino a ${t.max}`;
 }
 
-const GIORNO = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" });
+/** I pezzi senza il massimo quando la riga "Siete in N…" lo dice già (terzo revisore 28/11: niente doppione). */
+export function pezziSenzaDoppione(t: Tavolate | null | undefined, persone: number | null | undefined): string[] {
+  if (!troppiPer(t, persone) || !t) return pezziTavolate(t);
+  return pezziTavolate({ ...t, max: null });
+}
+
+const GIORNO_UTC = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+const ROMA = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+/** Minuti di anticipo di Roma su UTC in quell'istante (60 d'inverno, 120 d'estate), in millisecondi. */
+const offsetRoma = (d: Date): number => { const q = Object.fromEntries(ROMA.formatToParts(d).map((x) => [x.type, x.value])); return Date.UTC(Number(q.year), Number(q.month) - 1, Number(q.day), Number(q.hour) % 24, Number(q.minute)) - Math.floor(d.getTime() / 60_000) * 60_000; };
 const ORA = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** Con il tavolo fissato: "Disdetta gratis fino a mercoledì 2 dicembre alle 20:30", o "è passato" se il termine è già
  *  scaduto, o null se il locale non l'ha detto. `alle` è l'ISO del tavolo (come voto-gruppo). */
-export function scadenzaDisdetta(t: Tavolate | null | undefined, alle: string | null | undefined, now: Date = new Date()): { testo: string; passata: boolean } | null {
+export function scadenzaDisdetta(t: Tavolate | null | undefined, alle: string | null | undefined, now: Date): { testo: string; passata: boolean } | null {
   if (!t?.disdetta || !alle) return null;
   const inizio = Date.parse(alle);
   if (Number.isNaN(inizio)) return null;
-  const fine = new Date(inizio - t.disdetta * 3600_000);
-  const quando = `${GIORNO.format(fine)} alle ${ORA.format(fine)}`;
-  return fine.getTime() <= now.getTime()
+  // "48 ore prima" per il ristoratore è la stessa ora di due giorni prima, anche nel weekend del cambio d'ora
+  // (terzo revisore 28/11): il giorno si conta sul calendario di Roma, l'ora resta quella del tavolo.
+  const giorni = t.disdetta / 24;
+  const p = Object.fromEntries(ROMA.formatToParts(new Date(inizio)).map((x) => [x.type, x.value]));
+  const [y, m, g, h, min] = [Number(p.year), Number(p.month), Number(p.day), Number(p.hour) % 24, Number(p.minute)];
+  const giornoFine = new Date(Date.UTC(y, m - 1, g - giorni, 12));
+  const guess = Date.UTC(y, m - 1, g - giorni, h, min);
+  const fineVera = guess - offsetRoma(new Date(guess - offsetRoma(new Date(guess))));
+  const quando = `${GIORNO_UTC.format(giornoFine)} alle ${ORA.format(new Date(inizio))}`;
+  return fineVera <= now.getTime()
     ? { testo: `Il termine per disdire gratis è passato (era ${quando})`, passata: true }
     : { testo: `Disdetta gratis fino a ${quando}`, passata: false };
 }

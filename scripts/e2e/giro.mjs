@@ -13289,11 +13289,13 @@ else {
   ok(tv.caparraPer(T, 10) === "Per 10 il locale chiede una caparra" && tv.caparraPer(T, 8) === "Niente caparra sotto le 10 persone" && tv.caparraPer(tv.pulisciTavolate(null, 0, null, ""), 8) === "Niente caparra", "tavolate: la caparra detta per il vostro numero");
   { const sc = tv.scadenzaDisdetta(T, "2026-12-04T19:30:00Z", new Date("2026-11-28T10:00:00Z"));
     const sp2 = tv.scadenzaDisdetta(T, "2026-12-04T19:30:00Z", new Date("2026-12-03T10:00:00Z"));
+    const ol = tv.scadenzaDisdetta(T, "2027-03-29T18:30:00Z", new Date("2026-11-28T10:00:00Z"));
+    ok(ol?.testo === "Disdetta gratis fino a sabato 27 marzo alle 20:30" && tv.scadenzaDisdetta(T, "2027-03-29T18:30:00Z", new Date("2027-03-27T19:29:00Z"))?.passata === false && tv.scadenzaDisdetta(T, "2027-03-29T18:30:00Z", new Date("2027-03-27T19:30:00Z"))?.passata === true, `tavolate: col cambio d'ora "48 ore prima" resta la stessa ora del tavolo (${ol?.testo})`);
     ok(sc?.testo === "Disdetta gratis fino a mercoledì 2 dicembre alle 20:30" && !sc.passata && sp2?.passata === true && sp2.testo.startsWith("Il termine per disdire gratis è passato"), `tavolate: la scadenza della disdetta in ora italiana (${sc?.testo} / ${sp2?.testo})`); }
   ok(!/sicur|garant|rimbors|€|euro/i.test(P(14, 10, 48) + P(null, 0, 24)), "tavolate: mai importi né garanzie (dice solo la regola)");
   { const bk = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
     const pr = (q) => tv.personeDallaRicerca(q, (t) => bk.parseBooking(t));
-    const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10, "cena per 30 a testa": null, "festa per 18 anni": null, "compleanno per 18 anni in 12": 12, "tavolo per 4 domani alle 21": 4, "tavolata da 15 a Monti": 15, "siamo 12 venerdì": 12, "gruppo di 10 persone": 10, "tavolo da 4 stasera": 4, "siamo 30enni": null, "gruppo da 20 euro": null };
+    const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10, "cena per 30 a testa": null, "festa per 18 anni": null, "compleanno per 18 anni in 12": 12, "tavolo per 4 domani alle 21": 4, "tavolata da 15 a Monti": 15, "siamo 12 venerdì": 12, "gruppo di 10 persone": 10, "tavolo da 4 stasera": 4, "siamo 30enni": null, "gruppo da 20 euro": null, "trattoria per 30 a cranio a Roma": null, "cena per 25 a coppia": null, "menu degustazione per 12 portate": null, "per 30 ciascuno": null, "per 30 dollari": null, "per 15 giorni": null, "per 3 notti": null, "vino per 12 bottiglie": null, "pizza per 10 pezzi": null, "per 25 enne": null, "tavolo 12": null, "per 6 ore": null, "ristorante per 8, zona Prati": 8, "cena per 10 amici": 10, "aperitivo per 6 in Trastevere": 6, "per 10 sabato sera": 10 };
     const sbagli = Object.entries(casi).filter(([q, n]) => (pr(q) ?? null) !== n || (bk.parseBooking(q).people ?? null) !== n).map(([q]) => `${q} → ${pr(q)} / ${bk.parseBooking(q).people}`);
     ok(sbagli.length === 0, `tavolate: le persone della ricerca, mai euro, minuti o chilometri (revisore 28/11) (${sbagli.join(" | ")})`); }
   const tc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -13318,7 +13320,7 @@ else {
     await tp.waitForTimeout(1200);
   };
   await apriT("osteria per 8 a Roma", "Osteria dei Gruppi");
-  ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: spenta per tutti dopo due bocciature (senza ?beta=tavolate niente riga)");
+  ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: spenta per tutti dopo tre bocciature (senza ?beta=tavolate niente riga)");
   await apriT("osteria per 8 a Roma", "Osteria dei Gruppi", "&beta=tavolate");
   { const t = ((await tp.getByTestId("tavolate-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
     const b = await tp.getByTestId("tavolate-scheda").boundingBox().catch(() => null);
@@ -13337,7 +13339,8 @@ else {
   ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: 'per 2' non è una tavolata");
   maxV1 = 6;
   await apriT("osteria per 8 a Roma", "Osteria dei Gruppi");
-  ok(((await tp.getByTestId("tavolate-troppi").textContent().catch(() => "")) ?? "").includes("Siete in 8: il locale prende tavolate fino a 6"), "tavolate: siete più del massimo → lo dice per primo");
+  { const tt = ((await tp.getByTestId("tavolate-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    ok(((await tp.getByTestId("tavolate-troppi").textContent().catch(() => "")) ?? "").includes("Siete in 8: il locale prende tavolate fino a 6") && !tt.includes("Tavolate fino a 6"), `tavolate: siete più del massimo → lo dice per primo, senza ripetere il massimo (${tt})`); }
   // Promemoria in /prenotazioni (minore della 95): tavolata prenotata → "Disdetta gratis fino a…" e la caparra.
   { maxV1 = 14;
     const d = new Date(Date.now() + 5 * 86_400_000); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

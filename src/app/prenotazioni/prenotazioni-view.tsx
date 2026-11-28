@@ -65,10 +65,11 @@ function signal(nome: string, b: BookingRequest | null, props?: Record<string, s
 function TavolataPromemoria({ b }: { b: BookingRequest }) {
   const info = useInfoLocale(b.placeId);
   const acceso = useOptIn("tavolate");
+  const [ora] = useState(() => new Date()); // l'ora dell'apertura della pagina, non a ogni render (revisore 28/11)
   if (!acceso || !b.people || b.people < TAVOLATA_DA || !b.date || !b.time || !info?.verificato || !info.tavolate) return null;
   const t = pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at);
   const alle = romaAlle(b.date, b.time);
-  const sc = alle ? scadenzaDisdetta(t, alle.toISOString()) : null; // la lista è solo di quelle in arrivo
+  const sc = alle ? scadenzaDisdetta(t, alle.toISOString(), ora) : null; // la lista è solo di quelle in arrivo
   const cap = caparraPer(t, b.people);
   const righe = [sc?.testo, cap].filter(Boolean);
   if (!righe.length) return null;
