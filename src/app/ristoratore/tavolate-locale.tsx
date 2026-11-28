@@ -15,9 +15,9 @@ const chip = (on: boolean) => `min-h-11 min-w-0 rounded-btn border px-2 text-sm 
 function Contatore({ valore, min, max, onCambia, testId, etichetta }: { valore: number; min: number; max: number; onCambia: (n: number) => void; testId: string; etichetta: string }) {
   return (
     <div role="group" aria-label={etichetta} className="flex min-h-11 min-w-0 flex-1 items-center justify-between rounded-btn border border-brand bg-white px-1">
-      <button type="button" aria-label="Una persona in meno" data-testid={`${testId}-meno`} disabled={valore <= min} onClick={() => onCambia(valore - 1)} className="flex h-10 w-10 items-center justify-center rounded-full text-brand disabled:opacity-40"><Minus size={16} /></button>
+      <button type="button" aria-label="Una persona in meno" data-testid={`${testId}-meno`} disabled={valore <= min} onClick={() => onCambia(valore - 1)} className="flex h-11 w-11 items-center justify-center rounded-full text-brand disabled:opacity-40"><Minus size={16} /></button>
       <span data-testid={`${testId}-n`} className="whitespace-nowrap font-display text-sm font-semibold text-text">{valore} persone</span>
-      <button type="button" aria-label="Una persona in più" data-testid={`${testId}-piu`} disabled={valore >= max} onClick={() => onCambia(valore + 1)} className="flex h-10 w-10 items-center justify-center rounded-full text-brand disabled:opacity-40"><Plus size={16} /></button>
+      <button type="button" aria-label="Una persona in più" data-testid={`${testId}-piu`} disabled={valore >= max} onClick={() => onCambia(valore + 1)} className="flex h-11 w-11 items-center justify-center rounded-full text-brand disabled:opacity-40"><Plus size={16} /></button>
     </div>
   );
 }
@@ -91,11 +91,11 @@ export default function TavolateModulo({ placeId, iniziale, verificato, demo }: 
         </div>
       )}
 
-      <p className="mt-3 text-sm font-sans text-text">Disdetta gratis fino a</p>
-      <div role="group" aria-label="Disdetta gratis fino a" className="mt-1.5 grid grid-cols-3 gap-1.5">
+      <p className="mt-3 text-sm font-sans text-text">Disdetta gratis: quante ore prima</p>
+      <div role="group" aria-label="Disdetta gratis: quante ore prima" className="mt-1.5 grid grid-cols-3 gap-1.5">
         {DISDETTA_ORE.map((h) => (
           <button key={h} type="button" aria-pressed={scelta.disdetta === h} data-testid={`tavolate-disdetta-${h}`} onClick={() => cambia({ disdetta: scelta.disdetta === h ? null : h })} className={chip(scelta.disdetta === h)}>
-            {h} ore prima
+            {h} ore
           </button>
         ))}
       </div>
