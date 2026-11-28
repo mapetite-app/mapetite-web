@@ -8445,6 +8445,8 @@ else {
       { const o = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         const bassi = await gm.locator("button").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 44).length);
         ok(o <= 0 && bassi === 0, `pannello a 360 px: senza glutine senza sbordamenti e con tocchi da 44 px (${o} / ${bassi})`); }
+      { const r = await gm.getByTestId("glutine-piatti-richiesta").evaluate((e) => ({ h: e.getBoundingClientRect().height, sw: e.scrollWidth - e.clientWidth }));
+        ok(r.h <= 48 && r.sw <= 0, `pannello a 360 px: "Su richiesta" su una riga sola, senza tagli (minore della 92) (${r.h} / ${r.sw})`); }
       await rp.getByTestId("pannello-glutine").screenshot({ path: `${OUT}/92-pannello-glutine-360.png` });
       await rp.setViewportSize({ width: 390, height: 844 });
       await rp.getByTestId("pannello-glutine").screenshot({ path: `${OUT}/92-pannello-glutine.png` });
