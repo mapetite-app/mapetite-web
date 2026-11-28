@@ -220,6 +220,8 @@ export function TavolateVoto({ posto, tavolo }: { posto: VotoPosto; tavolo: { al
     if (sc) righe.push({ id: "tavolate-disdetta", testo: sc.testo, forte: sc.passata });
     const cap = caparraPer(t, tavolo.persone);
     if (cap) righe.push({ id: "tavolate-caparra", testo: cap });
+    // Solo il massimo detto e un gruppo che ci sta (minore della 95): "Tavolate fino a 14: ci state".
+    if (!righe.length && t.max != null) righe.push({ id: "tavolate-regole", testo: `Tavolate fino a ${t.max}: ci state` });
   } else {
     const pezzi = pezziTavolate(t);
     if (pezzi.length) righe.push({ id: "tavolate-regole", testo: pezzi.join("\u00a0· ") });
