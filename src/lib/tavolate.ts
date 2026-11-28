@@ -35,7 +35,7 @@ export function pulisciTavolate(max: unknown, caparra: unknown, disdetta: unknow
  *  così questo file resta senza import). */
 export function personeDallaRicerca(q: string | null | undefined, leggi: (t: string) => { people: number | null }): number | null {
   if (!q) return null;
-  const pulita = q.replace(/\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|minut\w*|min\b|km\b|chilometr\w*|metri\b|m\b|ore\b|h\b|%)/gi, " ").replace(/€\s?\d+/g, " ");
+  const pulita = q.replace(/\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|minut\w*|min\b|km\b|chilometr\w*|metri\b|m\b|%)/gi, " ").replace(/€\s?\d+/g, " ");
   return leggi(pulita).people;
 }
 

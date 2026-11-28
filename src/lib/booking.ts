@@ -34,7 +34,7 @@ const NON_PERSONE = "(?!\\s?(?:€|euro\\b|eur\\b|minut|min\\b|km\\b|chilometr|m
 // Terzo revisore 28/11 (proposta 95): invece di inseguire le eccezioni ("a cranio", "portate", "giorni", "ore"...),
 // il numero conta come persone solo se dopo c'è un confine sicuro: fine frase, punteggiatura, "persone/amici/…",
 // o una parola che apre un altro pezzo della richiesta (zona, giorno, ora, occasione).
-const DOPO_PERSONE = "(?=\\s*$|\\s?[,;!?)]|\\.(?!\\d)|\\s(?:persone|person[ae]|adulti|coperti|amici|amiche|colleghi|ospiti|invitati|bambini|ragazzi|ragazze|a(?!\\s(?:testa|persona|cranio|coppia|porzione|piatto|bottiglia|pezzo|notte|sera\\s+a\\s+testa))|al|allo|alla|ai|agli|alle|da|dal|dalla|dalle|in|nel|nella|nei|vicino|zona|verso|entro|sotto|con|e|o|per|il|la|stasera|domani|dopodomani|oggi|stanotte|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|che|senza|tra|fra|dove|vicin\\w*)(?![a-z0-9]))";
+const DOPO_PERSONE = "(?=\\s*$|\\s?[,;!?)]|\\.(?!\\d)|\\s(?:persone|person[ae]|adulti|coperti|amici|amiche|colleghi|ospiti|invitati|bambini|ragazzi|ragazze|a(?!\\s(?:testa|persona|cranio|coppia|porzione|piatto|bottiglia|pezzo|notte|sera\\s+a\\s+testa))|al|allo|alla|ai|agli|alle|da|dal|dalla|dalle|in|nel|nella|nei|vicino|zona|verso|entro|sotto|con|e|o|per|il|la|stasera|domani|dopodomani|oggi|stanotte|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|che|senza|tra|fra|dove|vicin\\w*|questa|questo|prossim\\w*|all|sul|sulla|dopo|prima|intorno|ore(?=\\s?\\d)|h(?=\\s?\\d))(?![a-z0-9]))";
 const toNum = (s: string): number => (/^\d+$/.test(s) ? Number(s) : NUMBER_WORDS[s] ?? NaN);
 
 export function dateKey(d: Date): string {
