@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import type { Orari } from "@/lib/orari";
-import type { Glutine } from "@/lib/glutine";
+import { pulisciGlutineTutti, type Glutine } from "@/lib/glutine";
 import { parseBooking, type BookingDetails } from "@/lib/booking";
 import { personeDallaRicerca } from "@/lib/tavolate";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1337,7 +1337,11 @@ export default function MapView({
   // Frase scelta da "Vicino a me, aperto adesso": la riusa "Cerca in quest'area".
   const filterQueryRef = useRef<string | undefined>(undefined);
   const [aiError, setAiError] = useState<string | null>(null);
-  const [venueDetails, setVenueDetails] = useState<Record<string, VenueDetails>>({});
+  const [venueDetailsGrezzi, setVenueDetails] = useState<Record<string, VenueDetails>>({});
+  // Proposta 91, terza versione: un solo filtro sul glutine per ogni testo dell'AI (lista, carosello, scheda, Salvati).
+  // Con ?beta=celiaco le frasi su glutine e celiaci senza ✓ confermato non si vedono da nessuna parte.
+  const celiacoAcceso = useOptIn("celiaco");
+  const venueDetails = useMemo(() => pulisciGlutineTutti(venueDetailsGrezzi, celiacoAcceso), [venueDetailsGrezzi, celiacoAcceso]);
   // Locali del cluster su cui si è tappato: se valorizzato, la lista mostra
   // solo questi invece di displayedPlaces.
   const [clusterPlaces, setClusterPlaces] = useState<Place[] | null>(null);
@@ -1964,7 +1968,7 @@ export default function MapView({
   // solo da mostrare. Una volta per locale; su errore o tetto del giorno la scheda resta com'era.
   const verdettoChiesto = useRef(new Set<string>());
   const [verdettoInCorso, setVerdettoInCorso] = useState<string | null>(null);
-  const selectedSavedId = selected && /^[0-9a-f-]{36}$/i.test(selected.id) && !venueDetails[selected.id]?.verdict ? selected.id : null;
+  const selectedSavedId = selected && /^[0-9a-f-]{36}$/i.test(selected.id) && !venueDetailsGrezzi[selected.id]?.verdict ? selected.id : null;
   useEffect(() => {
     if (!userId || !selectedSavedId || verdettoChiesto.current.has(selectedSavedId)) return;
     const googlePlaceId = Object.keys(placeUuids).find((g) => placeUuids[g] === selectedSavedId);

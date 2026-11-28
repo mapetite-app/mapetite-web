@@ -29,7 +29,7 @@ import { AperturaPillola, PostoPillola, PrezzoLocale, TavolateRiga, useInfoLocal
 import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
-import { glutineConfermato, R_GLUTINE, titoloGlutine, TROPPO_SICURO, type Glutine } from "@/lib/glutine";
+import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
 import { apertoIl, orariDelGiorno, prossimaApertura, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
 import { salvatoDa } from "@/lib/ricordo-salvato";
@@ -289,16 +289,21 @@ export default function VenueSheet({
   // Proposta 91 "Per chi è celiaco": bocciata due volte il 27/11 (7,5 e 7,5), corretta e spenta per tutti
   // finché un revisore nuovo non la approva: si accende con ?beta=celiaco.
   // Seconda versione (28/11): il ✓ solo per le frasi che l'AI ha confermato (glutineConfermato); senza conferma "ne parla".
-  const glutineScheda = glutineConfermato(useOptIn("celiaco") ? venue.glutine ?? null : null, venue.requisiti);
+  const celiacoScheda = useOptIn("celiaco");
+  const glutineScheda = glutineConfermato(celiacoScheda ? venue.glutine ?? null : null, venue.requisiti);
   // Con la riga "🌾 Senza glutine" niente chip "✓ senza glutine" doppione (mai un ✓ e un ⚠️ insieme).
   // Il requisito della conferma (R_GLUTINE) non è mai una chip, nemmeno con la riga spenta.
-  const SUL_GLUTINE = /glutin|celiac|gluten/i;
-  const requisitiScheda = (glutineScheda ? venue.requisiti?.filter((x) => !SUL_GLUTINE.test(x.r)) : venue.requisiti?.filter((x) => x.r !== R_GLUTINE)) ?? venue.requisiti;
+  const SUL_GLUTINE = PARLA_DI_GLUTINE;
+  const requisitiScheda = (celiacoScheda ? venue.requisiti?.filter((x) => !SUL_GLUTINE.test(x.r)) : venue.requisiti?.filter((x) => x.r !== R_GLUTINE)) ?? venue.requisiti;
   // Senza il ✓ confermato, niente frase dell'AI che parla di glutine o celiaci accanto alla riga (27/11: il
   // "perché" poteva dire "ottimo per celiaci" accanto a un ⚠️). Con un ⚠️ anche il verdetto, se ne parla.
   // Revisore 28/11: anche con il ✓, niente "perfetta / sicura / il rifugio dei celiaci" scritto dall'AI.
-  const glutineDubbio = glutineScheda != null && glutineScheda.stato !== "bene";
-  const nascondiSulGlutine = (t: string | null | undefined) => glutineScheda != null && SUL_GLUTINE.test(t ?? "") && (glutineDubbio || TROPPO_SICURO.test(t ?? ""));
+  // Terza versione (28/11): lo stesso filtro della lista e della mappa (testoSulGlutine), frase per frase, anche quando
+  // la riga 🌾 manca (scheda aperta dai Salvati): senza ✓ confermato nessuna frase dell'AI su glutine o celiaci.
+  const sulGlutine = (t: string | null | undefined): string | null => {
+    const x = t?.trim() || null;
+    return celiacoScheda ? testoSulGlutine(x, glutineScheda) : x;
+  };
   // La frase si porta in vista SOLO quando si tocca un ✓ (prima ripartiva a ogni aggiornamento della scheda).
   useEffect(() => {
     if (!provaAperta) return;
@@ -438,21 +443,22 @@ export default function VenueSheet({
   // Verdetto bipolare come CHIP: filtra gli elementi non vuoti dell'array.
   // dont_expect è spesso [] per il vincolo feroce lato prompt → resta nascosto.
   const matchReasonText =
-    matchReason != null && matchReason.trim() !== "" && !nascondiSulGlutine(matchReason) ? matchReason.trim() : null;
+    sulGlutine(matchReason);
   const verdictText =
-    verdict != null && verdict.trim() !== "" && !nascondiSulGlutine(verdict) ? verdict.trim() : null;
+    sulGlutine(verdict);
+  const synthesisText = sulGlutine(synthesis);
   const goForChips = senzaDoppioni(Array.isArray(goFor)
-    ? goFor.filter((c) => c != null && c.trim() !== "" && !(glutineScheda && SUL_GLUTINE.test(c))).map((c) => c.trim())
+    ? goFor.filter((c) => c != null && c.trim() !== "" && sulGlutine(c) === c.trim() && !(glutineScheda && SUL_GLUTINE.test(c))).map((c) => c.trim())
     : []);
   const dontExpectChips = Array.isArray(dontExpect)
-    ? dontExpect.filter((c) => c != null && c.trim() !== "").map((c) => c.trim())
+    ? dontExpect.filter((c) => c != null && c.trim() !== "" && sulGlutine(c) === c.trim()).map((c) => c.trim())
     : [];
   // La card appare se c'è ALMENO UNO tra verdict, synthesis, matchReason e i due
   // poli: tutto vive ora in un'unica card teal (matchReason incluso, niente più
   // banner esterno).
   const hasVerdictBlock =
     verdictText != null ||
-    synthesis != null ||
+    synthesisText != null ||
     matchReasonText != null ||
     goForChips.length > 0 ||
     dontExpectChips.length > 0;
@@ -527,7 +533,7 @@ export default function VenueSheet({
   // Il riquadro scuro "Il verdetto Mapetite" (piace a Lorenzo, 12/10): uguale nelle due schede.
   const verdictCard = hasVerdictBlock ? (
       <div className="mx-5 mt-4 rounded-card bg-brand p-5 shadow-card">
-        {(verdictText != null || synthesis != null) && (
+        {(verdictText != null || synthesisText != null) && (
           <>
             <p data-testid="verdetto-scheda" className="text-xs font-display font-semibold uppercase tracking-wide text-accent">
               Il verdetto Mapetite
@@ -537,9 +543,9 @@ export default function VenueSheet({
                 {verdictText}
               </p>
             )}
-            {synthesis != null && (
+            {synthesisText != null && (
               <p className="mt-2 font-sans text-sm leading-relaxed text-white/80">
-                {synthesis}
+                {synthesisText}
               </p>
             )}
             {freschezza && (
@@ -553,7 +559,7 @@ export default function VenueSheet({
         {matchReasonText && (
           <div
             className={
-              verdictText != null || synthesis != null
+              verdictText != null || synthesisText != null
                 ? "mt-4 border-t border-white/15 pt-3"
                 : ""
             }
@@ -571,7 +577,7 @@ export default function VenueSheet({
         {goForChips.length > 0 && (
           <div
             className={
-              verdictText != null || synthesis != null || matchReasonText != null
+              verdictText != null || synthesisText != null || matchReasonText != null
                 ? "mt-4 border-t border-white/15 pt-3"
                 : ""
             }
@@ -790,12 +796,12 @@ export default function VenueSheet({
       try { await navigator.clipboard.writeText(displayAddress(address)); setAddressCopied(true); setTimeout(() => setAddressCopied(false), 2000); } catch { /* appunti non disponibili */ }
     };
     // Il verdetto in vista: la frase editoriale; se manca, la sintesi (mai testo inventato).
-    const headline = verdictText ?? (synthesis?.trim() && !nascondiSulGlutine(synthesis) ? synthesis.trim() : null);
-    const showSynthesisBelow = verdictText != null && synthesis != null && synthesis.trim() !== "" && !nascondiSulGlutine(synthesis);
+    const headline = verdictText ?? synthesisText;
+    const showSynthesisBelow = verdictText != null && synthesisText != null;
     // "Per te": prima il perché dai gusti (mappa del gusto, scritto dall'AI solo con i gusti veri),
     // altrimenti il perché per questa ricerca. Se ci sono tutti e due, il secondo va in "In breve".
-    const daiTuoiPosti = venue.percheTiPiacera?.trim() || null;
-    const perTeText = [daiTuoiPosti, venue.perTe?.trim() || null].find((t) => t && !nascondiSulGlutine(t)) ?? null;
+    const daiTuoiPosti = sulGlutine(venue.percheTiPiacera);
+    const perTeText = daiTuoiPosti ?? sulGlutine(venue.perTe);
     const perTeLine = perTeText ?? matchReasonText;
     const matchReasonBelow = perTeText != null && matchReasonText != null;
     // Senza verdetto (né in arrivo): la frase di Google o una recensione, dichiarate come tali.
@@ -1309,7 +1315,7 @@ export default function VenueSheet({
             {hasOverview && (
               <div className="mx-[22px] mt-4">
                 {showSynthesisBelow && (
-                  <p className="font-sans text-[15px] leading-relaxed text-text">{synthesis}</p>
+                  <p className="font-sans text-[15px] leading-relaxed text-text">{synthesisText}</p>
                 )}
                 {matchReasonBelow && (
                   <p className="mt-2 font-sans text-[15px] leading-relaxed text-text">
