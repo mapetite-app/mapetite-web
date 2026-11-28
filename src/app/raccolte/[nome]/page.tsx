@@ -12,11 +12,12 @@ import { isStateTag } from "@/lib/tags";
 import { collectionColor, collectionFromParam, inCollection, placesLabel, publicCollectionPath, summarizeCollections } from "@/lib/raccolte";
 import { loadMySaved, loadRaccoltePrivate, myUserId, withVerdicts } from "@/lib/raccolte-server";
 import { loadMySocial } from "@/lib/social";
+import { testoSulGlutine } from "@/lib/glutine";
 
 // Pagina di una propria raccolta (piano 4.1): cartella aperta con mini mappa e lista dei locali,
 // verdetto già in memoria, condivisione con link (se il profilo è pubblico) e gestione (⋯).
 
-type Props = { params: Promise<{ nome: string }> };
+type Props = { params: Promise<{ nome: string }>; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = collectionFromParam((await params).nome);
@@ -33,8 +34,12 @@ function Barra() {
   );
 }
 
-export default async function RaccoltaPage({ params }: Props) {
+export default async function RaccoltaPage({ params, searchParams }: Props) {
   const name = collectionFromParam((await params).nome);
+  // Proposta 91: con ?beta=celiaco i verdetti non parlano di glutine (lo stesso filtro della mappa).
+  const betaQ = (await searchParams)?.beta;
+  const celiaco = (Array.isArray(betaQ) ? betaQ.join(",") : betaQ ?? "").split(",").includes("celiaco");
+  const vd = (t: string | null | undefined) => (celiaco ? testoSulGlutine(t?.trim() || null) : t ?? null);
   const userId = await myUserId();
 
   if (!userId) {
@@ -129,7 +134,7 @@ export default async function RaccoltaPage({ params }: Props) {
               posti={rows.map((r) => ({
                 id: r.placeId, name: r.name, category: r.category, address: r.address,
                 lat: r.lat != null ? Number(r.lat) : null, lng: r.lng != null ? Number(r.lng) : null,
-                verdict: r.verdict ?? null, photoRef: null, phone: null, websiteUri: null,
+                verdict: vd(r.verdict), photoRef: null, phone: null, websiteUri: null,
               }))}
             />
           )}
@@ -187,7 +192,7 @@ export default async function RaccoltaPage({ params }: Props) {
                       </span>
                     </span>
                     {meta && <span className="mt-0.5 block truncate text-xs text-text-muted">{meta}</span>}
-                    {r.verdict && <span data-testid="raccolta-verdetto" className="mt-1.5 block text-[13px] leading-snug text-text line-clamp-2">{r.verdict}</span>}
+                    {vd(r.verdict) && <span data-testid="raccolta-verdetto" className="mt-1.5 block text-[13px] leading-snug text-text line-clamp-2">{vd(r.verdict)}</span>}
                     {r.note && <span className="mt-1 block truncate text-xs italic text-text-muted">“{r.note}”</span>}
                   </span>
                 </Link>

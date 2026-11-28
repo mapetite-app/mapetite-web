@@ -53,6 +53,16 @@ function readOptIn(): string {
   }
 }
 
+// Come useOptIn, fuori dai componenti (per chi legge i dati prima di mostrarli). Sul server: spenta.
+export function optInAttivo(flag: OptInFlag): boolean {
+  if (typeof window === "undefined") return false;
+  const url = readFlags();
+  if (url.split(",").includes("off")) return false;
+  const list = readOptIn().split(",");
+  if (list.includes(`-${flag}`)) return false;
+  return list.includes(flag) || DEFAULT_ON.includes(flag);
+}
+
 export function useOptIn(flag: OptInFlag): boolean {
   const raw = useSyncExternalStore(() => () => {}, readOptIn, () => EMPTY);
   const url = useSyncExternalStore(() => () => {}, readFlags, () => EMPTY);

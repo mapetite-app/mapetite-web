@@ -1,5 +1,6 @@
 "use client";
 
+import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
 import { PARLA_DI_GLUTINE, pulisciGlutineTutti, R_GLUTINE, type Glutine } from "@/lib/glutine";
 import { fraseDaRecensioni } from "@/lib/frase-recensione";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -998,7 +999,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
               {!consiglioQui && (
                 <span data-testid="consiglio-titolo" className="block truncate font-title text-[17px] font-semibold leading-[21px] text-brand in-data-[titoli=serif]:text-[19px]">{nomeLeggibile(pinName(consiglio.place.name))}</span>
               )}
-              {consiglio.perche && <span data-testid="consiglio-perche" className={`mt-0.5 ${consiglioQui ? "line-clamp-3" : "line-clamp-2"} text-xs font-sans font-medium leading-4 text-text`}>{consiglio.perche}</span>}
+              {verdettoSenzaGlutine(consiglio.perche) && <span data-testid="consiglio-perche" className={`mt-0.5 ${consiglioQui ? "line-clamp-3" : "line-clamp-2"} text-xs font-sans font-medium leading-4 text-text`}>{verdettoSenzaGlutine(consiglio.perche)}</span>}
             </span>
             <span data-testid="posizione-card" className="shrink-0 pb-px text-xs font-sans font-medium text-text-muted">{consiglioQui ? `${Math.max(0, places.findIndex((p) => p.id === focusedId)) + 1} di ${places.length}` : focusedId === consiglio.place.id ? "Qui sotto" : "Vedi ›"}</span>
           </button>

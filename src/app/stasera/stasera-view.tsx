@@ -27,6 +27,7 @@ import {
   type Choices,
   type SavedSpot,
 } from "@/lib/stasera";
+import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
 
 // Proposta 84: letture degli orari Google al massimo per un tocco di "Proponimi" o "Altri 3".
 const LETTURE_PER_TOCCO = 10;
@@ -93,7 +94,7 @@ async function loadSaved(userId: string): Promise<{ spots: SavedSpot[]; verdicts
       .in("place_id", googleIds);
     if (synthError) console.error("[stasera] lettura place_synthesis fallita:", synthError);
     for (const r of rows ?? []) {
-      const v = (r.verdict as string | null)?.trim();
+      const v = verdettoSenzaGlutine(r.verdict as string | null);
       if (v) verdicts[r.place_id as string] = v;
     }
   };

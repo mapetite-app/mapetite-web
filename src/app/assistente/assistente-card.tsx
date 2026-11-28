@@ -6,6 +6,7 @@ import type { Venue } from "@/components/venue-sheet";
 import PlacePhoto from "@/components/place-photo";
 import { getCategoryEmoji } from "@/lib/emoji";
 import { categoryLabel } from "@/lib/category-label";
+import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
 
 // La card di un locale nell'assistente: foto, verdetto, Salva e Prenota. La usano sia i
 // risultati (carosello) sia le tappe della serata completa.
@@ -48,10 +49,10 @@ export default function AssistantPlaceCard({ p, photo, showOpen, waitingVerdict,
           <span className="mt-0.5 truncate text-[13px] font-sans font-medium text-white/85">
             {[categoryLabel(p.category), priceOf(p.priceLevel), ratingOf(p.rating)].filter(Boolean).join(" · ")}
           </span>
-          {p.verdict ? (
+          {verdettoSenzaGlutine(p.verdict) ? (
             <span className="mt-2 block">
               <span data-testid="assistente-verdetto" className="block text-[10px] font-display font-semibold uppercase tracking-wide text-accent">Il verdetto Mapetite</span>
-              <span className="mt-0.5 line-clamp-2 text-sm font-sans font-medium leading-snug text-white">{p.verdict}</span>
+              <span className="mt-0.5 line-clamp-2 text-sm font-sans font-medium leading-snug text-white">{verdettoSenzaGlutine(p.verdict)}</span>
             </span>
           ) : waitingVerdict ? (
             <span data-testid="assistente-verdetto-attesa" className="mt-2 block space-y-1.5" aria-label="Preparo il verdetto">

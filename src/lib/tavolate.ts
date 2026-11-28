@@ -49,7 +49,12 @@ export function personeDallaRicerca(q: string | null | undefined, leggi: (t: str
   // "per 8 bambini e 4 adulti": due numeri di persone, il totale non si indovina.
   if ((t.match(new RegExp(`\\b\\d{1,2} ${GENTE}\\b`, "g")) ?? []).length > 1) return null;
   const dopo = "(?![\\d:.\\/])(?!\\s(?:e\\s)?(?:\\d|mezz|un quarto|trenta|quaranta|cinquanta))";
-  const re = new RegExp(`(?:\\b${n}${dopo} ${GENTE}\\b|\\b(?:siamo in|siamo|saremo in|saremo|tavolata da|tavolata di|gruppo da|gruppo di|tavolo da)\\s${n}${dopo}(?![a-z0-9]))`);
+  // Quinto revisore 28/11: "siamo 8 coppie", "io e 7 amici", "siamo 9 più 2 bambini", "osteria dei 7 amici" non sono 8,
+  // 7, 9, 7 persone. Persone aggiunte o un nome di locale: niente riga.
+  if (/\b(?:piu|più|\+)\s?\d|\bio e \d|\b(?:dei|degli|ai|agli|da) \d{1,2} (?:amici|amiche|ragazzi|ragazze|colleghi)\b|\b\d{1,2} (?:coppie|famiglie|nuclei)\b|\be \d{1,2} (?:sabato|domenica|luned|marted|mercoled|gioved|venerd|stasera|domani)/.test(t)) return null;
+  // Dopo "siamo / gruppo / tavolata / tavolo da N": una parola di persone, la fine, o una parola che apre un altro pezzo.
+  const apre = `(?:\\s*$|\\s?[,;!?.]|\\s(?:${GENTE.slice(3, -1)}|a|al|alla|alle|in|nel|nella|per|da|dal|zona|vicino|verso|stasera|stanotte|oggi|domani|dopodomani|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|ore|e (?:cerchiamo|vogliamo|serve|ci serve))(?![a-z]))`;
+  const re = new RegExp(`(?:\\b${n}${dopo} ${GENTE}\\b|\\b(?:siamo in|siamo|saremo in|saremo|tavolata da|tavolata di|gruppo da|gruppo di|tavolo da)\\s${n}${dopo}${apre})`);
   return re.test(t) ? n : null;
 }
 

@@ -31,20 +31,21 @@ export const R_GLUTINE = "senza glutine (piatti per celiaci)";
 // Terza versione (28/11, terzo revisore): anche "ideale", "tranquilli", "certificato AIC", "senza rischi", "punto di riferimento", "100%".
 export const TROPPO_SICURO = /sicur|adatt|perfett|garanti|paradiso|rifugio|ideal|tranquill|certificat|\baic\b|senza (?:alcun )?rischi|nessun rischio|zero rischi|rischio zero|punto di riferimento|100\s?%|cento per cento|senza pensier|senza preoccupa|\bsafe|perfect|certified|worry|no risk|go-to|\btrust/i;
 
-// Un testo (dell'AI o una chip) parla di glutine o celiaci.
-export const PARLA_DI_GLUTINE = /glutin|celiac|coeliac|celiach|gluten|\bgf\b/i;
+// Un testo (dell'AI o una chip) parla di glutine o celiaci, anche senza dirlo (quarto revisore 28/11: «attenta alle
+// intolleranze», «chi non può mangiare frumento», «senza contaminazioni e forno dedicato», «SG»).
+export const PARLA_DI_GLUTINE = /glutin|celiac|coeliac|celiach|gluten|\bgf\b|\bsg\b|intolleran|intoleran|frumento|\bwheat|contamina|cross.?conta|forn[oi] (?:dedicat|separat|a parte)|cucina (?:dedicat|separat)|laboratorio (?:dedicat|separat)|allergi|allergen|free.?from|\bspelt\b|\bfarro\b|senza farin/i;
 
-// Proposta 91, terza versione (28/11): UN solo filtro per OGNI testo dell'AI di un locale (verdetto, perché, "Per te",
-// sintesi, punti forti, "non aspettarti"), in lista, carosello, scheda e scheda dai Salvati. Si tolgono le frasi che
-// parlano di glutine o celiaci quando il ✓ non è confermato dall'AI, anche quando la riga 🌾 manca (nessuna recensione
-// letta, scheda aperta dai Salvati); con il ✓ si tolgono solo quelle troppo sicure. Il resto del testo resta, così il
-// verdetto c'è sempre; null se non resta niente. `g` è già passato da glutineConfermato.
-export function testoSulGlutine(testo: string | null | undefined, g: Glutine | null | undefined): string | null {
+// Proposta 91, quarta versione (28/11 sera): UN solo filtro per OGNI testo dell'AI di un locale (verdetto, perché,
+// "Per te", sintesi, punti forti, "non aspettarti"), in ogni schermata. Con la riga accesa l'AI non parla MAI di glutine,
+// celiaci o intolleranze, nemmeno accanto al ✓ (quarto revisore: «Ottima per celiaci: forno dedicato» aggiungeva un fatto
+// non provato): lo dice solo la riga 🌾, con la frase copiata dalla recensione. Si toglie frase per frase, il resto del
+// verdetto resta (verdetto sempre); null se non resta niente.
+export function testoSulGlutine(testo: string | null | undefined): string | null {
   if (testo == null) return null;
   if (!PARLA_DI_GLUTINE.test(testo)) return testo;
-  const ok = g?.stato === "bene";
-  const resta = testo.split(/(?<=[.!?…;])\s+/).filter((f) => !(PARLA_DI_GLUTINE.test(f) && (!ok || TROPPO_SICURO.test(f))));
-  const t = resta.join(" ").trim();
+  // Frasi anche senza spazio dopo il punto («Bistrot storico.Ottimo per celiaci.Prezzi bassi.»).
+  const resta = testo.split(/(?<=[.!?…;])\s+|(?<=[.!?;])(?=[A-ZÀ-Ý])/).filter((f) => !PARLA_DI_GLUTINE.test(f));
+  const t = resta.join(" ").trim().replace(/[;,:]$/, ".");
   return t.length > 0 ? t : null;
 }
 
@@ -59,8 +60,7 @@ export function pulisciGlutine<T extends TestiAI>(d: T, acceso: boolean): T;
 export function pulisciGlutine<T extends TestiAI>(d: T | undefined, acceso: boolean): T | undefined;
 export function pulisciGlutine<T extends TestiAI>(d: T | undefined, acceso: boolean): T | undefined {
   if (!acceso || !d) return d;
-  const g = glutineConfermato(d.glutine ?? null, d.requisiti);
-  const f = (t: string | null | undefined) => testoSulGlutine(t, g);
+  const f = (t: string | null | undefined) => testoSulGlutine(t);
   const lista = (a: string[] | null | undefined) => (a == null ? a : a.filter((c) => f(c) === c));
   const out: T = { ...d };
   if ("verdict" in d) out.verdict = f(d.verdict);
@@ -118,10 +118,13 @@ const POSITIVO = /\b(bell\w*|perfett\w*|stupend\w*|sublim\w*|eccellen\w*|fenomen
 // Quanto testo di recensioni va all'AI per la conferma (≈1.000 token, al massimo 2 frasi per locale).
 const CONTESTO_MAX = 4000;
 // Stare male, anche senza nominare il glutine (casi del terzo revisore, 28/11).
-const MALESSERE = /\b(?:stat|sentit|stav)[oaie] (?:\w+ )?(?:mal\w*|da cani|malissimo)|\bsto male|\bstar male|\bmalissimo|malessere|\bmal di (?:pancia|stomaco|testa)|\bvomit\w*|\bnause\w*|\borticari\w*|\bfebbre|\bbolle\b|\bsfog\w*|\bprurit\w*|\bcrampi|\bdiarrea|dissenteria|\bgonfi\w*|\bsintom\w*|\breazion\w*|\bdistrutt[oaie]|\bda cani\b|pronto soccorso|\bin bagno\b|\bintestin\w*|\b(?:got|felt|was|were|been) (?:\w+ )?(?:sick|ill|awful|terrible)\b|\bfeeling (?:awful|sick|ill)|\bup all night|\breacted\b|\bglutened|\bthrew up|\bvomited/;
-// Ombre: il senza glutine c'era una volta, lo dicono altri, è di un altro posto, quel giorno non c'era, è comprato
+const MALESSERE = /\bplacch\w*|\bdermatit\w*|\banticorp\w*|\bantistaminic\w*|\bcortison\w*|\bcrisi\b|\ba letto\b|\bin bed\b|\bsul water|\bmigrain\w*|\bemicrani\w*|\bbloat\w*|\bpelle\b|\beruzion\w*|\brash\b|\b(?:due|tre|quattro|\d) giorni (?:a letto|male|di)|\bdoctor\b|\bmedic[oi]\b|\b(?:stat|sentit|stav)[oaie] (?:\w+ )?(?:mal\w*|da cani|malissimo)|\bsto male|\bstar male|\bmalissimo|malessere|\bmal di (?:pancia|stomaco|testa)|\bvomit\w*|\bnause\w*|\borticari\w*|\bfebbre|\bbolle\b|\bsfog\w*|\bprurit\w*|\bcrampi|\bdiarrea|dissenteria|\bgonfi\w*|\bsintom\w*|\breazion\w*|\bdistrutt[oaie]|\bda cani\b|pronto soccorso|\bin bagno\b|\bintestin\w*|\b(?:got|felt|was|were|been) (?:\w+ )?(?:sick|ill|awful|terrible)\b|\bfeeling (?:awful|sick|ill)|\bup all night|\breacted\b|\bglutened|\bthrew up|\bvomited/;
+// Ombre (quarto revisore 28/11: anche ogni segno di "dopo", che arriva prima del sintomo: «poi», «il giorno dopo», «la notte»,
+// «by mistake»; banco, tagliere, «same», pangrattato, «il forno è uno solo», «chiedete»): il senza glutine c'era una volta, lo dicono altri, è di un altro posto, quel giorno non c'era, è comprato
 // già fatto, il forno dedicato solo certi giorni, pane normale portato al celiaco, sarcasmo.
-const OMBRA = /\banni fa\b|\buna volta\b|\bnon (?:lo |la |li |le |l')?(?:fanno|fa|hanno|preparano|servono) piu\b|\bhanno smesso|\bsmess[oa]\b|\bnon c'e piu|\bprima (?:c'era|facevano|avevano)|\b(?:mi |ci )?(?:dicono|dice|dicevano|hanno detto|ha detto|raccontano)\b|\bcosi dicono|\brecension\w*|\bon paper|\bsulla carta|\bquando c'e\b|\bfinit[oaie]\b|\bterminat[oaie]\b|\besaurit\w*|\bchius[oaie]\b|\baccanto\b|\bdi fronte\b|\bpanifici\w*|\bsupermercat\w*|\bgia fatt\w*|\bconfezion\w*|\bindustrial\w*|\bsurgelat\w*|\bcertificat\w*|\b(?:forn\w*|cucin\w*|friggitri\w*|olio|padell\w*|piastr\w*) (?:\w+ ){0,2}stess[oaie]\b|\b(?:pane|pasta|past[ae]|pizz[ae]|impasto|birra|farina|panatura|crostin\w*|piatt\w*) normal[ei]\b|\bregular (?:bread|pasta|pizza|beer|flour)\b|\bsolo (?:un|una|il|la|le|i)\b|\binsalat\w*|\bunico giorno|\bsolo (?:il|di) (?:lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica)|\bimmangiabil\w*|\bmai piu\b|\bfiducia\b|\broulette\b|\bcolpa\b|\bdimenticare\b|\bmiracol\w*|\bfarina\b|\bresponsabilit\w*|\bvassoi\w*|\bcrostin\w*|\bno idea\b|\bbe careful\b|^attent[ie] (?:a|ai|alle|al)\b|\bstill\b|\bafterwards\b|\bstess[oaie] (?:\w+ )?(?:padell|forn|cucin|friggitri|olio|pal[ae]|pian|vassoi|piastr|taglier|bancon|acqua|man[io]|posat|coltell|superfic)\w*|\bcartone\b|\bse (?:ami|amate|vi piace|ti piace)\b|\bin comune\b|\bmangiato (?:solo|poco|niente)|\bportato da casa|\bportare (?:\w+ ){0,3}da casa|\bda casa\b/;
+const OMBRA = /\bdopo\b|\bpoi\b|\bnotte\b|\blater\b|\bafterwards?\b|\bnext (?:day|morning|night)|\bhours? later|\bby mistake|\bbanc[oh]\w*|\btaglier\w*|\bsame\b|\bbreadcrumb\w*|\bpangrattat\w*|\buno sol[oa]\b|\bchiedete\b|\bchiedi sempre|\bask (?:for|them)|\banni fa\b|\buna volta\b|\bnon (?:lo |la |li |le |l')?(?:fanno|fa|hanno|preparano|servono) piu\b|\bhanno smesso|\bsmess[oa]\b|\bnon c'e piu|\bprima (?:c'era|facevano|avevano)|\b(?:mi |ci )?(?:dicono|dice|dicevano|hanno detto|ha detto|raccontano)\b|\bcosi dicono|\brecension\w*|\bon paper|\bsulla carta|\bquando c'e\b|\bfinit[oaie]\b|\bterminat[oaie]\b|\besaurit\w*|\bchius[oaie]\b|\baccanto\b|\bdi fronte\b|\bpanifici\w*|\bsupermercat\w*|\bgia fatt\w*|\bconfezion\w*|\bindustrial\w*|\bsurgelat\w*|\bcertificat\w*|\b(?:forn\w*|cucin\w*|friggitri\w*|olio|padell\w*|piastr\w*) (?:\w+ ){0,2}stess[oaie]\b|\b(?:pane|pasta|past[ae]|pizz[ae]|impasto|birra|farina|panatura|crostin\w*|piatt\w*) normal[ei]\b|\bregular (?:bread|pasta|pizza|beer|flour)\b|\bsolo (?:un|una|il|la|le|i)\b|\binsalat\w*|\bunico giorno|\bsolo (?:il|di) (?:lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica)|\bimmangiabil\w*|\bmai piu\b|\bfiducia\b|\broulette\b|\bcolpa\b|\bdimenticare\b|\bmiracol\w*|\bfarina\b|\bresponsabilit\w*|\bvassoi\w*|\bcrostin\w*|\bno idea\b|\bbe careful\b|^attent[ie] (?:a|ai|alle|al)\b|\bstill\b|\bafterwards\b|\bstess[oaie] (?:\w+ )?(?:padell|forn|cucin|friggitri|olio|pal[ae]|pian|vassoi|piastr|taglier|bancon|acqua|man[io]|posat|coltell|superfic)\w*|\bcartone\b|\bse (?:ami|amate|vi piace|ti piace)\b|\bin comune\b|\bmangiato (?:solo|poco|niente)|\bportato da casa|\bportare (?:\w+ ){0,3}da casa|\bda casa\b/;
+// In una recensione che non nomina il glutine: forno, friggitrice o cucina in comune («chiedete sempre: il forno è uno solo»).
+const ALTROVE = /\b(?:forn\w*|friggitri\w*|cucin\w*|olio|padell\w*|piastr\w*)\b(?:\s+\S+){0,4}\s+(?:uno sol[oa]|una sola|in comune|condivis\w*|stess[oaie]|insieme)\b|\bstess[oaie] (?:\w+ )?(?:forn|friggitri|cucin|olio|padell|piastr|banc|taglier)\w*|\bchiedete sempre|\bsame (?:oven|fryer|kitchen|oil|board|water)/;
 // Un avviso negato non è un avviso («nessuna contaminazione»), mai con «così male» o «non fanno nulla per evitare».
 const senzaNegatiG = (n: string) => (/\bcosi\b|non (?:fanno|stanno|prestano|garantisc)/.test(n) ? n : n.replace(NEGATO, " "));
 
@@ -160,7 +163,7 @@ export function glutineDalleRecensioni(recensioni: { text: string; rating?: numb
   // Stare male in QUALUNQUE recensione, anche senza la parola glutine («mia moglie, intollerante, di notte è stata male»):
   // niente ✓ (si scende a "ne parla"), come per l'avviso.
   // Anche un avviso di contaminazione in una recensione che non nomina il glutine («poi ho visto la stessa padella»).
-  const malessereAltrove = lette.some((r) => frasi(r.text).some((f) => { const n = senzaNegatiG(normalizza(f)); return MALESSERE.test(n) || ATTENZIONE.test(n); }));
+  const malessereAltrove = lette.some((r) => frasi(r.text).some((f) => { const n = senzaNegatiG(normalizza(f)); return MALESSERE.test(n) || ATTENZIONE.test(n) || ALTROVE.test(n); }));
   let tutteBene = true; // ogni recensione che ne parla deve parlarne bene, senza ombre: sennò niente ✓
   for (const r of lette) {
     const tutte = frasi(r.text);

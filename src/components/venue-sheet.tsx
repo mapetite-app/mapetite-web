@@ -298,11 +298,11 @@ export default function VenueSheet({
   // Senza il ✓ confermato, niente frase dell'AI che parla di glutine o celiaci accanto alla riga (27/11: il
   // "perché" poteva dire "ottimo per celiaci" accanto a un ⚠️). Con un ⚠️ anche il verdetto, se ne parla.
   // Revisore 28/11: anche con il ✓, niente "perfetta / sicura / il rifugio dei celiaci" scritto dall'AI.
-  // Terza versione (28/11): lo stesso filtro della lista e della mappa (testoSulGlutine), frase per frase, anche quando
+  // Terza e quarta versione (28/11): lo stesso filtro della lista e della mappa (testoSulGlutine), frase per frase, anche quando
   // la riga 🌾 manca (scheda aperta dai Salvati): senza ✓ confermato nessuna frase dell'AI su glutine o celiaci.
   const sulGlutine = (t: string | null | undefined): string | null => {
     const x = t?.trim() || null;
-    return celiacoScheda ? testoSulGlutine(x, glutineScheda) : x;
+    return celiacoScheda ? testoSulGlutine(x) : x;
   };
   // La frase si porta in vista SOLO quando si tocca un ✓ (prima ripartiva a ogni aggiornamento della scheda).
   useEffect(() => {
