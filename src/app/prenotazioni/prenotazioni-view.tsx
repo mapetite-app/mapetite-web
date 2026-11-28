@@ -68,7 +68,7 @@ function TavolataPromemoria({ b }: { b: BookingRequest }) {
   if (!acceso || !b.people || b.people < TAVOLATA_DA || !b.date || !b.time || !info?.verificato || !info.tavolate) return null;
   const t = pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at);
   const alle = romaAlle(b.date, b.time);
-  const sc = alle && alle.getTime() > Date.now() ? scadenzaDisdetta(t, alle.toISOString()) : null;
+  const sc = alle ? scadenzaDisdetta(t, alle.toISOString()) : null; // la lista è solo di quelle in arrivo
   const cap = caparraPer(t, b.people);
   const righe = [sc?.testo, cap].filter(Boolean);
   if (!righe.length) return null;
