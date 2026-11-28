@@ -1115,7 +1115,7 @@ export default function VenueSheet({
           </div>
 
           {/* "Per le tavolate" (PROPOSTE.md 95): le regole del locale per i gruppi, solo a chi cerca o prenota per 6 o più. */}
-          <TavolateRiga info={infoLocale} persone={booking?.people ?? gruppo} className="mt-2" />
+          <TavolateRiga info={infoLocale} persone={booking?.people ?? null} gruppo={gruppo != null && gruppo >= 6} className="mt-2" />
 
           {/* IL VERDETTO MAPETITE: in corsivo tra due filetti, come una citazione di rivista.
               Se manca: "lo sto scrivendo" mentre arriva, altrimenti la frase di Google dichiarata come tale. */}

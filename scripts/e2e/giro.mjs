@@ -13347,7 +13347,7 @@ else {
   maxV1 = 6;
   await apriT("osteria per 8 persone a Roma", "Osteria dei Gruppi");
   { const tt = ((await tp.getByTestId("tavolate-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
-    ok(((await tp.getByTestId("tavolate-troppi").textContent().catch(() => "")) ?? "").includes("Siete in 8: il locale prende tavolate fino a 6") && !tt.includes("Tavolate fino a 6"), `tavolate: siete più del massimo → lo dice per primo, senza ripetere il massimo (${tt})`); }
+    ok((await tp.getByTestId("tavolate-troppi").count()) === 0 && tt.includes("Tavolate fino a 6"), `tavolate (sesto revisore): dalla ricerca mai "Siete in N", solo le regole del locale con il massimo (${tt})`); }
   // Promemoria in /prenotazioni (minore della 95): tavolata prenotata → "Disdetta gratis fino a…" e la caparra.
   { maxV1 = 14;
     const d = new Date(Date.now() + 5 * 86_400_000); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
