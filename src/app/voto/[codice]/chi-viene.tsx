@@ -209,17 +209,20 @@ export function AvvisaLocale({ stato, posto, telefono, nome, onStato }: { stato:
  *  Solo se il titolare verificato l'ha detto; altrimenti niente. */
 export function TavolateVoto({ posto, tavolo }: { posto: VotoPosto; tavolo: { alle: string; persone: number } | null }) {
   const info = useInfoLocale(posto.id);
-  const acceso = useOptIn("tavolate"); // spenta per tutti dopo due bocciature (28/11), ?beta=tavolate
+  const acceso = useOptIn("tavolate"); // spenta per tutti dopo tre bocciature (28/11), ?beta=tavolate
+  const [ora] = useState(() => new Date());
   const t = acceso && info?.verificato && info.tavolate ? pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at) : null;
   if (!t) return null;
   const righe: { id: string; testo: string; forte?: boolean }[] = [];
   if (tavolo) {
     const troppi = troppiPer(t, tavolo.persone);
     if (troppi) righe.push({ id: "tavolate-troppi", testo: troppi, forte: true });
-    const sc = scadenzaDisdetta(t, tavolo.alle);
+    const sc = scadenzaDisdetta(t, tavolo.alle, ora);
     if (sc) righe.push({ id: "tavolate-disdetta", testo: sc.testo, forte: sc.passata });
     const cap = caparraPer(t, tavolo.persone);
     if (cap) righe.push({ id: "tavolate-caparra", testo: cap });
+    // Solo il massimo detto e un gruppo che ci sta (minore della 95): "Tavolate fino a 14: ci state".
+    if (!righe.length && t.max != null) righe.push({ id: "tavolate-regole", testo: `Tavolate fino a ${t.max}: ci state` });
   } else {
     const pezzi = pezziTavolate(t);
     if (pezzi.length) righe.push({ id: "tavolate-regole", testo: pezzi.join("\u00a0· ") });

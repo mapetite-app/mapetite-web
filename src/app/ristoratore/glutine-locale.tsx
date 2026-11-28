@@ -20,7 +20,7 @@ function Scelte<T extends string | boolean>({ etichetta, valore, opzioni, onSceg
           const on = valore === o.v;
           return (
             <button key={String(o.v)} type="button" aria-pressed={on} data-testid={`${testId}-${String(o.v)}`} onClick={() => onScegli(on ? null : o.v)}
-              className={`min-h-11 min-w-0 rounded-btn border px-2 text-sm font-display font-semibold active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-brand"}`}>
+              className={`min-h-11 min-w-0 whitespace-nowrap rounded-btn border px-1 text-sm font-display font-semibold active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-brand"}`}>
               {o.testo}
             </button>
           );

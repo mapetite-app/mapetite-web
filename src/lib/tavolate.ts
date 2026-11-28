@@ -35,9 +35,19 @@ export function pulisciTavolate(max: unknown, caparra: unknown, disdetta: unknow
  *  così questo file resta senza import). */
 export function personeDallaRicerca(q: string | null | undefined, leggi: (t: string) => { people: number | null }): number | null {
   if (!q) return null;
-  const pulita = q.replace(/\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|minut\w*|min\b|km\b|chilometr\w*|metri\b|m\b|ore\b|h\b|%)/gi, " ").replace(/€\s?\d+/g, " ");
-  return leggi(pulita).people;
+  const pulita = q.replace(/\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|minut\w*|min\b|km\b|chilometr\w*|metri\b|m\b|%)/gi, " ").replace(/€\s?\d+/g, " ");
+  const n = leggi(pulita).people;
+  if (n == null) return null;
+  // Terzo revisore 28/11: per dire "Siete in N" il numero deve avere dopo un confine sicuro (fine frase, punteggiatura,
+  // "persone/amici", o una parola che apre un altro pezzo: zona, giorno, ora, occasione). Altrimenti niente riga:
+  // meglio un'occasione persa che un gruppo inventato ("per 30 a cranio", "per 12 portate", "tavolo 12").
+  const t = ` ${pulita.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim()} `;
+  const prima = "(?:siamo in|siamo|tavolo per|tavolata da|tavolata di|tavolo da|gruppo da|gruppo di|per|in|x)\\s(?:noi\\s)?";
+  const re = new RegExp(`(?:\\b${prima}${n}(?: persone| person[ae]| adulti)?|\\b${n} (?:persone|adulti|coperti))(?![\\d:.\\/])${CONFINE}`);
+  return re.test(t) ? n : null;
 }
+
+const CONFINE = "(?=\\s*$|\\s?[,;!?)]|\\.(?!\\d)|\\s(?:persone|person[ae]|adulti|coperti|amici|amiche|colleghi|ospiti|invitati|bambini|ragazzi|ragazze|a(?!\\s(?:testa|persona|cranio|coppia|porzione|piatto|bottiglia|pezzo|notte))|al|allo|alla|ai|agli|alle|da|dal|dalla|dalle|in|nel|nella|nei|vicino|zona|verso|entro|sotto|con|e|o|per|il|la|stasera|domani|dopodomani|oggi|stanotte|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|che|senza|tra|fra|dove|vicin\\w*|questa|questo|prossim\\w*|all|sul|sulla|dopo|prima|intorno|ore(?=\\s?\\d)|h(?=\\s?\\d))(?![a-z0-9]))";
 
 /** true se i valori grezzi sono tutti validi (null = non detto). Serve alla route per non scartare niente in silenzio. */
 export function tavolateValide(max: unknown, caparra: unknown, disdetta: unknown): boolean {
@@ -66,18 +76,34 @@ export function troppiPer(t: Tavolate | null | undefined, persone: number | null
   return `Siete in ${persone}: il locale prende tavolate fino a ${t.max}`;
 }
 
-const GIORNO = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" });
+/** I pezzi senza il massimo quando la riga "Siete in N…" lo dice già (terzo revisore 28/11: niente doppione). */
+export function pezziSenzaDoppione(t: Tavolate | null | undefined, persone: number | null | undefined): string[] {
+  if (!troppiPer(t, persone) || !t) return pezziTavolate(t);
+  return pezziTavolate({ ...t, max: null });
+}
+
+const GIORNO_UTC = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+const ROMA = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+/** Minuti di anticipo di Roma su UTC in quell'istante (60 d'inverno, 120 d'estate), in millisecondi. */
+const offsetRoma = (d: Date): number => { const q = Object.fromEntries(ROMA.formatToParts(d).map((x) => [x.type, x.value])); return Date.UTC(Number(q.year), Number(q.month) - 1, Number(q.day), Number(q.hour) % 24, Number(q.minute)) - Math.floor(d.getTime() / 60_000) * 60_000; };
 const ORA = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** Con il tavolo fissato: "Disdetta gratis fino a mercoledì 2 dicembre alle 20:30", o "è passato" se il termine è già
  *  scaduto, o null se il locale non l'ha detto. `alle` è l'ISO del tavolo (come voto-gruppo). */
-export function scadenzaDisdetta(t: Tavolate | null | undefined, alle: string | null | undefined, now: Date = new Date()): { testo: string; passata: boolean } | null {
+export function scadenzaDisdetta(t: Tavolate | null | undefined, alle: string | null | undefined, now: Date): { testo: string; passata: boolean } | null {
   if (!t?.disdetta || !alle) return null;
   const inizio = Date.parse(alle);
   if (Number.isNaN(inizio)) return null;
-  const fine = new Date(inizio - t.disdetta * 3600_000);
-  const quando = `${GIORNO.format(fine)} alle ${ORA.format(fine)}`;
-  return fine.getTime() <= now.getTime()
+  // "48 ore prima" per il ristoratore è la stessa ora di due giorni prima, anche nel weekend del cambio d'ora
+  // (terzo revisore 28/11): il giorno si conta sul calendario di Roma, l'ora resta quella del tavolo.
+  const giorni = t.disdetta / 24;
+  const p = Object.fromEntries(ROMA.formatToParts(new Date(inizio)).map((x) => [x.type, x.value]));
+  const [y, m, g, h, min] = [Number(p.year), Number(p.month), Number(p.day), Number(p.hour) % 24, Number(p.minute)];
+  const giornoFine = new Date(Date.UTC(y, m - 1, g - giorni, 12));
+  const guess = Date.UTC(y, m - 1, g - giorni, h, min);
+  const fineVera = guess - offsetRoma(new Date(guess - offsetRoma(new Date(guess))));
+  const quando = `${GIORNO_UTC.format(giornoFine)} alle ${ORA.format(new Date(inizio))}`;
+  return fineVera <= now.getTime()
     ? { testo: `Il termine per disdire gratis è passato (era ${quando})`, passata: true }
     : { testo: `Disdetta gratis fino a ${quando}`, passata: false };
 }

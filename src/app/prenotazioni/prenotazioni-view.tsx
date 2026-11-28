@@ -20,6 +20,9 @@ import { PerQuando } from "@/components/domanda-prenotato";
 import PrenotazioniAccount from "@/components/prenotazioni-account";
 import type { StatoAccount } from "@/lib/prenotazioni-sync";
 import { useOptIn } from "@/lib/beta";
+import { useInfoLocale } from "@/components/posto-locale";
+import { caparraPer, pulisciTavolate, scadenzaDisdetta, TAVOLATA_DA } from "@/lib/tavolate";
+import { romaAlle } from "@/lib/voto-gruppo";
 
 // "Le mie prenotazioni" (piano 1.5b): le richieste mandate ai locali dal foglio Prenota,
 // salvate nel telefono. Stato: Richiesta inviata → Confermata (lo segna l'utente: Mapetite
@@ -54,6 +57,27 @@ function placeOf(b: BookingRequest) {
 }
 function signal(nome: string, b: BookingRequest | null, props?: Record<string, string | number>) {
   track("funzione", b ? placeOf(b) : null, { ...props, nome });
+}
+
+/** "Per le tavolate" (proposta 95) nel promemoria: per una tavolata già prenotata (6 o più, giorno e ora noti) la
+ *  regola del locale verificato che vale adesso: "Disdetta gratis fino a mercoledì 2 dicembre alle 20:30" e la
+ *  caparra per il vostro numero. Solo se il titolare l'ha detto; altrimenti niente. */
+function TavolataPromemoria({ b }: { b: BookingRequest }) {
+  const info = useInfoLocale(b.placeId);
+  const acceso = useOptIn("tavolate");
+  const [ora] = useState(() => new Date()); // l'ora dell'apertura della pagina, non a ogni render (revisore 28/11)
+  if (!acceso || !b.people || b.people < TAVOLATA_DA || !b.date || !b.time || !info?.verificato || !info.tavolate) return null;
+  const t = pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at);
+  const alle = romaAlle(b.date, b.time);
+  const sc = alle ? scadenzaDisdetta(t, alle.toISOString(), ora) : null; // la lista è solo di quelle in arrivo
+  const cap = caparraPer(t, b.people);
+  const righe = [sc?.testo, cap].filter(Boolean);
+  if (!righe.length) return null;
+  return (
+    <p data-testid="tavolate-promemoria" className={`mt-1.5 text-xs leading-snug ${sc?.passata ? "font-display font-semibold text-error" : "font-sans text-text"}`}>
+      <span aria-hidden>👥 </span>{righe.join(" · ")}<span className="font-sans font-normal text-text-muted">{"\u00a0· dice il locale"}</span>
+    </p>
+  );
 }
 
 function people(n: number | null): string | null {
@@ -202,6 +226,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
               <via.Icon size={12} aria-hidden /> {via.label}
             </p>
           )}
+          {confermata && <TavolataPromemoria b={b} />}
         </div>
       </div>
       {/* Finché non è confermata (revisore 14/11): in vista solo "Sì, l'ho prenotato" e "Altro";

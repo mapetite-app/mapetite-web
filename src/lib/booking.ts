@@ -31,6 +31,10 @@ const NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).join("|")})`;
 const PEOPLE_NUM = `(\\d{1,2}|${Object.keys(NUMBER_WORDS).filter((w) => !["uno", "una", "sei"].includes(w)).join("|")})`;
 // Dopo il numero: euro, minuti, chilometri, anni, "a testa" dicono altro (revisori 28/11, proposta 95).
 const NON_PERSONE = "(?!\\s?(?:€|euro\\b|eur\\b|minut|min\\b|km\\b|chilometr|metri\\b|anni\\b|a testa|a persona|per persona|%))";
+// Revisori 28/11 sera (proposta 95): altre cose che dopo il numero non sono persone. Lista di esclusioni e non di
+// parole ammesse: "per 2 sushi", "in 4 una trattoria" devono restare persone per il foglio Prenota (revisione del
+// lettore). Il controllo stretto per la riga delle tavolate sta in personeDallaRicerca (tavolate.ts).
+const DOPO_PERSONE = "(?!\\s?(?:a\\s(?:cranio|coppia|porzione|piatto|bottiglia|pezzo|notte)|portat|giorn|nott|ore\\b(?!\\s?\\d)|h\\b(?!\\s?\\d)|mes[ei]\\b|settiman|bottigli|pezz|enne\\b|enni\\b|ciascun|dollar|etichett|al trancio|anni\\b))";
 const toNum = (s: string): number => (/^\d+$/.test(s) ? Number(s) : NUMBER_WORDS[s] ?? NaN);
 
 export function dateKey(d: Date): string {
@@ -111,14 +115,17 @@ export function parseBooking(text: string, now: Date = new Date()): ParsedBookin
   // Persone: "per 2", "in 4", "per due", "2 persone", "siamo in 3", "per noi due"
   // Revisori 28/11 (proposta 95): "per 30 euro", "in 10 minuti", "per 18 anni", "per 30 a testa" non sono persone.
   let people: number | null = null;
-  const pm = t.match(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}`))
-    ?? t.match(new RegExp(`\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b`));
+  const pm = t.match(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`))
+    ?? t.match(new RegExp(`\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b`))
+    // 28/11 sera: "tavolata da 15", "gruppo di 10", "tavolo da 4", "siamo 12" (minori della 95).
+    ?? t.match(new RegExp(`\\b(?:(?:tavolata|tavolo|gruppo) (?:da|di)|siamo) ${PEOPLE_NUM}\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`));
   if (pm) {
     const n = toNum(pm[1]);
     if (n >= 1 && n <= 30) {
       people = n;
-      take(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}`));
+      take(new RegExp(`\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`));
       take(new RegExp(`\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b`));
+      take(new RegExp(`\\b(?:(?:tavolata|tavolo|gruppo) (?:da|di)|siamo) ${PEOPLE_NUM}\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`));
     }
   } else if (/\b(in due|per due|in coppia|io e (la mia|il mio)|anniversario)\b/.test(t)) {
     people = 2;
