@@ -36,18 +36,24 @@ export function pulisciTavolate(max: unknown, caparra: unknown, disdetta: unknow
 export function personeDallaRicerca(q: string | null | undefined, leggi: (t: string) => { people: number | null }): number | null {
   if (!q) return null;
   const pulita = q.replace(/\b\d+(?:[.,]\d+)?\s?(?:€|euro\b|eur\b|minut\w*|min\b|km\b|chilometr\w*|metri\b|m\b|%)/gi, " ").replace(/€\s?\d+/g, " ");
-  const n = leggi(pulita).people;
-  if (n == null) return null;
-  // Terzo revisore 28/11: per dire "Siete in N" il numero deve avere dopo un confine sicuro (fine frase, punteggiatura,
-  // "persone/amici", o una parola che apre un altro pezzo: zona, giorno, ora, occasione). Altrimenti niente riga:
-  // meglio un'occasione persa che un gruppo inventato ("per 30 a cranio", "per 12 portate", "tavolo 12").
+  // "cena con 10 amici": il foglio Prenota non lo legge, qui sì (c'è la parola di persone).
+  const conGente = pulita.toLowerCase().match(new RegExp(`\\b(\\d{1,2}) ${GENTE}\\b`));
+  const n = leggi(pulita).people ?? (conGente ? Number(conGente[1]) : null);
+  if (n == null || n < 1 || n > TAVOLATE_MAX) return null;
+  // Quarto revisore 28/11 (sera): con il solo "confine" dopo il numero passavano prezzi, minuti e ore senza unità
+  // ("cena per 18 e 50 a testa", "consegna in 30", "per 30 in due"). Ora "Siete in N" solo se la frase DICE che sono
+  // persone: "8 persone/amici/colleghi…", "siamo (in) 8", "tavolata/gruppo da 8", "tavolo da 8"; mai se la frase parla
+  // anche di "in due", "a testa", "a persona". Altrimenti niente riga: meglio un'occasione persa che un gruppo inventato.
   const t = ` ${pulita.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim()} `;
-  const prima = "(?:siamo in|siamo|tavolo per|tavolata da|tavolata di|tavolo da|gruppo da|gruppo di|per|in|x)\\s(?:noi\\s)?";
-  const re = new RegExp(`(?:\\b${prima}${n}(?: persone| person[ae]| adulti)?|\\b${n} (?:persone|adulti|coperti))(?![\\d:.\\/])${CONFINE}`);
+  if (/\b(?:in (?:due|2)|in coppia|a (?:testa|persona|cranio|coppia)|al (?:chilo|kg|litro|taglio|etto)|cad(?:\.|auno)?)\b/.test(t)) return null;
+  // "per 8 bambini e 4 adulti": due numeri di persone, il totale non si indovina.
+  if ((t.match(new RegExp(`\\b\\d{1,2} ${GENTE}\\b`, "g")) ?? []).length > 1) return null;
+  const dopo = "(?![\\d:.\\/])(?!\\s(?:e\\s)?(?:\\d|mezz|un quarto|trenta|quaranta|cinquanta))";
+  const re = new RegExp(`(?:\\b${n}${dopo} ${GENTE}\\b|\\b(?:siamo in|siamo|saremo in|saremo|tavolata da|tavolata di|gruppo da|gruppo di|tavolo da)\\s${n}${dopo}(?![a-z0-9]))`);
   return re.test(t) ? n : null;
 }
 
-const CONFINE = "(?=\\s*$|\\s?[,;!?)]|\\.(?!\\d)|\\s(?:persone|person[ae]|adulti|coperti|amici|amiche|colleghi|ospiti|invitati|bambini|ragazzi|ragazze|a(?!\\s(?:testa|persona|cranio|coppia|porzione|piatto|bottiglia|pezzo|notte))|al|allo|alla|ai|agli|alle|da|dal|dalla|dalle|in|nel|nella|nei|vicino|zona|verso|entro|sotto|con|e|o|per|il|la|stasera|domani|dopodomani|oggi|stanotte|sabato|domenica|luned\\w*|marted\\w*|mercoled\\w*|gioved\\w*|venerd\\w*|sera|cena|pranzo|aperitivo|brunch|colazione|che|senza|tra|fra|dove|vicin\\w*|questa|questo|prossim\\w*|all|sul|sulla|dopo|prima|intorno|ore(?=\\s?\\d)|h(?=\\s?\\d))(?![a-z0-9]))";
+const GENTE = "(?:persone|person[ae]|adulti|amici|amiche|colleghi|colleghe|ospiti|invitati|bambini|ragazzi|ragazze|partecipanti)";
 
 /** true se i valori grezzi sono tutti validi (null = non detto). Serve alla route per non scartare niente in silenzio. */
 export function tavolateValide(max: unknown, caparra: unknown, disdetta: unknown): boolean {
