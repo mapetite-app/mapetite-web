@@ -32,7 +32,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Da dove nasce:** TheFork e i gestionali prenotano un tavolo, non chiedono un preventivo di gruppo; le piattaforme di eventi aziendali lavorano con le location grandi (`COMPETITOR.md` 29/11). Nessuno fa partire la richiesta dai posti che il gruppo ha già scelto.
 - **Valore per l'utente:** tre preventivi chiesti in due minuti, tutti con le stesse informazioni, e un confronto vero nel voto. **Per il ristoratore:** richieste complete (giorno, numero, budget, diete) invece di telefonate a metà; più tardi, nel pannello, "richieste di preventivo arrivate da Mapetite" (solo conteggi da 3 in su, come la proposta 3).
 - **Sforzo:** S (un foglio, un testo composto, link `wa.me`/`mailto:`/tel già usati; una colonna "preventivo chiesto" sui candidati del voto). **Costo Google/Haiku:** zero (il telefono del locale arriva già dalla scheda; nessuna chiamata nuova).
-- **Stato proposto:** PRONTA, da costruire **subito** (le cene aziendali si chiudono nella prima metà di dicembre, `PROBLEMI.md` 36).
+- **Stato proposto:** PRONTA, da costruire **subito** (le cene aziendali si chiudono nella prima metà di dicembre, `PROBLEMI.md` 36). **29/11 notte (sessione 03:05): COSTRUITA nella pagina del voto, APPROVATA 8,6 al secondo revisore** (il primo 7,5: pasto ricavato dall'ora, senza telefono solo Copia; corretti). Accesa per tutti. Nel foglio niente riga delle tavolate (95 spenta).
 
 ### 99. "Regala una cena": un buono per un posto della lista di chi lo riceve
 - **Problema:** `PROBLEMI.md` 39 e 35: a Natale si regalano cene, ma il buono generico finisce in un posto che non interessa, o non si usa; il ristoratore piccolo non ha un buono regalo online.
