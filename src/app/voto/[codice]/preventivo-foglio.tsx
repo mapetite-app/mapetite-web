@@ -33,7 +33,7 @@ export default function PreventivoFoglio({ stato, posto, telefono, nome, onChies
     }
     try {
       const b = loadBookings().filter((x) => (x.placeId === posto.gid || x.placeId === posto.id) && x.date && x.date >= oggi).sort((a, z) => z.createdAt - a.createdAt)[0];
-      if (b?.date) return { giorno: b.date as string | null, ora: b.time ?? null, pasto: pastoDa(b.time), persone: Math.min(PERSONE_MAX, Math.max(PERSONE_MIN, b.people ?? 0, votanti)) };
+      if (b?.date) return { giorno: b.date as string | null, ora: b.time ?? null, pasto: null as Pasto | null, persone: Math.min(PERSONE_MAX, Math.max(PERSONE_MIN, b.people ?? 0, votanti)) };
     } catch { /* storage non disponibile */ }
     return { giorno: null as string | null, ora: null as string | null, pasto: null as Pasto | null, persone: personeIniziali(votanti, PERSONE_MIN, PERSONE_MAX) };
   });
