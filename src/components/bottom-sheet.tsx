@@ -673,10 +673,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
           ☰ Leggi la risposta
         </button>
       )}
-      {festaAttiva && !festaNota && (
-        <span data-testid="feste-ignote" className="flex min-h-9 shrink-0 items-center rounded-pill bg-surface/90 px-3 text-xs font-sans text-text-muted shadow-card">Orari delle feste non noti: chiedi prima</span>
-      )}
-      {chipsVisible && quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaAttiva).map(([k, label]) => (
+            {chipsVisible && quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaAttiva).map(([k, label]) => (
         <button
           key={k}
           type="button"
@@ -696,6 +693,9 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
         >
           <span data-testid="pillola-filtro" className={`inline-flex min-h-[34px] items-center rounded-pill border px-2.5 text-xs font-sans font-medium ${nearestFirst ? "border-brand bg-brand text-white" : "border-transparent bg-white/90 text-text-muted backdrop-blur lg:border-border lg:bg-surface"}`}>Più vicini</span>
         </button>
+      )}
+      {festaAttiva && !festaNota && (
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari feste non noti: chiedi prima</span>
       )}
     </div>
   );
@@ -749,10 +749,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
           <span data-testid="pillola-filtro" className={`${PILLOLA} font-medium ${quick.has(k) ? "bg-brand text-white" : "bg-surface text-text"}`}>{label}</span>
         </button>
       ))}
-      {festaAttiva && !festaNota && (
-        <span data-testid="feste-ignote" className="flex min-h-9 shrink-0 items-center rounded-pill bg-surface/90 px-3 text-xs font-sans text-text-muted shadow-card">Orari delle feste non noti: chiedi prima</span>
-      )}
-      {!treOn && nearestOn && (
+            {!treOn && nearestOn && (
         <button
           type="button"
           aria-pressed={nearestFirst}
@@ -761,6 +758,10 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
         >
           <span data-testid="pillola-filtro" className={`${PILLOLA} font-medium ${nearestFirst ? "bg-brand text-white" : "bg-surface text-text"}`}>Più vicini</span>
         </button>
+      )}
+      {/* Revisore 29/11 (4): solo testo con ⓘ, in coda alla fila: non sembra un filtro da toccare. */}
+      {festaAttiva && !festaNota && (
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari feste non noti: chiedi prima</span>
       )}
       {/* Margine in fondo alla riga: l'ultimo filtro non tocca il bordo dello schermo (revisore 4/11). */}
       <span aria-hidden className="w-3 shrink-0" />

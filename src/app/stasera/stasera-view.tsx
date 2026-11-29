@@ -244,26 +244,29 @@ function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: S
       )}
 
       {/* Giorno di festa senza orari detti a Google: l'azione giusta è chiamare (tasto pieno), Percorso passa sotto. */}
-      {ignoto && orario?.tel && (
+      {/* Revisore 29/11 (4): Chiama e Percorso affiancati, card più bassa; Chiama resta l'azione piena. */}
+      <div className="mt-4 flex gap-2">
+        {ignoto && orario?.tel && (
+          <a
+            href={telHref(orario.tel)}
+            data-testid="stasera-chiama"
+            onClick={() => track("funzione", null, { nome: "feste_chiama" })}
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill bg-brand font-display text-sm font-semibold text-white active:scale-[0.98]"
+          >
+            <Phone size={15} aria-hidden /> Chiama
+          </a>
+        )}
         <a
-          href={telHref(orario.tel)}
-          data-testid="stasera-chiama"
-          onClick={() => track("funzione", null, { nome: "feste_chiama" })}
-          className="mt-4 flex min-h-11 items-center justify-center gap-1.5 rounded-pill bg-brand font-display text-sm font-semibold text-white active:scale-[0.98]"
+          href={directionsUrl(spot)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="stasera-percorso"
+          onClick={() => track("percorso", { id: spot.id, lat: spot.lat ?? undefined, lng: spot.lng ?? undefined }, { fonte: "stasera" })}
+          className={`flex min-h-11 flex-1 items-center justify-center rounded-pill font-display text-sm font-semibold active:scale-[0.98] ${ignoto && orario?.tel ? "border border-[#d6dcdc] bg-white text-brand" : "bg-brand text-white"}`}
         >
-          <Phone size={15} aria-hidden /> Chiama e chiedi
+          Percorso
         </a>
-      )}
-      <a
-        href={directionsUrl(spot)}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid="stasera-percorso"
-        onClick={() => track("percorso", { id: spot.id, lat: spot.lat ?? undefined, lng: spot.lng ?? undefined }, { fonte: "stasera" })}
-        className={`flex min-h-11 items-center justify-center rounded-pill font-display text-sm font-semibold active:scale-[0.98] ${ignoto && orario?.tel ? "mt-2 border border-[#d6dcdc] bg-white text-brand" : "mt-4 bg-brand text-white"}`}
-      >
-        Percorso
-      </a>
+      </div>
     </li>
   );
 }
