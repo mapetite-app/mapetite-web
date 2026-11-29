@@ -399,6 +399,9 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
   const quickFiltersOn = useBeta("filtri-lista") && details != null && !savedMode;
   // Proposta 97: con un giorno di festa nel filtro "Aperto ora" non ha senso (conta quel giorno, non adesso).
   const festaAttiva = !!details && Object.values(details).some((x) => x?.festa);
+  // Revisore 29/11: se nessun risultato ha gli orari delle feste, lo si dice una volta sola sopra le card
+  // (come la frase unica di Stasera), non ripetuto su ogni card.
+  const festaNota = !!details && Object.values(details).some((x) => x?.festa?.aperta === true);
   // "Più vicini" anche nei salvati ("cosa ho salvato qui vicino?"), se c'è un punto da cui misurare.
   const shownFrom = distanceOrigin === undefined ? origin : distanceOrigin;
   // Nei salvati la distanza oltre 50 km non si mostra (come nella lista): "480 km" da Roma a Milano non aiuta.
@@ -743,6 +746,9 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
           <span data-testid="pillola-filtro" className={`${PILLOLA} font-medium ${quick.has(k) ? "bg-brand text-white" : "bg-surface text-text"}`}>{label}</span>
         </button>
       ))}
+      {festaAttiva && !festaNota && (
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center px-1 text-xs font-sans text-text-muted">Orari delle feste non ancora noti: chiedi prima</span>
+      )}
       {!treOn && nearestOn && (
         <button
           type="button"
@@ -1140,7 +1146,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                           {d?.festa?.aperta === true && (
                             <span data-testid="festa-card" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/90"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto {d.festa.quando}</span>
                           )}
-                          {d?.festa && d.festa.aperta == null && (
+                          {d?.festa && d.festa.aperta == null && festaNota && (
                             <span data-testid="festa-card-ignoto" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/60"><span aria-hidden className="h-1.5 w-1.5 rounded-full border border-white/60" />Orari delle feste non noti</span>
                           )}
                           {!d?.festa && d?.openNow === true && (
@@ -1261,7 +1267,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                       {d?.festa?.aperta === true && (
                         <span data-testid="festa-card" className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto {d.festa.quando}</span>
                       )}
-                      {d?.festa && d.festa.aperta == null && (
+                      {d?.festa && d.festa.aperta == null && festaNota && (
                         <span data-testid="festa-card-ignoto" className="shrink-0 text-white/60">· Orari delle feste non noti</span>
                       )}
                       {d?.openNow === true && (
@@ -1401,7 +1407,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                     {details?.[place.id]?.festa?.aperta === true && (
                       <span data-testid="festa-card" className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">Aperto {details[place.id]!.festa!.quando}</span>
                     )}
-                    {details?.[place.id]?.festa && details[place.id]!.festa!.aperta == null && (
+                    {details?.[place.id]?.festa && details[place.id]!.festa!.aperta == null && festaNota && (
                       <span data-testid="festa-card-ignoto" className="shrink-0 rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">Orari feste non noti</span>
                     )}
                     {details?.[place.id]?.openNow === true && (

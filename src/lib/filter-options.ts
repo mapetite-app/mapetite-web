@@ -95,10 +95,12 @@ export function openAtSlot(id: string, now: Date = new Date()): WeekTime | null 
   }
   const o = OPEN_AT.find((x) => x.id === id);
   if (!o) return null;
-  const slot: WeekTime = { day: (now.getDay() + o.dayOffset) % 7, hour: o.hour, minute: o.minute };
   // Revisore 29/11: se quel giorno è una festa (il 25 "Stasera alle 21", il 24 "Domani a pranzo") valgono solo gli
-  // orari delle feste detti a Google, mai quelli di tutti i giorni.
+  // orari delle feste detti a Google, mai quelli di tutti i giorni. Il giorno della settimana dalla stessa data
+  // (con `?oggi=` di prova era quello vero).
   const giorno = dataPiuGiorni(oggiPerFeste(now), o.dayOffset);
+  const g = new Date(`${giorno}T12:00:00Z`).getUTCDay();
+  const slot: WeekTime = { day: Number.isNaN(g) ? (now.getDay() + o.dayOffset) % 7 : g, hour: o.hour, minute: o.minute };
   return isGiornoFesta(giorno) ? { ...slot, data: giorno } : slot;
 }
 
