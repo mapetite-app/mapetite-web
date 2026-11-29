@@ -33,7 +33,12 @@ export const TROPPO_SICURO = /sicur|adatt|perfett|garanti|paradiso|rifugio|ideal
 
 // Un testo (dell'AI o una chip) parla di glutine o celiaci, anche senza dirlo (quarto revisore 28/11: «attenta alle
 // intolleranze», «chi non può mangiare frumento», «senza contaminazioni e forno dedicato», «SG»).
-export const PARLA_DI_GLUTINE = /glutin|celiac|coeliac|celiach|gluten|\bgf\b|\bsg\b|intolleran|intoleran|frumento|\bwheat|contamina|cross.?conta|forn[oi] (?:dedicat|separat|a parte)|cucina (?:dedicat|separat)|laboratorio (?:dedicat|separat)|allergi|allergen|free.?from|\bspelt\b|\bfarro\b|senza farin/i;
+const SUL_GLUTINE_RX = /glutin|celiac|coeliac|celiach|gluten|\bgf\b|\bsg\b|intolleran|intoleran|frumento|\bwheat|contamina|cross.?conta|forn[oi] (?:dedicat|separat|a parte)|cucina (?:dedicat|separat)|laboratorio (?:dedicat|separat)|allergi|allergen|free.?from|\bspelt\b|\bfarro\b|senza farin|\bdiet(?:a|e|etic\w*|ary)\b|impast[oi] (?:di|al|con) (?:riso|mais)|esigenz[ae] (?:aliment|dietet|special)|\bafc\b|spiga barrata|\baic\b|farin[ae] di (?:riso|mais|grano saraceno)|\btacc\b|sin gluten|sans gluten|glutenfrei|senza (?:frumento|grano)/i;
+// Quinta versione, revisore del 29/11: anche diete, esigenze alimentari, AFC, spiga barrata e parole con gli accenti («celíacos»).
+export function parlaDiGlutine(t: string | null | undefined): boolean {
+  return !!t && SUL_GLUTINE_RX.test(t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+}
+export const PARLA_DI_GLUTINE = { test: parlaDiGlutine };
 
 // Proposta 91, quarta versione (28/11 sera): UN solo filtro per OGNI testo dell'AI di un locale (verdetto, perché,
 // "Per te", sintesi, punti forti, "non aspettarti"), in ogni schermata. Con la riga accesa l'AI non parla MAI di glutine,
@@ -45,14 +50,20 @@ export function testoSulGlutine(testo: string | null | undefined): string | null
   // Quinta versione (29/11, alla fonte): un testo che nomina glutine o diete si toglie PER INTERO, mai frase per frase
   // (quinto revisore: il taglio lasciava promesse orfane come «Qui puoi mangiare come tutti, senza paura.»).
   // Chi lo mostra ripiega su una riga Google che non ne parla, mai su una recensione che ne parla.
-  return PARLA_DI_GLUTINE.test(testo) ? null : testo;
+  return parlaDiGlutine(testo) ? null : testo;
 }
+
+// Recensioni che rassicurano senza nominare il glutine («Finalmente posso mangiare la pizza come tutti, senza paura!»):
+// accanto alla riga 🌾 si leggerebbero come una conferma, quindi non vanno in vista (revisore 29/11).
+const RASSICURA = /senza paura|come tutti|tranquill|finalmente (?:posso|possiamo|un posto)|posso mangiare|sicur|senza rischi|without worry|safe/i;
 
 // Una recensione si può mettere come titolo o riga della card solo se non parla di glutine (con la riga accesa):
 // la card ripiegava su «Finalmente un posto dove i celiaci stanno tranquilli» (quinto revisore 28/11).
 export function recensioneCitabile(testo: string | null | undefined, acceso: boolean): boolean {
-  return !!testo?.trim() && !(acceso && PARLA_DI_GLUTINE.test(testo));
+  return !!testo?.trim() && !(acceso && (parlaDiGlutine(testo) || RASSICURA.test(testo)));
 }
+
+export const VERDETTO_NEUTRO = "Il verdetto parla del senza glutine: leggi le recensioni e chiedi al locale.";
 
 type TestiAI = {
   verdict?: string | null; matchReason?: string | null; perTe?: string | null; synthesis?: string | null;
@@ -69,7 +80,8 @@ export function pulisciGlutine<T extends TestiAI>(d: T | undefined, acceso: bool
   const f = (t: string | null | undefined) => testoSulGlutine(t);
   const lista = (a: string[] | null | undefined) => (a == null ? a : a.filter((c) => f(c) === c));
   const out: T = { ...d };
-  if ("verdict" in d) out.verdict = f(d.verdict);
+  // Verdetto sempre (VISIONE): se quello dell'AI parlava di glutine, al suo posto un rimando onesto, mai una promessa.
+  if ("verdict" in d) out.verdict = d.verdict?.trim() && f(d.verdict) == null ? VERDETTO_NEUTRO : f(d.verdict);
   if ("matchReason" in d) out.matchReason = f(d.matchReason);
   if ("perTe" in d) out.perTe = f(d.perTe);
   if ("synthesis" in d) out.synthesis = f(d.synthesis);

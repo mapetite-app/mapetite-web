@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTestoGlutine } from "@/lib/glutine-schermo";
 import Link from "next/link";
 import { CalendarCheck, Check, MapPin } from "lucide-react";
 import PlacePhoto from "@/components/place-photo";
@@ -33,6 +34,8 @@ function salvaNome(n: string) {
 export { chiHaVotato } from "./chi-ha-votato";
 
 export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { iniziale: VotoStato; foto: Record<string, string>; percorso: string; collegato: boolean }) {
+  // Proposta 91: con la riga "celiaco" accesa i verdetti che parlano di glutine non si mostrano.
+  const sulGlutine = useTestoGlutine();
   const [stato, setStato] = useState(iniziale);
   const [nome, setNome] = useState("");
   const [invio, setInvio] = useState<string | null>(null);
@@ -210,7 +213,7 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
                     </span>
                   </span>
                   {(tipo || p.zona) && <span className="truncate text-[13px] font-sans text-text-muted">{[tipo, p.zona].filter(Boolean).join(" · ")}</span>}
-                  {p.verdetto && <span data-testid="voto-verdetto" className="mt-0.5 line-clamp-2 text-[13px] font-sans leading-snug text-text">{p.verdetto}</span>}
+                  {sulGlutine(p.verdetto) && <span data-testid="voto-verdetto" className="mt-0.5 line-clamp-2 text-[13px] font-sans leading-snug text-text">{sulGlutine(p.verdetto)}</span>}
                   {chi.length > 0 && <span data-testid="voto-chi" title={chi.join(", ")} className="mt-auto truncate pt-1 text-[12px] font-sans font-medium text-brand">{chiHaVotato(chi)}</span>}
                 </span>
               </button>
