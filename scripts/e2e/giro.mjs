@@ -333,7 +333,7 @@ for (const [label, sel] of [["Indicazioni", "a[aria-label^='Indicazioni']"], ["S
 ok(await page.locator("img[alt='Terrazza Uno']").first().isVisible(), "scheda: foto in cima alla scheda");
 ok(await page.getByText("Foto: Maria R.").isVisible(), "scheda: autore della foto indicato (condizioni Google)");
 ok(((await page.getByRole("link", { name: /su Google Maps/ }).first().getAttribute("href")) ?? "").includes("query_place_id=P1"), "scheda: link a orari e foto su Google Maps con il Place ID");
-ok((await page.locator("a[href^='tel:']").first().getAttribute("href")) === "tel:0612345678", "scheda: numero ripulito per tel:");
+ok((await page.locator("a[href^='tel:']").first().getAttribute("href")) === "tel:+390612345678", "scheda: numero ripulito per tel:");
 await page.evaluate(() => { window.__copied = null; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } }); });
 await page.getByTestId("copia-indirizzo").click();
 ok((await page.getByTestId("copia-indirizzo").textContent())?.includes("✓ Copiato") && (await page.evaluate(() => window.__copied)) === "Via di Prova 1, Roma", "scheda: tocco sull'indirizzo lo copia");
@@ -13685,7 +13685,7 @@ else {
   await cp.screenshot({ path: `${OUT}/91b-celiaco-attenzione.png` });
   await apri("Osteria Muta");
   { const t = await testo(); const h = (await cp.getByTestId("glutine-chiama").boundingBox())?.height ?? 0;
-    ok(t.includes("Nessuna recensione ne parla") && t.includes("Chiedi al locale prima di andare.") && (await cp.getByTestId("glutine-chiama").getAttribute("href")) === "tel:0612345678" && h >= 44, `celiaco scheda: 'nessuna recensione ne parla' con Chiama da 44px (${t}, ${Math.round(h)}px)`); }
+    ok(t.includes("Nessuna recensione ne parla") && t.includes("Chiedi al locale prima di andare.") && (await cp.getByTestId("glutine-chiama").getAttribute("href")) === "tel:+390612345678" && h >= 44, `celiaco scheda: 'nessuna recensione ne parla' con Chiama da 44px (${t}, ${Math.round(h)}px)`); }
   await cp.screenshot({ path: `${OUT}/91c-celiaco-niente.png` });
   await apri("Osteria Muta", 360);
   { const w = await cp.evaluate(() => document.documentElement.scrollWidth); const b = await cp.getByTestId("glutine-scheda").boundingBox(); ok(w <= 360 && b != null && b.x >= 0 && b.x + b.width <= 360, `celiaco scheda a 360px: niente scorrimento orizzontale (${w})`); }
