@@ -12969,33 +12969,56 @@ else {
     ]);
     ok(a.status() === 400 && b.status() === 400 && c.status() === 400 && d.status() === 404 && e.status() === 401, `voto: route 400/400/400/404 e senza account non si crea (${[a, b, c, d, e].map((x) => x.status()).join(", ")})`); }
   { const p2 = await m.c.newPage(); await p2.goto(`${BASE}/voto/ABCDEFGHJKLMNPQRST`, { waitUntil: "networkidle" }); ok(await p2.getByTestId("voto-non-trovato").isVisible(), "voto: link inesistente → 'Questo voto non c'è più'"); await p2.close(); }
-  // Proposta 98 "Chiedi un preventivo" (29/11): solo chi organizza, sotto ogni candidato un tasto piccolo; il foglio
-  // compone la richiesta a tocchi e la manda LUI. "Preventivo chiesto il 2/12" resta solo nel suo telefono.
-  { await mp.evaluate((c) => { try { const m = JSON.parse(localStorage.getItem("mapetite.voti") ?? "{}"); for (const p of m[c]?.posti ?? []) if (p.nome === "Osteria Piccola") p.phone = "+39 333 123 4567"; localStorage.setItem("mapetite.voti", JSON.stringify(m)); localStorage.removeItem("mapetite.preventivi"); } catch { /* ignorato */ } }, codice); // nel giro i telefoni sono fissi
+  // Proposta 98 "Chiedi un preventivo" (29/11, rifatta dopo il revisore): solo chi organizza, sotto ogni candidato un
+  // tasto piccolo e grigio; il foglio compone la richiesta a tocchi senza indovinare niente e la manda LUI.
+  // "Preventivo chiesto il 2/12" resta solo nel suo telefono.
+  { await mp.evaluate((c) => { try { const m = JSON.parse(localStorage.getItem("mapetite.voti") ?? "{}"); for (const p of m[c]?.posti ?? []) { if (p.nome === "Osteria Piccola") p.phone = "+39 333 123 4567"; if (p.nome === "Pizzeria Quarta") p.phone = null; } localStorage.setItem("mapetite.voti", JSON.stringify(m)); localStorage.removeItem("mapetite.preventivi"); } catch { /* ignorato */ } }, codice); // nel giro i telefoni sono fissi
     await mp.reload({ waitUntil: "networkidle" });
     const tasti = mp.getByTestId("preventivo-apri");
     await tasti.first().waitFor({ timeout: 3000 }).catch(() => {});
-    const alti = await tasti.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-    ok(alti.length === 3 && alti.every((h) => h >= 44) && (await gp.getByTestId("preventivo-apri").count()) === 0 && (await m.p.getByTestId("preventivo-apri").count()) === 0, `preventivo: chi organizza ha 'Chiedi un preventivo' su ogni candidato (alti ${alti.join("/")}), gli amici no`);
+    const alti = await tasti.evaluateAll((els) => els.map((e) => ({ h: Math.round(e.getBoundingClientRect().height), c: getComputedStyle(e).color })));
+    ok(alti.length === 3 && alti.every((x) => x.h >= 44 && x.c === "rgb(107, 114, 128)") && (await gp.getByTestId("preventivo-apri").count()) === 0 && (await m.p.getByTestId("preventivo-apri").count()) === 0, `preventivo: chi organizza ha 'Chiedi un preventivo' grigio su ogni candidato (${JSON.stringify(alti)}), gli amici no`);
     await mp.screenshot({ path: `${OUT}/98a-preventivo-voto.png` });
-    await mp.locator("[data-testid=preventivo-apri][data-id=T1]").click();
     const pf = mp.getByTestId("preventivo-foglio");
-    await pf.waitFor({ timeout: 3000 }).catch(() => {});
-    ok(await pf.isVisible() && (await pf.getByTestId("preventivo-whatsapp").count()) === 0 && await pf.getByTestId("preventivo-chiama").isVisible() && await pf.getByTestId("preventivo-copia").isVisible(), "preventivo: col numero fisso niente WhatsApp, restano Chiama e Copia");
-    await pf.getByTestId("preventivo-chiudi").click();
+    const apri = async (id) => { await mp.locator(`[data-testid=preventivo-apri][data-id=${id}]`).click(); await pf.waitFor({ timeout: 3000 }).catch(() => {}); };
+    const senzaNav = (loc) => loc.evaluate((e) => { e.addEventListener("click", (ev) => ev.preventDefault(), { once: true }); e.click(); }).catch(() => {});
+    // Numero fisso: niente WhatsApp; dopo "Chiama" un tocco segna il preventivo.
+    await apri("T1");
+    ok(await pf.isVisible() && (await pf.getByTestId("preventivo-whatsapp").count()) === 0 && await pf.getByTestId("preventivo-chiama").isVisible() && await pf.getByTestId("preventivo-copia").isVisible() && (await pf.getByTestId("preventivo-segna").count()) === 0 && (await pf.getByTestId("preventivo-maps").count()) === 0, "preventivo: col numero fisso niente WhatsApp, restano Chiama e Copia");
+    await senzaNav(pf.getByTestId("preventivo-chiama"));
+    await pf.getByTestId("preventivo-segna").waitFor({ timeout: 2000 }).catch(() => {});
+    ok(await pf.getByTestId("preventivo-segna").isVisible(), "preventivo: dopo 'Chiama' compare 'Segna come chiesto'");
+    await pf.getByTestId("preventivo-segna").click().catch(() => {});
     await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
-    await mp.locator("[data-testid=preventivo-apri][data-id=T3]").click();
-    await pf.waitFor({ timeout: 3000 }).catch(() => {});
+    const oggiBreve = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "numeric" }).format(new Date()).split("/").map(Number).join("/");
+    const segnato = async (id) => ((await mp.locator(`[data-testid=preventivo-apri][data-id=${id}] [data-testid=preventivo-chiesto]`).textContent().catch(() => "")) ?? "").trim();
+    ok((await segnato("T1")) === `Preventivo chiesto il ${oggiBreve}`, `preventivo: 'Segna come chiesto' chiude e segna il candidato (${await segnato("T1")})`);
+    // Senza telefono ricordato: Copia e, accanto, "Apri su Maps" con la riga che dice a chi mandarlo.
+    await apri("T4");
+    { const c = await pf.getByTestId("preventivo-copia").boundingBox(); const g = await pf.getByTestId("preventivo-maps").boundingBox();
+      const h = (await pf.getByTestId("preventivo-maps").getAttribute("href").catch(() => "")) ?? "";
+      const nota = ((await pf.getByTestId("preventivo-nota").textContent().catch(() => "")) ?? "").trim();
+      ok(!!c && !!g && Math.abs(c.y - g.y) < 2 && h === "https://www.google.com/maps/search/?api=1&query=Pizzeria%20Quarta&query_place_id=T4" && nota === "Copia il messaggio e mandalo al locale." && (await pf.getByTestId("preventivo-chiama").count()) === 0, `preventivo: senza telefono Copia e 'Apri su Maps' affiancati, con la riga per il locale (${h} / ${nota})`); }
+    // Esc chiude (il fuoco è nel foglio); mentre è aperto la pagina sotto non scorre.
+    const blocco = await mp.evaluate(() => document.body.style.overflow);
+    await mp.keyboard.press("Escape");
+    await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+    ok(blocco === "hidden" && (await pf.count()) === 0 && (await mp.evaluate(() => document.body.style.overflow)) !== "hidden", `preventivo: Esc chiude il foglio, la pagina sotto è bloccata solo mentre è aperto (${blocco})`);
+    // Il cellulare: si parte senza giorno né pasto, dai 4 che hanno votato; il messaggio non inventa niente.
+    await apri("T3");
     const base = Number(((await pf.getByTestId("preventivo-persone").innerText()).match(/\d+/) ?? ["0"])[0]);
-    ok(base === 4 && (await pf.getByTestId("preventivo-oggi").getAttribute("aria-checked")) === "true" && (await pf.locator("[data-testid=preventivo-budget][aria-checked=true]").count()) === 0, `preventivo: parte da oggi e da chi ha votato, budget da scegliere (${base})`);
+    const scelti = await pf.locator("[role=radio][aria-checked=true]").count();
+    const t0 = (await pf.getByTestId("preventivo-testo").innerText()).replace(/\s+/g, " ");
+    ok(base === 4 && scelti === 0 && t0.includes("vorremmo un preventivo per un gruppo nei prossimi giorni: 4 persone. Avete"), `preventivo: parte senza giorno, pasto né budget, dalle persone che hanno votato (${base}, scelte ${scelti}: ${t0})`);
     const fra10 = new Date(Date.now() + 10 * 86_400_000);
     await pf.getByTestId("preventivo-data").fill(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(fra10));
+    await pf.locator("[data-testid=preventivo-pasto][data-id=cena]").click();
     for (let i = 0; i < 10; i++) await pf.getByTestId("preventivo-piu").click();
     await pf.locator("[data-testid=preventivo-budget][data-id='30-50']").click();
     await pf.locator("[data-testid=preventivo-esigenza][data-id=vegetariani]").click();
     const giornoIt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" }).format(fra10);
     const t = (await pf.getByTestId("preventivo-testo").innerText()).replace(/\s+/g, " ");
-    ok(t.includes(`vorremmo un preventivo per una cena di gruppo: ${giornoIt}, 14 persone, budget circa 30–50 € a testa. Alcuni di noi sono vegetariani. Avete disponibilità e un menu per gruppi? Grazie`), `preventivo: il messaggio con giorno, persone, budget ed esigenze (${t})`);
+    ok(t.includes(`vorremmo un preventivo per una cena di gruppo: ${giornoIt}, 14 persone, budget circa 30–50 € a testa. Alcuni di noi sono vegetariani. Avete disponibilità e un menu per gruppi? Grazie`), `preventivo: il messaggio con giorno, cena, persone, budget ed esigenze (${t})`);
     const wa = (await pf.getByTestId("preventivo-whatsapp").getAttribute("href").catch(() => "")) ?? "";
     ok(wa.startsWith("https://wa.me/393331234567?text=") && decodeURIComponent(wa.split("text=")[1] ?? "").includes("14 persone"), `preventivo: WhatsApp al cellulare del locale col messaggio (${wa.slice(0, 50)}…)`);
     { const b = await pf.evaluate((el) => { const bassi = [...el.querySelectorAll("button, a, label")].filter((x) => x.getBoundingClientRect().height < 44).length; return { o: Math.max(document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth), bassi }; });
@@ -13004,17 +13027,17 @@ else {
     await mp.setViewportSize({ width: 360, height: 800 });
     { const o = await pf.evaluate((el) => Math.max(document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth));
       const w = await pf.getByTestId("preventivo-whatsapp").boundingBox();
-      ok(o <= 0 && !!w && w.y + w.height <= 800, `preventivo a 360 px: niente sbordamenti e WhatsApp in vista senza scorrere (${o} / ${Math.round((w?.y ?? 0) + (w?.height ?? 0))})`); }
+      await pf.getByTestId("preventivo-corpo").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const sotto = await pf.evaluate((el) => el.querySelector("[data-testid=preventivo-testo]").getBoundingClientRect().bottom <= el.querySelector("[data-testid=preventivo-azioni]").getBoundingClientRect().top);
+      ok(o <= 0 && !!w && w.y + w.height <= 800 && sotto, `preventivo a 360 px: niente sbordamenti, WhatsApp in vista, l'anteprima mai coperta dai tasti (${o} / ${Math.round((w?.y ?? 0) + (w?.height ?? 0))} / ${sotto})`); }
     await mp.screenshot({ path: `${OUT}/98c-preventivo-foglio-360.png` });
     await mp.setViewportSize({ width: 390, height: 844 });
-    await pf.getByTestId("preventivo-whatsapp").evaluate((e) => { e.addEventListener("click", (ev) => ev.preventDefault(), { once: true }); e.click(); }).catch(() => {});
+    await senzaNav(pf.getByTestId("preventivo-whatsapp"));
     await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
-    const oggiBreve = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "numeric" }).format(new Date()).split("/").map(Number).join("/");
-    const segnato = async () => ((await mp.locator("[data-testid=preventivo-apri][data-id=T3] [data-testid=preventivo-chiesto]").textContent().catch(() => "")) ?? "").trim();
-    ok((await pf.count()) === 0 && (await segnato()) === `Preventivo chiesto il ${oggiBreve}` && (await mp.getByTestId("preventivo-chiesto").count()) === 1, `preventivo: dopo WhatsApp il foglio si chiude e il candidato dice "Preventivo chiesto il ${oggiBreve}" (${await segnato()})`);
+    ok((await pf.count()) === 0 && (await segnato("T3")) === `Preventivo chiesto il ${oggiBreve}` && (await mp.getByTestId("preventivo-chiesto").count()) === 2, `preventivo: dopo WhatsApp il foglio si chiude e il candidato dice "Preventivo chiesto il ${oggiBreve}" (${await segnato("T3")})`);
     await mp.reload({ waitUntil: "networkidle" });
     await mp.getByTestId("preventivo-chiesto").first().waitFor({ timeout: 3000 }).catch(() => {});
-    ok((await segnato()) === `Preventivo chiesto il ${oggiBreve}` && (await mp.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem("mapetite.preventivi") ?? "{}")); } catch { return []; } })).join() === `${codice}:T3`, "preventivo: riaperta la pagina il segno resta (solo in questo telefono, chiave voto e posto)");
+    ok((await segnato("T3")) === `Preventivo chiesto il ${oggiBreve}` && (await mp.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem("mapetite.preventivi") ?? "{}")).sort(); } catch { return []; } })).join() === `${codice}:T1,${codice}:T3`, "preventivo: riaperta la pagina il segno resta (solo in questo telefono, chiave voto e posto)");
     await mp.screenshot({ path: `${OUT}/98d-preventivo-chiesto.png` }); }
   // All'ora scelta: chi ha proposto vede il vincitore e "Prenota" (telefono ricordato nel suo telefono, nessuna chiamata).
   const dopo = new Date(Date.now() + 2 * 86_400_000).toISOString();
@@ -13024,6 +13047,7 @@ else {
   ok((await mp.getByTestId("voto-pagina").getAttribute("data-chiuso")) === "1" && primo === "T1" && (await mp.locator("[data-testid=voto-posto][data-id=T1] [data-testid=voto-vince]").count()) === 1 && (await mp.getByTestId("voto-titolo").innerText()).trim() === "Si va qui", `voto chiuso: il vincitore in cima con "Vince" (${primo})`);
   ok(((await mp.getByTestId("voto-prenota").innerText().catch(() => "")) ?? "").trim() === "Prenota" && (await mp.getByTestId("voto-nome").count()) === 0, "voto chiuso: chi ha proposto ha 'Prenota', niente più campo nome");
   await mp.screenshot({ path: `${OUT}/97-voto-chiuso.png` });
+  { const ids = await mp.getByTestId("preventivo-apri").evaluateAll((els) => els.map((e) => e.dataset.id)); ok(ids.join() === "T1", `preventivo: a voto chiuso il tasto solo sul vincitore (${ids.join()})`); }
   await mp.getByTestId("voto-prenota").click().catch(() => {});
   ok(await mp.getByTestId("foglio-prenota").waitFor({ timeout: 3000 }).then(() => true, () => false), "voto chiuso: 'Prenota' apre il foglio Prenota di sempre");
   await m.c.addCookies([{ name: "e2e_voto_ora", value: dopo, url: BASE }]);
@@ -13097,15 +13121,7 @@ else {
     await mp.locator("[data-testid=ci-sei-si][aria-pressed=true]").waitFor({ timeout: 4000 }).catch(() => {});
     ok(((await mp.getByTestId("ci-sei-conto").innerText()).trim()) === "2 ci sono · 1 no · 2 senza risposta" && (await mp.getByTestId("avvisa-locale").count()) === 0, `chi viene: con risposte mancanti e giorni di anticipo niente avviso (${await mp.getByTestId("ci-sei-conto").innerText()})`);
     await mp.screenshot({ path: `${OUT}/97d-chi-viene-organizza.png` });
-    // Proposta 98: col tavolo fissato il preventivo parte da giorno, ora e persone del tavolo.
-    { await mp.getByTestId("preventivo-apri").click().catch(() => {});
-      const pf = mp.getByTestId("preventivo-foglio");
-      await pf.waitFor({ timeout: 3000 }).catch(() => {});
-      const t = ((await pf.getByTestId("preventivo-testo").innerText().catch(() => "")) ?? "").replace(/\s+/g, " ");
-      const g = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" }).format(new Date(Date.now() + 5 * 86_400_000));
-      ok(t.includes(`per una cena di gruppo: ${g} alle 20:30, 6 persone.`) && t.endsWith("Grazie, Lorenzo”"), `preventivo: col tavolo fissato giorno, ora e persone del tavolo, firmato (${t})`);
-      await pf.getByTestId("preventivo-chiudi").click().catch(() => {});
-      await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {}); }
+    ok((await mp.getByTestId("preventivo-apri").count()) === 0, "preventivo: col tavolo fissato il tasto non c'è più");
     // Il giorno stesso: 2 sì su 6 prenotati → "Avvisa Trattoria Prima: siete in 2", messaggio pronto.
     const tavoloIso = await mp.evaluate(async (c) => (await (await fetch(`/api/voto/${c}`)).json()).tavolo?.alle, codice);
     const dueOrePrima = new Date(new Date(tavoloIso).getTime() - 2 * 3_600_000);
@@ -13337,10 +13353,12 @@ else {
   const pv = await import(new URL("../../src/lib/preventivo.ts", import.meta.url).href);
   const mattina = new Date("2026-12-02T08:00:00Z"); const sera = new Date("2026-12-02T18:00:00Z");
   const M = (r, now = mattina) => pv.messaggioPreventivo({ giorno: "2026-12-11", persone: 14, budget: null, esigenze: [], ...r }, now);
-  ok(M({ budget: "30-50", esigenze: ["vegetariani"] }) === "Buongiorno, vorremmo un preventivo per una cena di gruppo: venerdì 11 dicembre, 14 persone, budget circa 30–50 € a testa. Alcuni di noi sono vegetariani. Avete disponibilità e un menu per gruppi? Grazie", `preventivo: il messaggio d'esempio (${M({ budget: "30-50", esigenze: ["vegetariani"] })})`);
-  ok(M({}, sera) === "Buonasera, vorremmo un preventivo per una cena di gruppo: venerdì 11 dicembre, 14 persone. Avete disponibilità e un menu per gruppi? Grazie", `preventivo: "Non so" e nessuna esigenza → niente budget né diete, di sera "Buonasera" (${M({}, sera)})`);
+  ok(M({ pasto: "cena", budget: "30-50", esigenze: ["vegetariani"] }) === "Buongiorno, vorremmo un preventivo per una cena di gruppo: venerdì 11 dicembre, 14 persone, budget circa 30–50 € a testa. Alcuni di noi sono vegetariani. Avete disponibilità e un menu per gruppi? Grazie", `preventivo: il messaggio d'esempio (${M({ pasto: "cena", budget: "30-50", esigenze: ["vegetariani"] })})`);
+  ok(M({}, sera) === "Buonasera, vorremmo un preventivo per un gruppo: venerdì 11 dicembre, 14 persone. Avete disponibilità e un menu per gruppi? Grazie", `preventivo: senza pranzo/cena "per un gruppo", "Non so" e nessuna esigenza → niente budget né diete, di sera "Buonasera" (${M({}, sera)})`);
+  ok(M({ giorno: null, pasto: "pranzo", budget: "30" }) === "Buongiorno, vorremmo un preventivo per un pranzo di gruppo nei prossimi giorni: 14 persone, budget fino a 30 € a testa. Avete disponibilità e un menu per gruppi? Grazie" && !/\d{1,2} (dicembre|novembre)/.test(M({ giorno: null })), `preventivo: senza giorno "nei prossimi giorni", mai una data inventata (${M({ giorno: null, pasto: "pranzo", budget: "30" })})`);
   ok(M({ budget: "30" }).includes("14 persone, budget fino a 30 € a testa.") && M({ budget: "50+" }).includes("14 persone, budget oltre 50 € a testa."), "preventivo: le fasce di budget");
-  ok(M({ ora: "20:30", nome: "  Lorenzo " }).includes("cena di gruppo: venerdì 11 dicembre alle 20:30, 14 persone.") && M({ ora: "20:30", nome: "  Lorenzo " }).endsWith("Grazie, Lorenzo") && M({ ora: "13:00" }).includes("per un pranzo di gruppo: venerdì 11 dicembre alle 13:00"), "preventivo: col tavolo fissato l'ora (pranzo prima delle 16) e la firma");
+  ok(M({ ora: "20:30", pasto: "cena", nome: "  Lorenzo " }).includes("cena di gruppo: venerdì 11 dicembre alle 20:30, 14 persone.") && M({ ora: "20:30", nome: "  Lorenzo " }).endsWith("Grazie, Lorenzo") && M({ ora: "13:00" }).includes("per un gruppo: venerdì 11 dicembre alle 13:00") && !M({ giorno: null, ora: "20:30" }).includes("20:30"), "preventivo: l'ora del tavolo solo col giorno, il pasto mai indovinato dall'ora, la firma");
+  ok(pv.personeIniziali(0, 2, 30) === 4 && pv.personeIniziali(1, 2, 30) === 4 && pv.personeIniziali(3, 2, 30) === 3 && pv.personeIniziali(9, 2, 30) === 9 && pv.personeIniziali(40, 2, 30) === 30, "preventivo: le persone partono da chi ha votato, 4 se non si sa (mai 2 a caso)");
   const E = (es) => pv.fraseEsigenze(es);
   ok(E([]) === "" && E(["vegani"]) === "Alcuni di noi sono vegani." && E(["glutine"]) === "Alcuni di noi mangiano senza glutine." && E(["vegetariani", "vegani"]) === "Alcuni di noi sono vegetariani e altri vegani." && E(["glutine", "vegetariani", "vegani"]) === "Alcuni di noi sono vegetariani, altri vegani e altri mangiano senza glutine.", `preventivo: le esigenze, sempre "alcuni di noi" (${E(["glutine", "vegetariani", "vegani"])})`);
   ok(!/\d/.test(E(["vegetariani", "vegani", "glutine"])), "preventivo: nessun numero inventato nelle esigenze");

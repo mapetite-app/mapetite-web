@@ -135,11 +135,11 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
       />
     </>
   );
-  // Solo chi organizza: un tasto piccolo sotto il candidato, la cosa principale resta votare.
-  const tastoPreventivo = (p: VotoPosto, centro = false) => {
+  // Solo chi organizza: un tasto piccolo e grigio sotto il candidato, la cosa principale resta votare.
+  const tastoPreventivo = (p: VotoPosto) => {
     const t = chiesti[chiavePreventivo(stato.codice, p.id)];
     return (
-      <button type="button" data-testid="preventivo-apri" data-id={p.id} onClick={() => setPreventivo(p)} className={`${centro ? "" : "ml-auto "}flex min-h-11 items-center gap-1.5 px-3 text-[13px] font-display font-semibold ${t ? "text-text-muted" : "text-brand"}`}>
+      <button type="button" data-testid="preventivo-apri" data-id={p.id} onClick={() => setPreventivo(p)} className="ml-auto flex min-h-11 items-center gap-1.5 px-3 text-[13px] font-display font-semibold text-text-muted">
         {t ? <><Check size={14} aria-hidden /><span data-testid="preventivo-chiesto">Preventivo chiesto il {dataBreve(t)}</span></> : <><ReceiptText size={14} aria-hidden />Chiedi un preventivo</>}
       </button>
     );
@@ -231,7 +231,8 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
                   {chi.length > 0 && <span data-testid="voto-chi" title={chi.join(", ")} className="mt-auto truncate pt-1 text-[12px] font-sans font-medium text-brand">{chiHaVotato(chi)}</span>}
                 </span>
               </button>
-              {stato.sonoIo && montato && <div className="-mb-1 flex">{tastoPreventivo(p)}</div>}
+              {/* A voto chiuso solo sul vincitore: gli altri non servono più. */}
+              {stato.sonoIo && montato && (!stato.chiuso || vinto) && <div className="-mb-1 flex">{tastoPreventivo(p)}</div>}
             </li>
           );
         })}
@@ -245,12 +246,9 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
           <FissaTavolo stato={stato} posto={postoTavolo ?? stato.posti.find((x) => x.id === vince.id)!} onFatto={(s) => { setStato(s); setFissa(false); }} onAnnulla={() => setFissa(false)} />
         ) : conTavolo ? (
           stato.sonoIo && risposte ? (
-            <div className="flex flex-col items-center">
-              <button type="button" data-testid="chi-viene-cambia" onClick={() => setFissa(true)} className="flex min-h-11 items-center justify-center px-4 text-[13px] font-display font-semibold text-brand underline underline-offset-2">
-                Cambia giorno, ora o persone
-              </button>
-              {montato && tastoPreventivo(postoTavolo!, true)}
-            </div>
+            <button type="button" data-testid="chi-viene-cambia" onClick={() => setFissa(true)} className="mx-auto flex min-h-11 items-center justify-center px-4 text-[13px] font-display font-semibold text-brand underline underline-offset-2">
+              Cambia giorno, ora o persone
+            </button>
           ) : null
         ) : vince && stato.sonoIo ? (
           (() => {

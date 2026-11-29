@@ -5,6 +5,7 @@
 // Funzioni pure e nessun import, così il giro automatico le prova anche senza server.
 
 export type Budget = "30" | "30-50" | "50+";
+export type Pasto = "pranzo" | "cena";
 export type Esigenza = "vegetariani" | "vegani" | "glutine";
 
 export const BUDGET: { id: Budget | null; label: string }[] = [
@@ -52,8 +53,9 @@ export function fraseEsigenze(es: readonly Esigenza[]): string {
 }
 
 export type Richiesta = {
-  giorno: string; // "AAAA-MM-GG"
+  giorno: string | null; // "AAAA-MM-GG"; null = non ancora scelto ("nei prossimi giorni", mai una data inventata)
   ora?: string | null; // "HH:MM", solo se il tavolo è già fissato
+  pasto?: Pasto | null; // scelto a tocco; null = non detto ("per un gruppo", mai indovinato dall'ora)
   persone: number;
   budget: Budget | null; // null = "Non so": il budget non si scrive
   esigenze: readonly Esigenza[];
@@ -63,14 +65,16 @@ export type Richiesta = {
 /** Il messaggio pronto per il locale. Prima delle 13 "Buongiorno", poi "Buonasera" (ora di Roma). */
 export function messaggioPreventivo(r: Richiesta, now: Date = new Date()): string {
   const saluto = oraRoma(now) < 13 ? "Buongiorno" : "Buonasera";
-  const o = r.ora && /^(\d{1,2}):(\d{2})$/.exec(r.ora);
-  const pasto = o && Number(o[1]) < 16 ? "un pranzo" : "una cena";
-  const quando = [giornoEsteso(r.giorno) ?? r.giorno, o ? ` alle ${Number(o[1])}:${o[2]}` : ""].join("");
+  const o = r.ora ? /^(\d{1,2}):(\d{2})$/.exec(r.ora) : null;
+  const cosa = r.pasto === "pranzo" ? "un pranzo di gruppo" : r.pasto === "cena" ? "una cena di gruppo" : "un gruppo";
+  const giorno = r.giorno ? giornoEsteso(r.giorno) : null;
+  // L'ora si scrive solo insieme al giorno.
+  const quando = giorno ? `${giorno}${o ? ` alle ${Number(o[1])}:${o[2]}` : ""}` : null;
   const dati = [quando, `${r.persone} persone`, r.budget ? BUDGET_TESTO[r.budget] : null].filter(Boolean).join(", ");
   const esigenze = fraseEsigenze(r.esigenze);
   const firma = r.nome?.replace(/\s+/g, " ").trim();
   return [
-    `${saluto}, vorremmo un preventivo per ${pasto} di gruppo: ${dati}.`,
+    `${saluto}, vorremmo un preventivo per ${cosa}${quando ? "" : " nei prossimi giorni"}: ${dati}.`,
     esigenze,
     `Avete disponibilità e un menu per gruppi? Grazie${firma ? `, ${firma}` : ""}`,
   ].filter(Boolean).join(" ");
@@ -94,6 +98,11 @@ export function pulisciPreventivi(raw: unknown, now: number = Date.now()): Recor
     if (typeof v === "number" && Number.isFinite(v) && v <= now + 60_000 && now - v < PREVENTIVI_DURATA_MS && /^[A-Za-z0-9]{16,32}:[A-Za-z0-9_-]{1,64}$/.test(k)) out[k] = v;
   }
   return out;
+}
+
+/** Le persone da cui parte il foglio: almeno chi ha votato; se non si sa (meno di 2 votanti) 4, mai 2 a caso. */
+export function personeIniziali(votanti: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, votanti >= 2 ? votanti : 4));
 }
 
 /** "2/12" (giorno/mese, ora di Roma). */
