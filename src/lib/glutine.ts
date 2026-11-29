@@ -42,17 +42,23 @@ export const PARLA_DI_GLUTINE = /glutin|celiac|coeliac|celiach|gluten|\bgf\b|\bs
 // verdetto resta (verdetto sempre); null se non resta niente.
 export function testoSulGlutine(testo: string | null | undefined): string | null {
   if (testo == null) return null;
-  if (!PARLA_DI_GLUTINE.test(testo)) return testo;
-  // Frasi anche senza spazio dopo il punto («Bistrot storico.Ottimo per celiaci.Prezzi bassi.»).
-  const resta = testo.split(/(?<=[.!?…;])\s+|(?<=[.!?;])(?=[A-ZÀ-Ý])/).filter((f) => !PARLA_DI_GLUTINE.test(f));
-  const t = resta.join(" ").trim().replace(/[;,:]$/, ".");
-  return t.length > 0 ? t : null;
+  // Quinta versione (29/11, alla fonte): un testo che nomina glutine o diete si toglie PER INTERO, mai frase per frase
+  // (quinto revisore: il taglio lasciava promesse orfane come «Qui puoi mangiare come tutti, senza paura.»).
+  // Chi lo mostra ripiega su una riga Google che non ne parla, mai su una recensione che ne parla.
+  return PARLA_DI_GLUTINE.test(testo) ? null : testo;
+}
+
+// Una recensione si può mettere come titolo o riga della card solo se non parla di glutine (con la riga accesa):
+// la card ripiegava su «Finalmente un posto dove i celiaci stanno tranquilli» (quinto revisore 28/11).
+export function recensioneCitabile(testo: string | null | undefined, acceso: boolean): boolean {
+  return !!testo?.trim() && !(acceso && PARLA_DI_GLUTINE.test(testo));
 }
 
 type TestiAI = {
   verdict?: string | null; matchReason?: string | null; perTe?: string | null; synthesis?: string | null;
   goFor?: string[] | null; dontExpect?: string[] | null;
   glutine?: Glutine | null; requisiti?: { r: string; prova: string }[] | null;
+  editorialSummary?: string | null; selectedReviews?: { text: string; rating?: number | null }[] | null;
 };
 
 // Lo stesso filtro su tutti i testi dell'AI di un locale (solo con la riga accesa, ?beta=celiaco).
@@ -69,6 +75,9 @@ export function pulisciGlutine<T extends TestiAI>(d: T | undefined, acceso: bool
   if ("synthesis" in d) out.synthesis = f(d.synthesis);
   if ("goFor" in d) out.goFor = lista(d.goFor);
   if ("dontExpect" in d) out.dontExpect = lista(d.dontExpect);
+  // Ripiego della card quando il verdetto sparisce: niente sintesi Google che parla di glutine (quinto revisore).
+  // Le recensioni restano intere (sezione Recensioni della scheda): chi ne cita una come titolo usa recensioneCitabile.
+  if ("editorialSummary" in d) out.editorialSummary = f(d.editorialSummary);
   return out;
 }
 

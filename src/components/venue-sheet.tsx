@@ -29,7 +29,7 @@ import { AperturaPillola, PostoPillola, PrezzoLocale, TavolateRiga, useInfoLocal
 import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
-import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
+import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, recensioneCitabile, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
 import { apertoIl, orariDelGiorno, prossimaApertura, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
 import { salvatoDa } from "@/lib/ricordo-salvato";
@@ -805,7 +805,9 @@ export default function VenueSheet({
     const perTeLine = perTeText ?? matchReasonText;
     const matchReasonBelow = perTeText != null && matchReasonText != null;
     // Senza verdetto (né in arrivo): la frase di Google o una recensione, dichiarate come tali.
-    const firstReview = selectedReviews?.find((r) => r.text?.trim())?.text.trim() ?? null;
+    // Proposta 91 (quinta versione): con la riga accesa nessuna recensione che parla di glutine va in vista come titolo.
+    const firstReview = selectedReviews?.find((r) => recensioneCitabile(r.text, celiacoScheda))?.text.trim() ?? null;
+    const sintesiGoogle = recensioneCitabile(venue.editorialSummary, celiacoScheda) ? venue.editorialSummary!.trim() : null;
     // Recensione lunga: si taglia a fine frase (entro ~200 caratteri), così il "…" non finisce dopo un punto.
     const aFineFrase = (t: string) => {
       if (t.length <= 200) return t;
@@ -813,9 +815,9 @@ export default function VenueSheet({
       const fine = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
       return fine > 60 ? cut.slice(0, fine + 1) : `${cut.replace(/\s\S*$/, "")}…`;
     };
-    const googleLine = venue.editorialSummary?.trim() || (firstReview ? aFineFrase(firstReview) : null);
+    const googleLine = sintesiGoogle || (firstReview ? aFineFrase(firstReview) : null);
     // La frase è di Google o di una persona che ha scritto una recensione su Google: lo si dice (collaudo 23/10).
-    const googleLabel = venue.editorialSummary?.trim() ? "Da Google" : "Da una recensione su Google";
+    const googleLabel = sintesiGoogle ? "Da Google" : "Da una recensione su Google";
     // Blocco sopra la barra: punti forti (al massimo 4, su 2 righe) e 2 frasi delle recensioni Google già in
     // scheda, tagliate a 140 caratteri a fine frase o a fine parola. Mai la recensione già in vista sotto il nome.
     const puntiForti = goForChips.slice(0, 4);
@@ -826,11 +828,11 @@ export default function VenueSheet({
       const fine = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
       return fine >= 60 ? cut.slice(0, fine + 1) : `${cut.replace(/[\s,;:–-]+\S*$/, "")}…`;
     };
-    const recensioneInVista = !venue.editorialSummary?.trim() && headline == null && !verdettoInArrivo ? firstReview : null;
+    const recensioneInVista = !sintesiGoogle && headline == null && !verdettoInArrivo ? firstReview : null;
     const frasiRecensioni = [...new Set(
       (selectedReviews ?? [])
         .map((r) => r.text?.trim() ?? "")
-        .filter((t) => t.length >= 20 && t !== recensioneInVista)
+        .filter((t) => t.length >= 20 && t !== recensioneInVista && recensioneCitabile(t, celiacoScheda))
         .map(a140),
     )].slice(0, 2);
     // Nulla tra il verdetto e "Orari, contatti, recensioni": basta il filetto sotto il verdetto.
@@ -1364,7 +1366,7 @@ export default function VenueSheet({
                   </h3>
                   <ul className="mt-1 divide-y divide-border">
                     {/* La recensione già in vista sotto il nome ("Da una recensione su Google") non si ripete (collaudo 23/10). */}
-                    {selectedReviews!.filter((r) => venue.editorialSummary?.trim() || headline != null || verdettoInArrivo || r.text?.trim() !== firstReview).map((review, i) => (
+                    {selectedReviews!.filter((r) => sintesiGoogle || headline != null || verdettoInArrivo || r.text?.trim() !== firstReview).map((review, i) => (
                       <li key={i} className="flex gap-2 py-2.5">
                         <Quote size={14} className="mt-1 shrink-0 text-text-muted" aria-hidden />
                         <p className="font-sans text-sm leading-relaxed text-text">{review.text}</p>

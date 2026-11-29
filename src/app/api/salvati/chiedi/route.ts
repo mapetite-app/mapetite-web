@@ -1,3 +1,5 @@
+import { testoSulGlutine } from "@/lib/glutine";
+import { optInServer } from "@/lib/beta-server";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { allowAi, clientKey } from "@/lib/ai-limit";
@@ -57,6 +59,7 @@ export async function POST(request: Request) {
   }
 
   // Verdetto e sintesi già in memoria (lettura pubblica): nessuna chiamata nuova.
+  const celiaco = optInServer("celiaco", null, /(?:^|;\s*)mapetite\.beta=([^;]*)/.exec(request.headers.get("cookie") ?? "")?.[1]);
   const googleIds = rows.map((r) => r.places!.google_place_id).filter((g): g is string => !!g);
   const syn = new Map<string, { verdict: string | null; synthesis: string | null }>();
   if (googleIds.length > 0) {
@@ -74,8 +77,9 @@ export async function POST(request: Request) {
       city: cityFromAddress(p.address),
       raccolte: (r.tags ?? []).filter((t) => !isStateTag(t) && t.trim()),
       note: r.note,
-      verdict: s?.verdict ?? null,
-      synthesis: s?.synthesis ?? null,
+      // Proposta 91 (29/11): con la riga accesa l'AI non legge i testi che parlano di glutine (così non li ripete).
+      verdict: celiaco ? testoSulGlutine(s?.verdict ?? null) : s?.verdict ?? null,
+      synthesis: celiaco ? testoSulGlutine(s?.synthesis ?? null) : s?.synthesis ?? null,
     };
   });
 
@@ -88,7 +92,8 @@ export async function POST(request: Request) {
     });
     const { input_tokens, output_tokens } = message.usage;
     const text = message.content.map((c) => (c.type === "text" ? c.text : "")).join("");
-    const scelti = parseScelte(text, posti);
+    // Un "perché" che parla di glutine non si mostra: al suo posto il solo consiglio di chiedere (mai "va bene per celiaci").
+    const scelti = parseScelte(text, posti).map((x) => (celiaco && testoSulGlutine(x.perche) == null ? { ...x, perche: "Per il senza glutine chiedi al locale." } : x));
     console.log(`[chiedi-salvati]${daRicerca ? " da=ricerca" : ""}${raccolta ? " raccolta=si" : ""} posti=${posti.length} scelti=${scelti.length} ms=${Date.now() - t0} in=${input_tokens} out=${output_tokens} cost=$${estimateCostUsd(input_tokens, output_tokens).toFixed(6)}`);
     return NextResponse.json({ scelti });
   } catch (err) {

@@ -47,10 +47,19 @@ function readOptIn(): string {
     const kept = saved.split(",").map((f) => f.trim()).filter((f) => f && !fromUrl.some((u) => opposite(u) === f));
     const merged = Array.from(new Set([...kept, ...fromUrl])).join(",");
     if (merged !== stored) window.localStorage.setItem(OPTIN_KEY, merged);
+    scriviCookie(merged);
     return merged;
   } catch {
     return url;
   }
+}
+
+// Proposta 91 (29/11): le stesse scelte in un cookie, così le pagine server e le API le vedono anche senza ?beta
+// nell'URL (quinto revisore: /locali/… filtrava solo con ?beta=celiaco nell'indirizzo). Solo nomi di funzioni.
+function scriviCookie(lista: string): void {
+  const v = encodeURIComponent(lista);
+  if (document.cookie.split("; ").includes(`${OPTIN_KEY}=${v}`)) return;
+  document.cookie = `${OPTIN_KEY}=${v}; path=/; max-age=31536000; samesite=lax`;
 }
 
 // Come useOptIn, fuori dai componenti (per chi legge i dati prima di mostrarli). Sul server: spenta.
@@ -79,6 +88,7 @@ function readFlags(): string {
   // ?beta=off spegne anche le funzioni accese su questo telefono (vedi useOptIn).
   if (raw.split(",").includes("off")) {
     try { window.localStorage.removeItem("mapetite.beta"); } catch { /* storage non disponibile */ }
+    document.cookie = `${OPTIN_KEY}=; path=/; max-age=0; samesite=lax`;
   }
   return raw;
 }

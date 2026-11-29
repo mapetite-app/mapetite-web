@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import LogoMark from "@/components/logo-mark";
 import PostoLocale from "@/components/posto-locale";
@@ -15,6 +16,7 @@ import { safeNext } from "@/lib/next-path";
 import { pulisciConsigliatoDa } from "@/lib/consigliato-da";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
 import { testoSulGlutine } from "@/lib/glutine";
+import { optInServer } from "@/lib/beta-server";
 import {
   cleanList,
   currentUserId,
@@ -48,7 +50,7 @@ function kindLine(category: string | null, price: number | null, rating: number 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
   const betaQ = (await searchParams)?.beta;
-  const celiaco = (Array.isArray(betaQ) ? betaQ.join(",") : betaQ ?? "").split(",").includes("celiaco");
+  const celiaco = optInServer("celiaco", betaQ, (await cookies()).get("mapetite.beta")?.value);
   const data = await loadPublicPlace(id);
   if (!data) return { title: "Locale non trovato · Mapetite" };
   const { place, synthesis } = data;
@@ -93,7 +95,7 @@ export default async function LocalePubblicoPage({ params, searchParams }: Props
   const city = cityFromAddress(place.address);
   const kind = kindLine(place.category, fasciaGoogle(place), place.rating);
   // Proposta 91: con ?beta=celiaco nessun testo dell'AI parla di glutine (lo stesso filtro della mappa).
-  const celiaco = (Array.isArray(sp.beta) ? sp.beta.join(",") : sp.beta ?? "").split(",").includes("celiaco");
+  const celiaco = optInServer("celiaco", sp.beta, (await cookies()).get("mapetite.beta")?.value);
   const vd = (t: string | null | undefined) => (celiaco ? testoSulGlutine(t?.trim() || null) : t?.trim() || null);
   const verdict = vd(synthesis?.verdict);
   const synthText = vd(synthesis?.synthesis);

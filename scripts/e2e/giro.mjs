@@ -13454,16 +13454,17 @@ else {
   { const b = g([{ text: "Pasta senza glutine squisita, bravi.", rating: 5 }, { text: "y ".repeat(700) + "Fine della recensione lunga.", rating: 4 }]);
     ok(b?.candidati?.[0]?.contesto.includes("Fine della recensione lunga"), "celiaco: all'AI le recensioni intere fino al limite totale"); }
   ok(["Ideale per celiaci", "Si mangia tranquilli senza glutine", "Certificato AIC", "Senza rischi per i celiaci", "Punto di riferimento per celiaci", "Gluten free al 100%", "Coeliac safe"].every((t) => gl.TROPPO_SICURO.test(t)), "celiaco: le parole troppo sicure nuove (ideale, tranquilli, AIC, senza rischi, punto di riferimento, 100%)");
-  { const nb = gl.testoSulGlutine("Trattoria di quartiere con cacio e pepe. Ottima per celiaci. Prezzi onesti.");
-    ok(nb === "Trattoria di quartiere con cacio e pepe. Prezzi onesti.", `celiaco: senza riga 🌾 la frase sul glutine dell'AI si toglie, il resto del verdetto resta (${nb})`);
-    const ok1 = gl.testoSulGlutine("Carbonara cremosa. Il paradiso dei celiaci: forno dedicato.");
-    ok(ok1 === "Carbonara cremosa.", `celiaco (quarta versione): l'AI non parla mai di glutine, nemmeno col ✓; lo dice solo la riga 🌾 (${ok1})`);
+  { // Quinta versione (29/11, alla fonte): un testo che parla di glutine si toglie per intero, mai frase per frase.
+    const nb = gl.testoSulGlutine("Trattoria di quartiere con cacio e pepe. Ottima per celiaci. Prezzi onesti.");
+    ok(nb === null, `celiaco (quinta versione): il testo dell'AI che parla di glutine si toglie per intero (${nb})`);
+    const orfana = gl.testoSulGlutine("Forno dedicato ai celiaci. Qui puoi mangiare come tutti, senza paura.");
+    ok(orfana === null, `celiaco: niente promesse orfane dopo il taglio (${orfana})`);
     const imp = ["Cucina senza contaminazioni e forno dedicato.", "Attenta alle intolleranze alimentari.", "Anche per chi non può mangiare frumento.", "Pizza SG ottima."].filter((t) => gl.testoSulGlutine(t) !== null);
     ok(imp.length === 0, `celiaco: anche le frasi che rassicurano senza dire 'glutine' si tolgono (${imp.join(" | ")})`);
-    const att = gl.testoSulGlutine("Bistrot storico.Ottimo per celiaci.Prezzi bassi.");
-    ok(att === "Bistrot storico. Prezzi bassi.", `celiaco: frasi divise anche senza spazio dopo il punto, il verdetto resta (${att})`);
-    ok(gl.testoSulGlutine("Carbonara cremosa; ottima per celiaci.") === "Carbonara cremosa.", "celiaco: niente ';' in fondo dopo il taglio");
     ok(gl.testoSulGlutine("Ottima per celiaci.") === null && gl.testoSulGlutine("Carbonara top.") === "Carbonara top.", "celiaco: testo tutto sul glutine → niente; testo senza glutine → uguale");
+    ok(!gl.recensioneCitabile("Finalmente un posto dove i celiaci stanno tranquilli", true) && gl.recensioneCitabile("Finalmente un posto dove i celiaci stanno tranquilli", false) && gl.recensioneCitabile("Carbonara ottima", true), "celiaco: con la riga accesa nessuna recensione sul glutine come riga della card o titolo della scheda");
+    const bs = await import(new URL("../../src/lib/beta-server.ts", import.meta.url).href);
+    ok(bs.optInServer("celiaco", null, "gemme%2Cceliaco") && bs.optInServer("celiaco", "celiaco", null) && !bs.optInServer("celiaco", "off", "celiaco") && !bs.optInServer("celiaco", null, "-celiaco") && !bs.optInServer("celiaco", null, null), "celiaco: le pagine server leggono la scelta dal cookie mapetite.beta (e ?beta=off la spegne)");
     const d = gl.pulisciGlutine({ verdict: "Ottima per celiaci.", goFor: ["Senza glutine", "Carbonara"], dontExpect: [], perTe: "Per te: cacio e pepe.", glutine: null, requisiti: null }, true);
     ok(d.verdict === null && d.goFor.join() === "Carbonara" && d.perTe === "Per te: cacio e pepe." && gl.pulisciGlutine({ verdict: "Ottima per celiaci." }, false).verdict === "Ottima per celiaci.", "celiaco: un solo filtro per verdetto, punti forti e 'Per te' (solo con ?beta=celiaco)"); }
 
@@ -13523,7 +13524,7 @@ else {
   await apri("Bar Senza Riga");
   ok(await cp.getByTestId("glutine-scheda").count() === 0, "celiaco scheda: senza il campo dal server nessuna riga (chi non lo chiede non la vede)");
   { const tutto = (await cp.locator("body").innerText()).replace(/\s+/g, " ");
-    ok(!tutto.includes("Perfetto per celiaci") && !tutto.includes("Ottimo per celiaci") && tutto.includes("Bar storico con cornetti caldi.") && tutto.includes("Cornetti"), "celiaco (terza versione): senza riga 🌾 la frase e il punto forte sul glutine dell'AI non si vedono, il resto del verdetto sì (card e scheda)"); }
+    ok(!tutto.includes("Perfetto per celiaci") && !tutto.includes("Ottimo per celiaci") && !tutto.includes("Bar storico con cornetti caldi.") && tutto.includes("Cornetti"), "celiaco (quinta versione): senza riga 🌾 il verdetto che parla di glutine sparisce per intero, il punto forte sul glutine pure, gli altri restano (card e scheda)"); }
   { // Contesto pulito, senza ?beta=celiaco: la riga non c'è (spenta per tutti) e il chip ✓ dei punti forti resta.
     const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await c3.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });

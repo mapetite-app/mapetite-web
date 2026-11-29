@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Lock, Map as MapIcon } from "lucide-react";
@@ -13,6 +14,7 @@ import { collectionColor, collectionFromParam, inCollection, placesLabel, public
 import { loadMySaved, loadRaccoltePrivate, myUserId, withVerdicts } from "@/lib/raccolte-server";
 import { loadMySocial } from "@/lib/social";
 import { testoSulGlutine } from "@/lib/glutine";
+import { optInServer } from "@/lib/beta-server";
 
 // Pagina di una propria raccolta (piano 4.1): cartella aperta con mini mappa e lista dei locali,
 // verdetto già in memoria, condivisione con link (se il profilo è pubblico) e gestione (⋯).
@@ -38,7 +40,7 @@ export default async function RaccoltaPage({ params, searchParams }: Props) {
   const name = collectionFromParam((await params).nome);
   // Proposta 91: con ?beta=celiaco i verdetti non parlano di glutine (lo stesso filtro della mappa).
   const betaQ = (await searchParams)?.beta;
-  const celiaco = (Array.isArray(betaQ) ? betaQ.join(",") : betaQ ?? "").split(",").includes("celiaco");
+  const celiaco = optInServer("celiaco", betaQ, (await cookies()).get("mapetite.beta")?.value);
   const vd = (t: string | null | undefined) => (celiaco ? testoSulGlutine(t?.trim() || null) : t ?? null);
   const userId = await myUserId();
 

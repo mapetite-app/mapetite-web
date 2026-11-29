@@ -1,5 +1,6 @@
 "use client";
 
+import { useTestoGlutine } from "@/lib/glutine-schermo";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BookmarkCheck, BookmarkPlus, Search } from "lucide-react";
@@ -92,6 +93,8 @@ export default function ProfiloPosti({
   posizioni?: Record<string, number>; // place_id → posizione nella sua classifica di quella città (1, 2, 3)
   raccolte?: RaccoltaPersona[];
 }) {
+  // Proposta 91 (29/11): con la riga accesa i verdetti che parlano di glutine non si mostrano.
+  const sulGlutine = useTestoGlutine();
   const [mine, setMine] = useState(() => new Set(mineInit));
   const [stato, setStato] = useState<Record<string, SalvaStato>>({});
   const [query, setQuery] = useState("");
@@ -160,7 +163,7 @@ export default function ProfiloPosti({
   // Riga come nei Salvati: miniatura, nome in serif, tipo · quartiere, verdetto Mapetite; Salva dentro la riga.
   const riga = (p: PostoPersona, primo: boolean, showState = false, badge: React.ReactNode = null, testId = "posto-persona") => {
     const meta = metaDi(p);
-    const verdict = verdetti[p.place_id];
+    const verdict = sulGlutine(verdetti[p.place_id]);
     const provato = !!p.tags?.includes("Già visitato");
     return (
       <li key={p.place_id} className={`flex items-center gap-1 pr-2 ${primo ? "" : `border-t ${LINE}`}`}>
@@ -246,7 +249,7 @@ export default function ProfiloPosti({
           ) : (
           <ul className={liked.length === 2 ? "flex gap-3 px-4 pb-2" : "flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]"}>
             {liked.map((p) => {
-              const verdict = verdetti[p.place_id];
+              const verdict = sulGlutine(verdetti[p.place_id]);
               const meta = metaDi(p);
               return (
                 <li key={p.place_id} data-testid="piaciuto-item" className={`relative flex shrink-0 ${liked.length === 2 ? "min-w-0 flex-1" : "w-[70%] max-w-[260px] snap-start"}`}>

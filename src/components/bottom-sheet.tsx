@@ -1,7 +1,7 @@
 "use client";
 
 import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
-import { PARLA_DI_GLUTINE, pulisciGlutineTutti, R_GLUTINE, type Glutine } from "@/lib/glutine";
+import { PARLA_DI_GLUTINE, pulisciGlutineTutti, R_GLUTINE, recensioneCitabile, type Glutine } from "@/lib/glutine";
 import { fraseDaRecensioni } from "@/lib/frase-recensione";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -9,7 +9,7 @@ import { getCategoryEmoji } from "@/lib/emoji";
 import { nomeLeggibile } from "@/lib/nome-leggibile";
 import { pinName } from "@/lib/pin-labels";
 import type { Place } from "@/app/mappa/map-view";
-import { useBeta, useOptIn } from "@/lib/beta";
+import { optInAttivo, useBeta, useOptIn } from "@/lib/beta";
 import { isGem } from "@/lib/gem";
 import { fraseRisultati } from "@/lib/frase-risultati";
 import { categoryLabel } from "@/lib/category-label";
@@ -233,9 +233,12 @@ export type ListDetails = {
 // "“Pessimo, con 13 euro due Hugo…”" (la recensione era scelta solo per lunghezza).
 export function googleLine(d: ListDetails | undefined): string | null {
   if (!d) return null;
-  if (d.editorialSummary) return d.editorialSummary;
+  // Proposta 91 (quinta versione): con la riga accesa la card non ripiega mai su un testo che parla di glutine.
+  const celiaco = optInAttivo("celiaco");
+  if (recensioneCitabile(d.editorialSummary, celiaco)) return d.editorialSummary!;
+  const citabili = d.selectedReviews?.filter((r) => recensioneCitabile(r.text, celiaco));
   // Una frase intera e concreta (proposta 29); se nessuna va bene, l'inizio della prima recensione positiva come prima.
-  const review = fraseDaRecensioni(d.selectedReviews) ?? d.selectedReviews?.find((r) => r.rating == null || r.rating >= 4)?.text;
+  const review = fraseDaRecensioni(citabili) ?? citabili?.find((r) => r.rating == null || r.rating >= 4)?.text;
   return review ? `“${review}”` : null;
 }
 
