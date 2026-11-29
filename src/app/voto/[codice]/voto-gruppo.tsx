@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTestoGlutine } from "@/lib/glutine-schermo";
 import Link from "next/link";
-import { CalendarCheck, Check, MapPin } from "lucide-react";
+import { CalendarCheck, Check, MapPin, ReceiptText } from "lucide-react";
 import PlacePhoto from "@/components/place-photo";
 import BookingSheet from "@/components/booking-sheet";
 import CondividiLink from "@/components/condividi-link";
@@ -15,6 +15,8 @@ import { NOME_MAX, oraChiusura, quandoTavolo, risposteAperte, vincitore, type Vo
 import { postoRicordato } from "@/lib/voto-gruppo-memoria";
 import { chiHaVotato } from "./chi-ha-votato";
 import { AvvisaLocale, CiSei, FissaTavolo, TavolateVoto } from "./chi-viene";
+import PreventivoFoglio from "./preventivo-foglio";
+import { chiavePreventivo, dataBreve, leggiPreventivi, segnaPreventivo } from "@/lib/preventivo";
 
 // Pagina del voto (proposta 56): una cosa sola da fare, toccare il posto preferito. Il nome si scrive una
 // volta (si ricorda nel telefono, lo stesso di "Prenota"). Mentre il voto è aperto la pagina si aggiorna
@@ -43,12 +45,15 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
   const [prenota, setPrenota] = useState<VotoPosto | null>(null);
   // "Chi viene?" (proposta 94): il modulo del tavolo, aperto da chi ha proposto.
   const [fissa, setFissa] = useState(false);
+  // "Chiedi un preventivo" (proposta 98): il foglio aperto e quelli già chiesti (solo in questo telefono).
+  const [preventivo, setPreventivo] = useState<VotoPosto | null>(null);
+  const [chiesti, setChiesti] = useState<Record<string, number>>({});
   const campo = useRef<HTMLInputElement>(null);
   // La memoria del telefono (telefono e sito per "Prenota") si legge solo dopo l'idratazione.
   const montato = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
   // Il nome ricordato arriva dopo il primo disegno (il server non vede il telefono).
-  useEffect(() => { const n = leggiNome(); if (n) setNome(n); }, []); // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => { const n = leggiNome(); if (n) setNome(n); setChiesti(leggiPreventivi()); }, []); // eslint-disable-line react-hooks/set-state-in-effect
 
   const aggiorna = async () => {
     try {
@@ -130,6 +135,15 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
       />
     </>
   );
+  // Solo chi organizza: un tasto piccolo sotto il candidato, la cosa principale resta votare.
+  const tastoPreventivo = (p: VotoPosto, centro = false) => {
+    const t = chiesti[chiavePreventivo(stato.codice, p.id)];
+    return (
+      <button type="button" data-testid="preventivo-apri" data-id={p.id} onClick={() => setPreventivo(p)} className={`${centro ? "" : "ml-auto "}flex min-h-11 items-center gap-1.5 px-3 text-[13px] font-display font-semibold ${t ? "text-text-muted" : "text-brand"}`}>
+        {t ? <><Check size={14} aria-hidden /><span data-testid="preventivo-chiesto">Preventivo chiesto il {dataBreve(t)}</span></> : <><ReceiptText size={14} aria-hidden />Chiedi un preventivo</>}
+      </button>
+    );
+  };
   const condividiTavolo = conTavolo && risposte && stato.sonoIo
     ? <CondividiLink path={percorso} cosa="voto" title="Ci sei?" text={`${postoTavolo!.nome}, ${quandoTavolo(tavolo!.alle)}: ci sei? Rispondi qui:`} label="Chiedi al gruppo" testId="chi-viene-manda" className="!min-h-9 !border-white/20 !bg-white/10 !text-white" />
     : null;
@@ -217,6 +231,7 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
                   {chi.length > 0 && <span data-testid="voto-chi" title={chi.join(", ")} className="mt-auto truncate pt-1 text-[12px] font-sans font-medium text-brand">{chiHaVotato(chi)}</span>}
                 </span>
               </button>
+              {stato.sonoIo && montato && <div className="-mb-1 flex">{tastoPreventivo(p)}</div>}
             </li>
           );
         })}
@@ -230,9 +245,12 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
           <FissaTavolo stato={stato} posto={postoTavolo ?? stato.posti.find((x) => x.id === vince.id)!} onFatto={(s) => { setStato(s); setFissa(false); }} onAnnulla={() => setFissa(false)} />
         ) : conTavolo ? (
           stato.sonoIo && risposte ? (
-            <button type="button" data-testid="chi-viene-cambia" onClick={() => setFissa(true)} className="mx-auto flex min-h-11 items-center justify-center px-4 text-[13px] font-display font-semibold text-brand underline underline-offset-2">
-              Cambia giorno, ora o persone
-            </button>
+            <div className="flex flex-col items-center">
+              <button type="button" data-testid="chi-viene-cambia" onClick={() => setFissa(true)} className="flex min-h-11 items-center justify-center px-4 text-[13px] font-display font-semibold text-brand underline underline-offset-2">
+                Cambia giorno, ora o persone
+              </button>
+              {montato && tastoPreventivo(postoTavolo!, true)}
+            </div>
           ) : null
         ) : vince && stato.sonoIo ? (
           (() => {
@@ -275,6 +293,16 @@ export default function VotoGruppo({ iniziale, foto, percorso, collegato }: { in
         )}
       </div>
 
+      {preventivo && (
+        <PreventivoFoglio
+          stato={stato}
+          posto={preventivo}
+          telefono={postoRicordato(stato.codice, preventivo.id)?.phone ?? null}
+          nome={nome}
+          onChiesto={() => setChiesti(segnaPreventivo(stato.codice, preventivo.id))}
+          onClose={() => setPreventivo(null)}
+        />
+      )}
       {prenota && ricordato && (
         <BookingSheet
           place={{ id: ricordato.gid ?? ricordato.uuid, name: prenota.nome, phone: ricordato.phone, websiteUri: ricordato.websiteUri, openNow: null, lat: ricordato.lat, lng: ricordato.lng }}
