@@ -6,6 +6,7 @@
 // - "attr": campo booleano di Google (outdoorSeating, allowsDogs…). Stanno nella stessa fascia
 //   "Enterprise + Atmosphere" già pagata per reviews ed editorialSummary: nessun costo in più.
 //   Si esclude un locale SOLO se Google dice esplicitamente false: dato assente = il locale resta.
+import { dataPiuGiorni, festaAlTocco, isFesta, isGiornoFesta, oggiPerFeste } from "./feste-orari";
 
 export type GoogleAttribute =
   | "outdoorSeating"
@@ -84,11 +85,23 @@ export const OPEN_AT: { id: string; label: string; summary: string; dayOffset: n
 ];
 
 // Momento della settimana (giorno 0 = domenica, come Google) per una scelta "Aperto a…".
-export type WeekTime = { day: number; hour: number; minute: number };
+// `data` ("AAAA-MM-GG") solo per un giorno di festa (proposta 97): lì vale solo l'orario delle feste detto a Google.
+export type WeekTime = { day: number; hour: number; minute: number; data?: string };
 export function openAtSlot(id: string, now: Date = new Date()): WeekTime | null {
+  // Proposta 97: "Il 25 a pranzo" & co. dal filtro; fuori dai 7 giorni coperti da Google non vale più (null).
+  if (isFesta(id)) {
+    const f = festaAlTocco(id, oggiPerFeste(now));
+    return f ? { ...f.t, data: f.data } : null;
+  }
   const o = OPEN_AT.find((x) => x.id === id);
   if (!o) return null;
-  return { day: (now.getDay() + o.dayOffset) % 7, hour: o.hour, minute: o.minute };
+  // Revisore 29/11: se quel giorno è una festa (il 25 "Stasera alle 21", il 24 "Domani a pranzo") valgono solo gli
+  // orari delle feste detti a Google, mai quelli di tutti i giorni. Il giorno della settimana dalla stessa data
+  // (con `?oggi=` di prova era quello vero).
+  const giorno = dataPiuGiorni(oggiPerFeste(now), o.dayOffset);
+  const g = new Date(`${giorno}T12:00:00Z`).getUTCDay();
+  const slot: WeekTime = { day: Number.isNaN(g) ? (now.getDay() + o.dayOffset) % 7 : g, hour: o.hour, minute: o.minute };
+  return isGiornoFesta(giorno) ? { ...slot, data: giorno } : slot;
 }
 
 const byId = <T extends { id: string }>(list: T[], ids: string[]): T[] =>

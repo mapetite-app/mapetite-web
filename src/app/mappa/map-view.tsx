@@ -16,6 +16,7 @@ import { nomeLeggibile } from "@/lib/nome-leggibile";
 import { vuoleConsiglio } from "@/lib/consiglio";
 import FiltersSheet, { type Filters, EMPTY_FILTERS, CATEGORIES, countActive, withDefaults } from "@/components/filters-sheet";
 import { CUISINES, OCCASIONS, FEATURES, OPEN_AT, filterQueryWords, openAtSlot } from "@/lib/filter-options";
+import { festaAlTocco, isFesta, oggiPerFeste } from "@/lib/feste-orari";
 import VenueSheet, { ACTION_TILE } from "@/components/venue-sheet";
 import AnswerArticle from "@/components/answer-article";
 import { vernicaMappaCalda, type MappaVernice } from "@/lib/mappa-calda";
@@ -104,7 +105,8 @@ function filtersSummary(f: Filters): string {
   if (f.minPriceLevel != null) parts.push("€".repeat(f.minPriceLevel));
   if (f.minRating != null) parts.push(`★ ${String(f.minRating).replace(".", ",")}+`);
   if (f.minReviews != null) parts.push(`${f.minReviews}+ recensioni`);
-  if (f.openAt) parts.push(OPEN_AT.find((x) => x.id === f.openAt)?.summary ?? "aperti all'ora scelta");
+  // Un giorno di festa ormai fuori dai 7 giorni coperti da Google non filtra niente: l'intestazione non lo dice.
+  if (f.openAt && !(isFesta(f.openAt) && !festaAlTocco(f.openAt, oggiPerFeste()))) parts.push(OPEN_AT.find((x) => x.id === f.openAt)?.summary ?? (isFesta(f.openAt) ? festaAlTocco(f.openAt, oggiPerFeste())?.riepilogo : null) ?? "aperti all'ora scelta");
   else if (f.openNowOnly) parts.push("aperti ora");
   return parts.join(" · ");
 }
@@ -864,6 +866,8 @@ type VenueDetails = {
   // Proposta 67: da quante recensioni Google parla il verdetto e la data della più recente (ISO).
   recensioniN?: number | null;
   recensioneUltima?: string | null;
+  // Proposta 97: con un giorno di festa nel filtro, "aperto" (orari delle feste di Google) o non ancora noti.
+  festa?: { quando: string; aperta: boolean | null } | null;
 };
 
 const REFINEMENTS = ["+ economico", "+ con tavoli all'aperto", "+ aperto adesso", "+ poco turistico", "+ per un gruppo"];
@@ -2184,7 +2188,7 @@ export default function MapView({
         rating: number | null; priceLevel: number | null; address: string | null;
         userRatingCount: number | null; openNow: boolean | null; websiteUri: string | null; phone: string | null;
         selectedReviews: { text: string }[] | null; synthesis: string | null; tags: string[] | null; verdict: string | null;
-        goFor: string[] | null; dontExpect: string[] | null; matchReason: string | null; perTe?: string | null; requisiti?: { r: string; prova: string }[] | null; glutine?: Glutine | null; photoRef?: string | null; photoAuthor?: string | null; editorialSummary?: string | null; orari?: Orari | null; types?: string[] | null; recensioniN?: number | null; recensioneUltima?: string | null;
+        goFor: string[] | null; dontExpect: string[] | null; matchReason: string | null; perTe?: string | null; requisiti?: { r: string; prova: string }[] | null; glutine?: Glutine | null; photoRef?: string | null; photoAuthor?: string | null; editorialSummary?: string | null; orari?: Orari | null; types?: string[] | null; recensioniN?: number | null; recensioneUltima?: string | null; festaAperta?: boolean | null;
       };
       const raw: RawPlace[] = (data.risultati ?? []).filter((p: RawPlace) => p.lat != null && p.lng != null);
       const places: Place[] = raw.map((p) => ({ id: p.id, name: p.name, category: p.category, address: p.address ?? null, lat: p.lat as number, lng: p.lng as number, tags: null, note: null, rating: p.rating ?? null, priceLevel: p.priceLevel ?? null, types: p.types ?? null }));
@@ -2192,7 +2196,9 @@ export default function MapView({
       for (const p of raw) {
         details[p.id] = {
           userRatingCount: p.userRatingCount ?? null,
-          openNow: p.openNow ?? null,
+          // Con un'ora scelta nel filtro ("Stasera alle 21", un giorno di festa) "adesso" non conta: i risultati sono
+          // già quelli aperti a quell'ora, e "Chiuso ora" accanto a "aperti stasera alle 21" confondeva.
+          openNow: openAt ? null : p.openNow ?? null,
           orari: p.orari ?? null,
           websiteUri: p.websiteUri ?? null,
           phone: p.phone ?? null,
@@ -2211,6 +2217,7 @@ export default function MapView({
           editorialSummary: p.editorialSummary ?? null,
           recensioniN: p.recensioniN ?? null,
           recensioneUltima: p.recensioneUltima ?? null,
+          festa: openAt?.data ? { quando: festaAlTocco(f.openAt ?? "", oggiPerFeste())?.riepilogo ?? OPEN_AT.find((x) => x.id === f.openAt)?.label.toLowerCase() ?? "", aperta: p.festaAperta === true ? true : null } : null,
         };
       }
       setAiSearch({ risultati: places, filtri: data.filtri_usati ?? null, id: ticket });

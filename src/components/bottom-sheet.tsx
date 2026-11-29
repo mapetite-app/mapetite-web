@@ -226,6 +226,8 @@ export type ListDetails = {
   // Dalla ricerca (VenueDetails): solo per "Prenota" a voto chiuso di "Manda al gruppo", ricordati nel telefono.
   phone?: string | null;
   websiteUri?: string | null;
+  // Proposta 97: filtro su un giorno di festa ("il 25 a pranzo"): aperto secondo Google o orari non ancora noti.
+  festa?: { quando: string; aperta: boolean | null } | null;
 };
 
 // Riga di ripiego quando manca il verdetto: solo fatti di Google, mai testo inventato.
@@ -395,6 +397,11 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
   // Filtri rapidi solo nei risultati di ricerca: per i salvati mancano orari, voto e prezzo
   // ("Aperto ora" nasconderebbe tutto).
   const quickFiltersOn = useBeta("filtri-lista") && details != null && !savedMode;
+  // Proposta 97: con un giorno di festa nel filtro "Aperto ora" non ha senso (conta quel giorno, non adesso).
+  const festaAttiva = !!details && Object.values(details).some((x) => x?.festa);
+  // Revisore 29/11: se nessun risultato ha gli orari delle feste, lo si dice una volta sola sopra le card
+  // (come la frase unica di Stasera), non ripetuto su ogni card.
+  const festaNota = !!details && Object.values(details).some((x) => x?.festa?.aperta === true);
   // "Più vicini" anche nei salvati ("cosa ho salvato qui vicino?"), se c'è un punto da cui misurare.
   const shownFrom = distanceOrigin === undefined ? origin : distanceOrigin;
   // Nei salvati la distanza oltre 50 km non si mostra (come nella lista): "480 km" da Roma a Milano non aiuta.
@@ -666,7 +673,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
           ☰ Leggi la risposta
         </button>
       )}
-      {chipsVisible && quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).map(([k, label]) => (
+            {chipsVisible && quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaAttiva).map(([k, label]) => (
         <button
           key={k}
           type="button"
@@ -686,6 +693,9 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
         >
           <span data-testid="pillola-filtro" className={`inline-flex min-h-[34px] items-center rounded-pill border px-2.5 text-xs font-sans font-medium ${nearestFirst ? "border-brand bg-brand text-white" : "border-transparent bg-white/90 text-text-muted backdrop-blur lg:border-border lg:bg-surface"}`}>Più vicini</span>
         </button>
+      )}
+      {festaAttiva && !festaNota && (
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari feste non noti: chiedi prima</span>
       )}
     </div>
   );
@@ -728,7 +738,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
       )}
       {/* Revisori 14 e 15/11: con la scelta accesa i filtri restano tutti in vista: toccarne uno cambia i tre davanti
           ai tuoi occhi (la scelta è fatta tra i rimasti), invece di sparire. */}
-      {quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).map(([k, label]) => (
+      {quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaAttiva).map(([k, label]) => (
         <button
           key={k}
           type="button"
@@ -739,7 +749,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
           <span data-testid="pillola-filtro" className={`${PILLOLA} font-medium ${quick.has(k) ? "bg-brand text-white" : "bg-surface text-text"}`}>{label}</span>
         </button>
       ))}
-      {!treOn && nearestOn && (
+            {!treOn && nearestOn && (
         <button
           type="button"
           aria-pressed={nearestFirst}
@@ -748,6 +758,10 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
         >
           <span data-testid="pillola-filtro" className={`${PILLOLA} font-medium ${nearestFirst ? "bg-brand text-white" : "bg-surface text-text"}`}>Più vicini</span>
         </button>
+      )}
+      {/* Revisore 29/11 (4): solo testo con ⓘ, in coda alla fila: non sembra un filtro da toccare. */}
+      {festaAttiva && !festaNota && (
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari feste non noti: chiedi prima</span>
       )}
       {/* Margine in fondo alla riga: l'ultimo filtro non tocca il bordo dello schermo (revisore 4/11). */}
       <span aria-hidden className="w-3 shrink-0" />
@@ -1130,15 +1144,22 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                         {dist && <span data-testid="distanza-card" className="shrink-0 whitespace-pre">{cat || facts ? " · " : ""}{dist}</span>}
                       </span>
                       <span data-testid="nome-card" className={`mt-1 ${d?.perTe ? "line-clamp-1" : "line-clamp-2"} font-title font-semibold leading-[1.08] ${place.name.length > 22 ? "text-[22px] in-data-[titoli=serif]:text-2xl" : "text-[26px] max-[379px]:text-[22px] in-data-[titoli=serif]:text-[28px]"}`}>{nomeLeggibile(place.name)}</span>
-                      {(d?.openNow != null || similar || req.length > 0 || (chips.length > 0 && !d?.perTe)) && (
+                      {(d?.openNow != null || d?.festa || similar || req.length > 0 || (chips.length > 0 && !d?.perTe)) && (
                         <span className="mt-1.5 flex min-w-0 items-center gap-2">
-                          {d?.openNow === true && (
+                          {/* Proposta 97: col filtro su un giorno di festa conta quel giorno, non "adesso". */}
+                          {d?.festa?.aperta === true && (
+                            <span data-testid="festa-card" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/90"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto {d.festa.quando}</span>
+                          )}
+                          {d?.festa && d.festa.aperta == null && festaNota && (
+                            <span data-testid="festa-card-ignoto" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/60"><span aria-hidden className="h-1.5 w-1.5 rounded-full border border-white/60" />Orari delle feste non noti</span>
+                          )}
+                          {!d?.festa && d?.openNow === true && (
                             // Colori del marchio (revisore del 2/11: il verde era fuori palette): bianco su card scura.
                             // Revisore 5/11 (area 6b): testo con il pallino, non più una pillola bianca che rubava l'occhio al verdetto.
                             <span data-testid="aperto-card" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/90"><span aria-hidden data-testid="aperto-pallino" className="h-1.5 w-1.5 rounded-full bg-white" />Aperto ora</span>
                           )}
                           {/* Chiuso: lo si dice, senza nasconderlo (può servire per un'altra sera). */}
-                          {d?.openNow === false && (
+                          {!d?.festa && d?.openNow === false && (
                             // Revisore 6/11 sera: stesso stile di "Aperto ora" (testo con pallino), non una pillola piena.
                             <span data-testid="chiuso-ora" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/60"><span aria-hidden className="h-1.5 w-1.5 rounded-full border border-white/60" />Chiuso ora</span>
                           )}
@@ -1246,6 +1267,13 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                     <span className={`mt-auto pt-3 line-clamp-2 font-title font-semibold leading-tight ${place.name.length > 24 ? "text-lg in-data-[titoli=serif]:text-xl" : "text-xl in-data-[titoli=serif]:text-2xl"} ${onSave && !(stato || saved || gem || poco) ? "pr-11" : ""}`}>{nomeLeggibile(place.name)}</span>
                     <span data-testid="riga-fatti" className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-sans text-white/80">
                       <span className="truncate">{cardFacts(place, distDa(place), showCity)}</span>
+                      {/* Proposta 97: col filtro su un giorno di festa, quel giorno al posto di "adesso". */}
+                      {d?.festa?.aperta === true && (
+                        <span data-testid="festa-card" className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto {d.festa.quando}</span>
+                      )}
+                      {d?.festa && d.festa.aperta == null && festaNota && (
+                        <span data-testid="festa-card-ignoto" className="shrink-0 text-white/60">· Orari delle feste non noti</span>
+                      )}
                       {d?.openNow === true && (
                         <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto ora</span>
                       )}
@@ -1380,6 +1408,12 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                   </span>
                   <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-sans text-text-muted">
                     <span className="truncate">{metaLine(place, details?.[place.id], distDa(place), showCity)}</span>
+                    {details?.[place.id]?.festa?.aperta === true && (
+                      <span data-testid="festa-card" className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">Aperto {details[place.id]!.festa!.quando}</span>
+                    )}
+                    {details?.[place.id]?.festa && details[place.id]!.festa!.aperta == null && festaNota && (
+                      <span data-testid="festa-card-ignoto" className="shrink-0 rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">Orari feste non noti</span>
+                    )}
                     {details?.[place.id]?.openNow === true && (
                       <span className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">
                         Aperto ora

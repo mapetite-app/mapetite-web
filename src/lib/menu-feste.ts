@@ -91,3 +91,11 @@ export function rigaMenuFeste(menu: MenuFeste | null | undefined, oggi: string):
     dettagli: [`bevande\u00a0${menu.bevande ? "incluse" : "escluse"}`, fraseGiorni(g)],
   };
 }
+
+/** Per "Stasera dove andiamo?" (proposta 97): il menu del titolare vale per quel giorno di festa ("AAAA-MM-GG")?
+ *  Solo se il menu è di questa stagione e quel giorno è tra quelli detti; altrimenti null. */
+export function festaDelMenu(menu: MenuFeste | null | undefined, data: string): { prezzo: number; bevande: boolean } | null {
+  if (!menu) return null;
+  const g = giorniValidi(menu, data);
+  return g.some((k) => k === data.slice(5)) ? { prezzo: menu.prezzo, bevande: menu.bevande } : null;
+}

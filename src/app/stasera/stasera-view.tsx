@@ -7,6 +7,8 @@ import { isOpenAt } from "@/lib/filter-options";
 import { oraAlTocco, oreStasera, type OraStasera } from "@/lib/ore-stasera";
 import { apertoInFesta, festaAlTocco, isGiornoFesta, oreFeste, type InfoFeste } from "@/lib/feste-orari";
 import { telHref } from "@/lib/booking";
+import { useInfoLocale } from "@/components/posto-locale";
+import { festaDelMenu, pulisciMenuFeste } from "@/lib/menu-feste";
 import type { OpeningPeriods } from "@/lib/google-places";
 import { createClient } from "@/lib/supabase/client";
 import { getCategoryEmoji } from "@/lib/emoji";
@@ -137,11 +139,32 @@ function Pill({ active, onClick, children, testId }: { active: boolean; onClick:
 // Proposta 84: con un'ora scelta, la card dice se a quell'ora è aperto (orari Google) o se non si sa.
 // Proposta 97: in un giorno di festa "aperto" solo con gli orari delle feste detti a Google; se non ci sono,
 // "non ancora noti" e il tasto Chiama (telefono letto da Google nella stessa lettura, mai salvato).
-type Orario = { ora: OraStasera; aperto: boolean | null; tel?: string | null } | null;
+// aperto: undefined = orari non letti (errore o tetto): allora non si dice "non ancora noti" (revisore 29/11).
+type Orario = { ora: OraStasera; aperto: boolean | null | undefined; tel?: string | null } | null;
 
-function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: string | null; pos: Pos | null; orario: Orario }) {
+// Proposta 97 con la 90: nel giorno di festa scelto, se il locale verificato ha detto il menu di quel giorno,
+// "🎄 Menu delle feste 65 € · bevande incluse · dice il locale". Letto dalla stessa risposta della scheda
+// (Supabase, nessuna chiamata Google); per gli altri locali non compare niente.
+function MenuFesteRiga({ id, data }: { id: string; data: string }) {
+  const info = useInfoLocale(id);
+  const f = info?.verificato && info.feste ? pulisciMenuFeste(info.feste.prezzo, info.feste.bevande, info.feste.giorni, info.feste.gruppi, info.feste.at) : null;
+  const m = festaDelMenu(f, data);
+  if (!m) return null;
+  return (
+    <p data-testid="stasera-menu-feste" className="mt-1 flex items-start gap-1 text-[13px] text-text">
+      <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center text-[12px] leading-5">🎄</span>
+      <span className="min-w-0">
+        <span className="whitespace-nowrap">Menu feste {m.prezzo}{"\u00a0"}€{"\u00a0"}·</span>{" "}
+        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}</span>{" "}
+        <span className="block whitespace-nowrap text-text-muted">dice il locale</span>
+      </span>
+    </p>
+  );
+}
+
+function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: SavedSpot; verdict: string | null; pos: Pos | null; orario: Orario; tuttiIgnoti?: boolean }) {
   const festa = !!orario?.ora.data;
-  const ignoto = festa && orario?.aperto == null;
+  const ignoto = festa && orario?.aperto === null;
   const emoji = getCategoryEmoji(spot.category, spot.name);
   const city = cityFromAddress(spot.address);
   const dist = pos && spot.lat != null && spot.lng != null ? distanceLabel(pos, { lat: spot.lat, lng: spot.lng }) : null;
@@ -172,12 +195,13 @@ function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: st
               </span>
             </p>
           )}
-          {ignoto && (
+          {ignoto && !tuttiIgnoti && (
             <p data-testid="stasera-festa-ignoto" className="mt-1 flex items-start gap-1 text-[13px] text-text-muted">
               <Clock aria-hidden size={14} className="mt-0.5 shrink-0" />
               Orari delle feste non ancora noti
             </p>
           )}
+          {festa && orario?.ora.data && <MenuFesteRiga id={spot.googlePlaceId ?? spot.id} data={orario.ora.data} />}
           {(planned || want || done) && (
             <span
               data-testid="stasera-stato"
@@ -220,26 +244,29 @@ function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: st
       )}
 
       {/* Giorno di festa senza orari detti a Google: l'azione giusta è chiamare (tasto pieno), Percorso passa sotto. */}
-      {ignoto && orario?.tel && (
+      {/* Revisore 29/11 (4): Chiama e Percorso affiancati, card più bassa; Chiama resta l'azione piena. */}
+      <div className="mt-4 flex gap-2">
+        {ignoto && orario?.tel && (
+          <a
+            href={telHref(orario.tel)}
+            data-testid="stasera-chiama"
+            onClick={() => track("funzione", null, { nome: "feste_chiama" })}
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill bg-brand font-display text-sm font-semibold text-white active:scale-[0.98]"
+          >
+            <Phone size={15} aria-hidden /> Chiama
+          </a>
+        )}
         <a
-          href={telHref(orario.tel)}
-          data-testid="stasera-chiama"
-          onClick={() => track("funzione", null, { nome: "feste_chiama" })}
-          className="mt-4 flex min-h-11 items-center justify-center gap-1.5 rounded-pill bg-brand font-display text-sm font-semibold text-white active:scale-[0.98]"
+          href={directionsUrl(spot)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="stasera-percorso"
+          onClick={() => track("percorso", { id: spot.id, lat: spot.lat ?? undefined, lng: spot.lng ?? undefined }, { fonte: "stasera" })}
+          className={`flex min-h-11 flex-1 items-center justify-center rounded-pill font-display text-sm font-semibold active:scale-[0.98] ${ignoto && orario?.tel ? "border border-[#d6dcdc] bg-white text-brand" : "bg-brand text-white"}`}
         >
-          <Phone size={15} aria-hidden /> Chiama e chiedi
+          Percorso
         </a>
-      )}
-      <a
-        href={directionsUrl(spot)}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid="stasera-percorso"
-        onClick={() => track("percorso", { id: spot.id, lat: spot.lat ?? undefined, lng: spot.lng ?? undefined }, { fonte: "stasera" })}
-        className={`flex min-h-11 items-center justify-center rounded-pill font-display text-sm font-semibold active:scale-[0.98] ${ignoto && orario?.tel ? "mt-2 border border-[#d6dcdc] bg-white text-brand" : "mt-4 bg-brand text-white"}`}
-      >
-        Percorso
-      </a>
+      </div>
     </li>
   );
 }
@@ -447,6 +474,9 @@ export default function StaseraView({ userId }: { userId: string }) {
   // "Alle 13" è il pranzo: il titolo non dice "per stasera".
   // "Adesso" di giorno: "per adesso" (revisore 24/11).
   const quando = ora?.id.startsWith("f") ? `per ${ora.riepilogo}` : ora?.id === "13" ? "per pranzo" : ora?.id === "adesso" && ora.t.hour < 17 ? "per adesso" : "per stasera";
+  // Proposta 97 (minore): se nessuna delle proposte ha orari delle feste noti, una sola spiegazione sopra la lista
+  // invece della stessa riga ripetuta in ogni card.
+  const tuttiIgnoti = !!ora?.data && !!proposals && proposals.length > 1 && !orariKo && proposals.every((p) => apertoAlle(p, ora) === null);
   const summary = [occasion ? tagDisplay(occasion) : "Qualsiasi occasione", city ? `a ${city}` : choices.near ? "vicino a te" : "ovunque", onlyNew ? "da provare" : "anche dove sono stato", soloPosto ? "dove c'è posto" : null, ora?.riepilogo ?? null].filter(Boolean).join(" · ");
 
   return (
@@ -489,10 +519,10 @@ export default function StaseraView({ userId }: { userId: string }) {
           </div>
         ) : proposals ? (
           <section aria-label="Proposte per stasera">
-            <h1 className="font-title text-[32px] font-medium leading-tight tracking-tight">
+            <h1 className="font-title text-[32px] font-medium leading-tight tracking-tight text-balance">
               {proposals.length === 0 && controllati ? "Chiusi quelli che ho controllato" : proposals.length === 0 ? `Tutti chiusi ${ora?.id === "adesso" ? "adesso" : ora?.label.toLowerCase() ?? ""}` : proposals.length === 1 ? `Ecco un'idea ${quando}` : `Ecco ${proposals.length} idee ${quando}`}
             </h1>
-            {proposals.length > 0 && <p data-testid="stasera-riepilogo" className="mt-1 text-sm text-text-muted">{summary}</p>}
+            {proposals.length > 0 && <p data-testid="stasera-riepilogo" className="mt-1 text-sm text-text-muted text-pretty">{summary}</p>}
             {restarted && <p data-testid="stasera-ricomincio" className="mt-2 text-sm text-text-muted">Li hai visti tutti: ricomincio il giro.</p>}
             {proposals.length === 0 && (
               <div data-testid="stasera-tutti-chiusi" className="mt-3">
@@ -508,9 +538,15 @@ export default function StaseraView({ userId }: { userId: string }) {
             {orariKo && proposals.length > 0 && (
               <p data-testid="stasera-orari-ko" role="status" className="mt-2 text-sm text-text-muted">Non riesco a leggere tutti gli orari adesso: controlla prima di andare.</p>
             )}
+            {tuttiIgnoti && (
+              <p data-testid="stasera-feste-tutti-ignoti" role="status" className="mt-2 flex items-start gap-1 text-sm text-text-muted">
+                <Clock aria-hidden size={14} className="mt-[3px] shrink-0" />
+                <span className="text-pretty">Orari delle feste non ancora noti: chiedi prima di andare.</span>
+              </p>
+            )}
             <ul className="mt-5 space-y-3">
               {proposals.map((s) => (
-                <SpotCard key={s.id} spot={s} verdict={s.googlePlaceId ? verdicts[s.googlePlaceId] ?? null : null} pos={pos} orario={ora ? { ora, aperto: apertoAlle(s, ora) ?? null, tel: s.googlePlaceId ? festeInfo[s.googlePlaceId]?.tel ?? null : null } : null} />
+                <SpotCard key={s.id} spot={s} verdict={s.googlePlaceId ? verdicts[s.googlePlaceId] ?? null : null} pos={pos} tuttiIgnoti={tuttiIgnoti} orario={ora ? { ora, aperto: apertoAlle(s, ora), tel: s.googlePlaceId ? festeInfo[s.googlePlaceId]?.tel ?? null : null } : null} />
               ))}
             </ul>
             <div className="sticky bottom-[var(--nav-height-mobile)] -mx-4 mt-5 flex gap-2 bg-gradient-to-t from-[#f6f7f7] from-60% to-transparent px-4 pb-[calc(0.75rem+var(--nav-sporgenza))] pt-6">

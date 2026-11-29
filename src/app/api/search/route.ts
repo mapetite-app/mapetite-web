@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   const openAt: WeekTime | undefined =
     searchIntent === "structured" && oa && [oa.day, oa.hour, oa.minute].every((n) => Number.isInteger(n)) &&
     oa.day >= 0 && oa.day <= 6 && oa.hour >= 0 && oa.hour <= 23 && oa.minute >= 0 && oa.minute <= 59
-      ? { day: oa.day, hour: oa.hour, minute: oa.minute }
+      ? { day: oa.day, hour: oa.hour, minute: oa.minute, ...(typeof oa.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(oa.data) ? { data: oa.data } : {}) }
       : undefined;
 
   if (typeof query !== "string" || query.trim() === "") {
@@ -703,7 +703,7 @@ ESEMPI (input → output atteso):
   const risultatiFinali = risultati.filter((p) => !esclusi.includes(p.id)).map((p) => {
     const s = sintesi[p.id];
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { reviewTexts, reviewItems, reviewTimes, attributes, openingPeriods, regularPeriods, ...rest } = p;
+    const { reviewTexts, reviewItems, reviewTimes, attributes, openingPeriods, regularPeriods, festeSpeciali, correntiPeriods, ...rest } = p;
     return {
       ...rest,
       // Orari compatti per il foglio Prenota ("a quell'ora risulta chiuso"): dati Google solo da mostrare.
