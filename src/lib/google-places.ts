@@ -3,6 +3,7 @@ import { dedupeSamePlace } from "@/lib/dedupe-places";
 import { CATEGORY_TYPE_MAP } from "@/lib/category-types";
 import { refineCategory } from "@/lib/refine-category";
 import { GOOGLE_ATTRIBUTES, isOpenAt, type GoogleAttribute, type WeekTime } from "@/lib/filter-options";
+import { apertoInFesta, type InfoFeste } from "@/lib/feste-orari";
 // Costo: la richiesta è già nella fascia più cara ("Text Search Enterprise + Atmosphere", per
 // reviews ed editorialSummary) e Google fattura la fascia più alta tra i campi chiesti, una volta per
 // richiesta. I campi delle caratteristiche (outdoorSeating, allowsDogs…) sono della stessa fascia
@@ -11,6 +12,8 @@ import { GOOGLE_ATTRIBUTES, isOpenAt, type GoogleAttribute, type WeekTime } from
 const FIELD_MASK = [
   "places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.rating,places.userRatingCount,places.priceLevel",
   "places.currentOpeningHours.openNow,places.currentOpeningHours.periods,places.regularOpeningHours.periods",
+  // Proposta 97 (filtro "Aperto il 25 a pranzo"): i giorni di festa detti a Google, sotto-campo degli orari (stessa fascia).
+  "places.currentOpeningHours.specialDays",
   "places.reviews,places.editorialSummary,places.types,places.websiteUri,places.nationalPhoneNumber,places.photos",
   // Stato del locale (proposta 45, 4/11): campo della fascia Pro, sotto quella già pagata per le recensioni
   // (Enterprise + Atmosphere): nessun costo in più per chiamata.
@@ -31,7 +34,7 @@ type GooglePlace = {
   rating?: number;
   userRatingCount?: number;
   priceLevel?: string;
-  currentOpeningHours?: { openNow?: boolean; periods?: OpeningPeriod[] };
+  currentOpeningHours?: { openNow?: boolean; periods?: OpeningPeriod[]; specialDays?: { date?: { year?: number; month?: number; day?: number } }[] };
   regularOpeningHours?: { periods?: OpeningPeriod[] };
   types?: string[];
   websiteUri?: string;
@@ -76,6 +79,11 @@ export type PlaceResult = {
   // Orari della settimana tipo (regularOpeningHours): per il foglio Prenota. I periodi "current" coprono
   // 7 date tagliate ai bordi: ridotti a giorni della settimana davano il lunedì sera chiuso (QA 20/10).
   regularPeriods?: OpeningPeriod[] | null;
+  // Proposta 97: giorni ("AAAA-MM-GG") con orari delle feste detti a Google e orari datati della settimana (server-only).
+  festeSpeciali?: string[] | null;
+  correntiPeriods?: OpeningPeriod[] | null;
+  // Con un giorno di festa scelto nel filtro: true = aperto secondo gli orari delle feste di Google; null = non ancora noti.
+  festaAperta?: boolean | null;
 };
 
 export type SearchOptions = {
@@ -247,7 +255,13 @@ export async function searchGooglePlaces(
     // Caratteristiche e orario scelti: nel dubbio (dato assente su Google) il locale resta.
     const noAttr = requiredAttributes?.find((a) => p.attributes?.[a] === false);
     if (noAttr) { excludedByChoice.push(`${p.name} (${noAttr}=false)`); return false; }
-    if (openAt != null && isOpenAt(p.openingPeriods, openAt) === false) { excludedByChoice.push(`${p.name} (chiuso all'ora scelta)`); return false; }
+    // Proposta 97: in un giorno di festa conta solo l'orario delle feste detto a Google; senza, il locale resta
+    // ("non ancora noti", detto sulla card), mai dedotto dagli orari di tutti i giorni.
+    if (openAt?.data) {
+      const af = apertoInFesta({ speciali: p.festeSpeciali ?? [], correnti: (p.correntiPeriods ?? null) as InfoFeste["correnti"], tel: null }, openAt.data, openAt.hour, openAt.minute);
+      if (af === false) { excludedByChoice.push(`${p.name} (chiuso il ${openAt.data}, orari delle feste di Google)`); return false; }
+      p.festaAperta = af;
+    } else if (openAt != null && isOpenAt(p.openingPeriods, openAt) === false) { excludedByChoice.push(`${p.name} (chiuso all'ora scelta)`); return false; }
     if (categories != null && categories.length > 0) {
       // Tutti i tipi del locale, non solo il principale: una pizzeria segnata "restaurant" con il
       // tipo "pizza_restaurant" tra gli altri spariva da "Pizzerie".
@@ -338,6 +352,8 @@ function mapGooglePlace(place: GooglePlace): PlaceResult {
     ) as Partial<Record<GoogleAttribute, boolean>>,
     openingPeriods: place.currentOpeningHours?.periods ?? place.regularOpeningHours?.periods ?? null,
     regularPeriods: place.regularOpeningHours?.periods ?? null,
+    festeSpeciali: (place.currentOpeningHours?.specialDays ?? []).map((x) => x.date?.year && x.date.month && x.date.day ? `${x.date.year}-${String(x.date.month).padStart(2, "0")}-${String(x.date.day).padStart(2, "0")}` : null).filter((x): x is string => !!x),
+    correntiPeriods: place.currentOpeningHours?.periods?.length ? place.currentOpeningHours.periods : null,
   });
 }
 

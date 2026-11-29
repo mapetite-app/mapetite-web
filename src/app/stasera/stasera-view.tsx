@@ -7,6 +7,8 @@ import { isOpenAt } from "@/lib/filter-options";
 import { oraAlTocco, oreStasera, type OraStasera } from "@/lib/ore-stasera";
 import { apertoInFesta, festaAlTocco, isGiornoFesta, oreFeste, type InfoFeste } from "@/lib/feste-orari";
 import { telHref } from "@/lib/booking";
+import { useInfoLocale } from "@/components/posto-locale";
+import { festaDelMenu, pulisciMenuFeste } from "@/lib/menu-feste";
 import type { OpeningPeriods } from "@/lib/google-places";
 import { createClient } from "@/lib/supabase/client";
 import { getCategoryEmoji } from "@/lib/emoji";
@@ -139,7 +141,23 @@ function Pill({ active, onClick, children, testId }: { active: boolean; onClick:
 // "non ancora noti" e il tasto Chiama (telefono letto da Google nella stessa lettura, mai salvato).
 type Orario = { ora: OraStasera; aperto: boolean | null; tel?: string | null } | null;
 
-function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: string | null; pos: Pos | null; orario: Orario }) {
+// Proposta 97 con la 90: nel giorno di festa scelto, se il locale verificato ha detto il menu di quel giorno,
+// "🎄 Menu delle feste 65 € · bevande incluse · dice il locale". Letto dalla stessa risposta della scheda
+// (Supabase, nessuna chiamata Google); per gli altri locali non compare niente.
+function MenuFesteRiga({ id, data }: { id: string; data: string }) {
+  const info = useInfoLocale(id);
+  const f = info?.verificato && info.feste ? pulisciMenuFeste(info.feste.prezzo, info.feste.bevande, info.feste.giorni, info.feste.gruppi, info.feste.at) : null;
+  const m = festaDelMenu(f, data);
+  if (!m) return null;
+  return (
+    <p data-testid="stasera-menu-feste" className="mt-1 text-[13px] text-text">
+      <span aria-hidden>🎄 </span>Menu delle feste {m.prezzo}{"\u00a0"}€ · bevande{"\u00a0"}{m.bevande ? "incluse" : "escluse"}
+      <span className="text-text-muted"> · dice il locale</span>
+    </p>
+  );
+}
+
+function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: SavedSpot; verdict: string | null; pos: Pos | null; orario: Orario; tuttiIgnoti?: boolean }) {
   const festa = !!orario?.ora.data;
   const ignoto = festa && orario?.aperto == null;
   const emoji = getCategoryEmoji(spot.category, spot.name);
@@ -172,12 +190,13 @@ function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: st
               </span>
             </p>
           )}
-          {ignoto && (
+          {ignoto && !tuttiIgnoti && (
             <p data-testid="stasera-festa-ignoto" className="mt-1 flex items-start gap-1 text-[13px] text-text-muted">
               <Clock aria-hidden size={14} className="mt-0.5 shrink-0" />
               Orari delle feste non ancora noti
             </p>
           )}
+          {festa && orario?.ora.data && <MenuFesteRiga id={spot.googlePlaceId ?? spot.id} data={orario.ora.data} />}
           {(planned || want || done) && (
             <span
               data-testid="stasera-stato"
@@ -447,6 +466,9 @@ export default function StaseraView({ userId }: { userId: string }) {
   // "Alle 13" è il pranzo: il titolo non dice "per stasera".
   // "Adesso" di giorno: "per adesso" (revisore 24/11).
   const quando = ora?.id.startsWith("f") ? `per ${ora.riepilogo}` : ora?.id === "13" ? "per pranzo" : ora?.id === "adesso" && ora.t.hour < 17 ? "per adesso" : "per stasera";
+  // Proposta 97 (minore): se nessuna delle proposte ha orari delle feste noti, una sola spiegazione sopra la lista
+  // invece della stessa riga ripetuta in ogni card.
+  const tuttiIgnoti = !!ora?.data && !!proposals && proposals.length > 1 && proposals.every((p) => apertoAlle(p, ora) == null);
   const summary = [occasion ? tagDisplay(occasion) : "Qualsiasi occasione", city ? `a ${city}` : choices.near ? "vicino a te" : "ovunque", onlyNew ? "da provare" : "anche dove sono stato", soloPosto ? "dove c'è posto" : null, ora?.riepilogo ?? null].filter(Boolean).join(" · ");
 
   return (
@@ -508,9 +530,15 @@ export default function StaseraView({ userId }: { userId: string }) {
             {orariKo && proposals.length > 0 && (
               <p data-testid="stasera-orari-ko" role="status" className="mt-2 text-sm text-text-muted">Non riesco a leggere tutti gli orari adesso: controlla prima di andare.</p>
             )}
+            {tuttiIgnoti && (
+              <p data-testid="stasera-feste-tutti-ignoti" role="status" className="mt-2 flex items-start gap-1 text-sm text-text-muted">
+                <Clock aria-hidden size={14} className="mt-[3px] shrink-0" />
+                Nessuno di questi ha ancora detto a Google gli orari delle feste: chiama prima di andare.
+              </p>
+            )}
             <ul className="mt-5 space-y-3">
               {proposals.map((s) => (
-                <SpotCard key={s.id} spot={s} verdict={s.googlePlaceId ? verdicts[s.googlePlaceId] ?? null : null} pos={pos} orario={ora ? { ora, aperto: apertoAlle(s, ora) ?? null, tel: s.googlePlaceId ? festeInfo[s.googlePlaceId]?.tel ?? null : null } : null} />
+                <SpotCard key={s.id} spot={s} verdict={s.googlePlaceId ? verdicts[s.googlePlaceId] ?? null : null} pos={pos} tuttiIgnoti={tuttiIgnoti} orario={ora ? { ora, aperto: apertoAlle(s, ora) ?? null, tel: s.googlePlaceId ? festeInfo[s.googlePlaceId]?.tel ?? null : null } : null} />
               ))}
             </ul>
             <div className="sticky bottom-[var(--nav-height-mobile)] -mx-4 mt-5 flex gap-2 bg-gradient-to-t from-[#f6f7f7] from-60% to-transparent px-4 pb-[calc(0.75rem+var(--nav-sporgenza))] pt-6">

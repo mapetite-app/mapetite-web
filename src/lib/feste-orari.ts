@@ -55,6 +55,18 @@ export function oreFeste(oggi: string): (OraStasera & { data: string })[] {
   return out;
 }
 
+/** Oggi a Roma ("AAAA-MM-GG"); nel telefono `?oggi=2026-12-20` lo finge per la demo e il giro (solo la data:
+ *  gli orari restano quelli veri di Google, quindi fuori dai 7 giorni coperti tutto resta "non ancora noto"). */
+export function oggiPerFeste(now = new Date()): string {
+  if (typeof window !== "undefined") {
+    try {
+      const q = new URLSearchParams(window.location.search).get("oggi");
+      if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return q;
+    } catch { /* la data vera */ }
+  }
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 /** La festa scelta, ricalcolata al tocco (null se ormai fuori dalla finestra o passata). */
 export function festaAlTocco(id: string, oggi: string): (OraStasera & { data: string }) | null {
   return oreFeste(oggi).find((o) => o.id === id) ?? null;

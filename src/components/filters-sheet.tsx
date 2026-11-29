@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CUISINES, OCCASIONS, FEATURES, OPEN_AT } from "@/lib/filter-options";
+import { oggiPerFeste, oreFeste } from "@/lib/feste-orari";
 import { trackFeature } from "@/lib/track";
 
 export type Filters = {
@@ -391,7 +392,8 @@ export default function FiltersSheet({
               <button type="button" aria-pressed={local.openNowOnly && !local.openAt} onClick={() => setLocal((p) => ({ ...p, openNowOnly: !(p.openNowOnly && !p.openAt), openAt: null }))} className={chip(local.openNowOnly && !local.openAt)}>
                 Adesso
               </button>
-              {OPEN_AT.map(({ id, label }) => (
+              {/* Proposta 97: dal 18/12 al 6/1 anche i giorni di festa dei 6 giorni dopo ("Il 25 a pranzo"). */}
+              {[...OPEN_AT, ...oreFeste(oggiPerFeste())].map(({ id, label }) => (
                 <button key={id} type="button" aria-pressed={local.openAt === id} onClick={() => setLocal((p) => ({ ...p, openNowOnly: false, openAt: p.openAt === id ? null : id }))} className={chip(local.openAt === id)}>
                   {label}
                 </button>

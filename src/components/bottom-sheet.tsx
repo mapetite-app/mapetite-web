@@ -226,6 +226,8 @@ export type ListDetails = {
   // Dalla ricerca (VenueDetails): solo per "Prenota" a voto chiuso di "Manda al gruppo", ricordati nel telefono.
   phone?: string | null;
   websiteUri?: string | null;
+  // Proposta 97: filtro su un giorno di festa ("il 25 a pranzo"): aperto secondo Google o orari non ancora noti.
+  festa?: { quando: string; aperta: boolean | null } | null;
 };
 
 // Riga di ripiego quando manca il verdetto: solo fatti di Google, mai testo inventato.
@@ -1130,15 +1132,22 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                         {dist && <span data-testid="distanza-card" className="shrink-0 whitespace-pre">{cat || facts ? " · " : ""}{dist}</span>}
                       </span>
                       <span data-testid="nome-card" className={`mt-1 ${d?.perTe ? "line-clamp-1" : "line-clamp-2"} font-title font-semibold leading-[1.08] ${place.name.length > 22 ? "text-[22px] in-data-[titoli=serif]:text-2xl" : "text-[26px] max-[379px]:text-[22px] in-data-[titoli=serif]:text-[28px]"}`}>{nomeLeggibile(place.name)}</span>
-                      {(d?.openNow != null || similar || req.length > 0 || (chips.length > 0 && !d?.perTe)) && (
+                      {(d?.openNow != null || d?.festa || similar || req.length > 0 || (chips.length > 0 && !d?.perTe)) && (
                         <span className="mt-1.5 flex min-w-0 items-center gap-2">
-                          {d?.openNow === true && (
+                          {/* Proposta 97: col filtro su un giorno di festa conta quel giorno, non "adesso". */}
+                          {d?.festa?.aperta === true && (
+                            <span data-testid="festa-card" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/90"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto {d.festa.quando}</span>
+                          )}
+                          {d?.festa && d.festa.aperta == null && (
+                            <span data-testid="festa-card-ignoto" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/60"><span aria-hidden className="h-1.5 w-1.5 rounded-full border border-white/60" />Orari delle feste non noti</span>
+                          )}
+                          {!d?.festa && d?.openNow === true && (
                             // Colori del marchio (revisore del 2/11: il verde era fuori palette): bianco su card scura.
                             // Revisore 5/11 (area 6b): testo con il pallino, non più una pillola bianca che rubava l'occhio al verdetto.
                             <span data-testid="aperto-card" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/90"><span aria-hidden data-testid="aperto-pallino" className="h-1.5 w-1.5 rounded-full bg-white" />Aperto ora</span>
                           )}
                           {/* Chiuso: lo si dice, senza nasconderlo (può servire per un'altra sera). */}
-                          {d?.openNow === false && (
+                          {!d?.festa && d?.openNow === false && (
                             // Revisore 6/11 sera: stesso stile di "Aperto ora" (testo con pallino), non una pillola piena.
                             <span data-testid="chiuso-ora" className="flex shrink-0 items-center gap-1 text-xs font-display font-semibold text-white/60"><span aria-hidden className="h-1.5 w-1.5 rounded-full border border-white/60" />Chiuso ora</span>
                           )}
