@@ -173,8 +173,8 @@ function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: st
             </p>
           )}
           {ignoto && (
-            <p data-testid="stasera-festa-ignoto" className="mt-1 flex items-center gap-1 text-[13px] text-text-muted">
-              <Clock aria-hidden size={14} className="shrink-0" />
+            <p data-testid="stasera-festa-ignoto" className="mt-1 flex items-start gap-1 text-[13px] text-text-muted">
+              <Clock aria-hidden size={14} className="mt-0.5 shrink-0" />
               Orari delle feste non ancora noti
             </p>
           )}
@@ -373,7 +373,10 @@ export default function StaseraView({ userId }: { userId: string }) {
       // Zero proposte con salvati ancora da controllare (oltre a questi candidati): non è "tutti chiusi".
       const esaurito = picks.length === 0 && spots.some((s) => matches(s, choices) && !skip.has(s.id) && !visto(s));
       // Meno di 3 aperti e letture ancora disponibili: secondo giro sui prossimi salvati (revisore 25/11).
-      if (picks.length >= 3 || cand.length === trovati.length || ko || budget.n <= 0 || giro === 1) return { picks, ko, esaurito };
+      // In un giorno di festa i "non ancora noti" non bastano a fermare il giro (revisore 29/11): si cerca ancora
+      // finché ci sono meno di 3 aperti confermati da Google, sempre dentro il tetto di letture.
+      const pieni = o.data ? picks.filter((s) => apertoAlle(s, o, cache, fc) === true).length >= 3 : picks.length >= 3;
+      if (pieni || cand.length === trovati.length || ko || budget.n <= 0 || giro === 1) return { picks, ko, esaurito };
       trovati = picks;
     }
     return { picks: [], ko, esaurito: false };
