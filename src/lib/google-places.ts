@@ -18,7 +18,8 @@ const FIELD_MASK = [
   ...GOOGLE_ATTRIBUTES.map((a) => `places.${a}`),
 ].join(",");
 
-type OpeningPeriod = { open?: { day?: number; hour?: number; minute?: number }; close?: { day?: number; hour?: number; minute?: number } };
+type PuntoOrario = { day?: number; hour?: number; minute?: number; date?: { year?: number; month?: number; day?: number } };
+type OpeningPeriod = { open?: PuntoOrario; close?: PuntoOrario };
 
 type GooglePlace = {
   id: string;
@@ -362,24 +363,37 @@ export async function fetchPlaceDetails(placeId: string): Promise<PlaceResult | 
 // degli orari = fascia "Place Details Enterprise" (più bassa di quella delle recensioni), con la sua
 // soglia gratuita mensile. Gli orari si mostrano e basta: mai salvati (termini Google, 3.2.3(b)).
 export type OpeningPeriods = OpeningPeriod[];
-export async function fetchOpeningPeriods(placeId: string): Promise<OpeningPeriods | null> {
-  // null = Google ha risposto senza orari (orari non noti). Errore, quota finita o chiave mancante: eccezione,
-  // così chi chiama non lo scambia per "orari non noti" e il telefono mostra "controlla prima di andare".
+// Proposta 97 "Aperto a Natale?": i giorni con orari eccezionali detti a Google dal locale (specialDays, solo
+// nei 7 giorni coperti da currentOpeningHours) e gli orari datati di quei 7 giorni. Stessi campi della fascia
+// "Place Details Enterprise" già pagata, come il telefono: nessun costo in più. Si mostrano e basta, mai salvati.
+export type OrariFeste = { speciali: string[]; correnti: OpeningPeriods | null; tel: string | null };
+export type OrariLetti = { periods: OpeningPeriods | null; feste: OrariFeste };
+type DataGoogle = { year?: number; month?: number; day?: number };
+const dataIso = (d?: DataGoogle) =>
+  d?.year && d.month && d.day ? `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : null;
+export async function fetchOpeningPeriods(placeId: string): Promise<OrariLetti | null> {
+  // null = locale non valido. periods null = Google ha risposto senza orari (orari non noti). Errore, quota finita
+  // o chiave mancante: eccezione, così chi chiama non lo scambia per "orari non noti" e il telefono mostra
+  // "controlla prima di andare".
   // Collaudi senza quota (GOOGLE_FIXTURES_ONLY=1): mai Google vero, orari non noti (anche senza chiave).
-  if (process.env.NODE_ENV === "development" && process.env.GOOGLE_FIXTURES_ONLY === "1") return null;
+  if (process.env.NODE_ENV === "development" && process.env.GOOGLE_FIXTURES_ONLY === "1") return { periods: null, feste: { speciali: [], correnti: null, tel: null } };
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
   if (!apiKey) throw new Error("chiave Google mancante");
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) return null;
   const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
-    headers: { "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "currentOpeningHours.periods,regularOpeningHours.periods" },
+    headers: { "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "currentOpeningHours.periods,currentOpeningHours.specialDays,regularOpeningHours.periods,nationalPhoneNumber" },
     signal: AbortSignal.timeout(6000),
   });
   if (!res.ok) {
     console.error(`[orari] Google error ${res.status} per ${placeId}`);
     throw new Error(`Google ${res.status}`);
   }
-  const p = (await res.json()) as Pick<GooglePlace, "currentOpeningHours" | "regularOpeningHours">;
+  const p = (await res.json()) as Pick<GooglePlace, "regularOpeningHours" | "nationalPhoneNumber"> & {
+    currentOpeningHours?: { periods?: OpeningPeriod[]; specialDays?: { date?: DataGoogle }[] };
+  };
   // Un elenco vuoto non vale: si passa alla settimana tipo.
-  const periods = [p.currentOpeningHours?.periods, p.regularOpeningHours?.periods].find((x) => x && x.length > 0);
-  return periods ?? null;
+  const periods = [p.currentOpeningHours?.periods, p.regularOpeningHours?.periods].find((x) => x && x.length > 0) ?? null;
+  const speciali = (p.currentOpeningHours?.specialDays ?? []).map((x) => dataIso(x.date)).filter((x): x is string => !!x);
+  const correnti = p.currentOpeningHours?.periods?.length ? p.currentOpeningHours.periods : null;
+  return { periods, feste: { speciali, correnti, tel: p.nationalPhoneNumber?.trim() || null } };
 }

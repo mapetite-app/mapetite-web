@@ -4,7 +4,8 @@ import type { WeekTime } from "./filter-options";
 // Proposta 84 ("Fra 2 ore"): a che ora ci vai? "Adesso" più le due prossime ore dei pasti di oggi
 // (13, 20, 21:30) ad almeno 30 minuti da adesso. Ora di Roma; il giorno 0 è la domenica, come Google.
 // "riepilogo" è neutro ("alle 20", non "aperti alle 20"): i posti con orari non noti restano in lista (revisore 24/11).
-export type OraStasera = { id: string; label: string; riepilogo: string; t: WeekTime };
+// `data` ("AAAA-MM-GG") solo per i giorni di festa della proposta 97.
+export type OraStasera = { id: string; label: string; riepilogo: string; t: WeekTime; data?: string };
 const romeParts = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const DOW: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 const PASTI = [

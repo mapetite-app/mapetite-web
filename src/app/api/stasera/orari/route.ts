@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fetchOpeningPeriods, type OpeningPeriods } from "@/lib/google-places";
+import { fetchOpeningPeriods, type OpeningPeriods, type OrariFeste } from "@/lib/google-places";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { allowAi, clientKey } from "@/lib/ai-limit";
@@ -74,6 +74,8 @@ export async function POST(request: Request) {
   }
   const daLeggere = mine.slice(0, restano);
   const orari: Record<string, OpeningPeriods | null> = {};
+  // Proposta 97: per gli stessi locali, nella stessa lettura, i giorni di festa detti a Google e il telefono.
+  const feste: Record<string, OrariFeste> = {};
   // Si conta prima di chiamare Google (revisore 24/11): se la scrittura dell'evento non riesce, meglio una
   // lettura contata in più che una non contata.
   await Promise.all(daLeggere.map((g) => recordEvent({ type: "funzione", userId, googlePlaceId: g, props: { nome: "orari_google" } })));
@@ -81,12 +83,14 @@ export async function POST(request: Request) {
     // Errore di Google (quota, rete, timeout): il locale resta FUORI dalla risposta, come quelli oltre il tetto,
     // così il telefono lo tratta come "non controllato" e mostra "controlla prima di andare" (revisore 25/11).
     try {
-      orari[g] = await fetchOpeningPeriods(g);
+      const letti = await fetchOpeningPeriods(g);
+      orari[g] = letti?.periods ?? null;
+      if (letti) feste[g] = letti.feste;
     } catch (err) {
       console.error("[orari] Google:", err instanceof Error ? err.message : err);
     }
   }));
   console.log(`[orari] ${daLeggere.length} letture (${Object.values(orari).filter(Boolean).length} con orari)`);
   // I locali oltre il tetto o con errore di Google non compaiono nella risposta: il telefono li tratta come non controllati.
-  return NextResponse.json({ orari });
+  return NextResponse.json({ orari, feste });
 }
