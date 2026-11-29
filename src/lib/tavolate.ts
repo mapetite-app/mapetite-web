@@ -69,14 +69,14 @@ export function tavolateValide(max: unknown, caparra: unknown, disdetta: unknown
   return max != null || caparra != null || disdetta != null;
 }
 
-/** I pezzi della riga, senza "dice il locale": ["Tavolate fino a 14", "caparra da 10", "disdetta gratis fino a 48 ore prima"]. */
+/** I pezzi della riga, senza "dice il locale": ["Tavolate fino a 14", "caparra da 10", "disdetta gratis 48 ore prima"]. */
 export function pezziTavolate(t: Tavolate | null | undefined): string[] {
   if (!t) return [];
   const p: string[] = [];
   if (t.max != null) p.push(`Tavolate fino a ${t.max}`);
   if (t.caparra === 0) p.push("senza caparra");
   else if (t.caparra != null) p.push(`caparra da ${t.caparra} persone`);
-  if (t.disdetta != null) p.push(`disdetta gratis fino a ${t.disdetta} ore prima`);
+  if (t.disdetta != null) p.push(`disdetta gratis ${t.disdetta} ore prima`);
   if (p.length) p[0] = p[0].charAt(0).toUpperCase() + p[0].slice(1);
   return p;
 }

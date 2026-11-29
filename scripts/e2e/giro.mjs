@@ -8494,7 +8494,7 @@ else {
         rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, tavolate: { max: 12, caparra: 20, disdetta: 48 } } }),
         rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, tavolate: { max: 12, caparra: null, disdetta: 36 } } }),
       ]);
-      ok(capScesa === "8 persone" && jv.tavolate?.max === 14 && jv.tavolate?.caparra === 10 && jv.tavolate?.disdetta === 48 && JSON.stringify(jv.giorni) === "[5]" && ant.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima") && [x1, x2, x3].every((x) => x.status() === 400), `pannello: tavolate salvate e rilette dalla scheda, serate intatte, caparra mai oltre il massimo, valori strani rifiutati (${JSON.stringify(jv.tavolate)} / ${capScesa} / ${[x1, x2, x3].map((x) => x.status())})`);
+      ok(capScesa === "8 persone" && jv.tavolate?.max === 14 && jv.tavolate?.caparra === 10 && jv.tavolate?.disdetta === 48 && JSON.stringify(jv.giorni) === "[5]" && ant.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima") && [x1, x2, x3].every((x) => x.status() === 400), `pannello: tavolate salvate e rilette dalla scheda, serate intatte, caparra mai oltre il massimo, valori strani rifiutati (${JSON.stringify(jv.tavolate)} / ${capScesa} / ${[x1, x2, x3].map((x) => x.status())})`);
       await tm.getByTestId("tavolate-togli").click();
       await tm.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});
       const jt2 = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
@@ -12991,7 +12991,7 @@ else {
     await mp.evaluate(() => { try { localStorage.setItem("mapetite.beta", "tavolate"); } catch { /* ignorato */ } }); // proposta 95 spenta per tutti
     await mp.reload({ waitUntil: "networkidle" }); // chiude il foglio Prenota aperto dal passo prima
     await mp.getByTestId("tavolate-regole").waitFor({ timeout: 4000 }).catch(() => {});
-    ok(((await mp.getByTestId("tavolate-regole").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ") === "Tavolate fino a 14 · caparra da 6 persone · disdetta gratis fino a 48 ore prima", "tavolate nel voto: prima di prenotare chi organizza vede le regole del locale");
+    ok(((await mp.getByTestId("tavolate-regole").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ") === "Tavolate fino a 14 · caparra da 6 persone · disdetta gratis 48 ore prima", "tavolate nel voto: prima di prenotare chi organizza vede le regole del locale");
     const prima = await r.post(`${BASE}/api/voto/${codice}/presenza`, { data: { nome: "Marco", ciSono: true } });
     ok(prima.status() === 409 && (await m.p.getByTestId("ci-sei").count()) === 0 && (await mp.getByTestId("chi-viene-apri").isVisible()), `chi viene: prima del tavolo niente "Ci sei?" (${prima.status()}), chi ha proposto ha "Prenotato? Chiedi chi viene"`);
     const giornoTra = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date(Date.now() + n * 86_400_000));
@@ -13279,9 +13279,15 @@ else {
 {
   console.log("\n— Per le tavolate (proposta 95) —");
   const tv = await import(new URL("../../src/lib/tavolate.ts", import.meta.url).href);
+  { // Settimo revisore 29/11: coppie, famiglie e "adulti e bambini" non riempiono il foglio Prenota con un numero sbagliato.
+    const bk7 = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
+    const vuoti = ["siamo 4 coppie", "siamo in 8 coppie", "siamo 12 adulti e 6 bambini", "siamo 3 famiglie da 4"].filter((f) => bk7.parseBooking(f).people != null);
+    ok(vuoti.length === 0 && bk7.parseBooking("per 2 sushi").people === 2 && bk7.parseBooking("in 4 una trattoria").people === 4 && bk7.parseBooking("tavolata da 15").people === 15, `tavolate: coppie, famiglie e adulti+bambini non diventano persone; "per 2 sushi" e "tavolata da 15" sì (${vuoti.join(" | ")})`);
+    const src = (await import("node:fs")).readFileSync(new URL("../../src/app/assistente/assistente-view.tsx", import.meta.url), "utf8");
+    ok(src.includes("personeVere={false}") && src.includes("personeDallaRicerca(c.lastQuery"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N'"); }
   const P = (a, b, c) => tv.pezziTavolate(tv.pulisciTavolate(a, b, c, "2026-11-28T10:00:00Z")).join(" · ");
-  ok(P(14, 10, 48) === "Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima", `tavolate: la riga intera (${P(14, 10, 48)})`);
-  ok(P(null, 0, null) === "Senza caparra" && P(null, null, 24) === "Disdetta gratis fino a 24 ore prima", "tavolate: un pezzo solo, con la maiuscola");
+  ok(P(14, 10, 48) === "Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima", `tavolate: la riga intera (${P(14, 10, 48)})`);
+  ok(P(null, 0, null) === "Senza caparra" && P(null, null, 24) === "Disdetta gratis 24 ore prima", "tavolate: un pezzo solo, con la maiuscola");
   ok(tv.pulisciTavolate(null, null, null, "") === null && tv.pulisciTavolate(3, null, null, "") === null && tv.pulisciTavolate(null, null, 36, "") === null, "tavolate: niente detto o valori fuori scala → nessuna riga");
   ok(tv.pulisciTavolate(12, 20, null, "")?.caparra === null && !tv.tavolateValide(12, 20, null) && !tv.tavolateValide(3, null, null) && !tv.tavolateValide(null, null, 36) && tv.tavolateValide(null, 0, null) && !tv.tavolateValide(null, null, null), "tavolate: caparra oltre il massimo e valori strani rifiutati dalla route");
   const T = tv.pulisciTavolate(14, 10, 48, "");
@@ -13331,7 +13337,7 @@ else {
   await apriT("osteria per 8 persone a Roma", "Osteria dei Gruppi", "&beta=tavolate");
   { const t = ((await tp.getByTestId("tavolate-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
     const b = await tp.getByTestId("tavolate-scheda").boundingBox().catch(() => null);
-    ok(t.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale") && (await tp.getByTestId("tavolate-troppi").count()) === 0 && b != null && b.y + b.height < 844, `tavolate: cercando 'per 8' la scheda dice le regole del locale, in vista (${t})`);
+    ok(t.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima · dice il locale") && (await tp.getByTestId("tavolate-troppi").count()) === 0 && b != null && b.y + b.height < 844, `tavolate: cercando 'per 8' la scheda dice le regole del locale, in vista (${t})`);
     await tp.screenshot({ path: `${OUT}/95-tavolate-scheda.png` });
     await tp.setViewportSize({ width: 360, height: 640 });
     const o = await tp.evaluate(() => document.documentElement.scrollWidth - innerWidth);

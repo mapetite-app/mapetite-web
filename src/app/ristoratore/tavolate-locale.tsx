@@ -7,7 +7,7 @@ import { DISDETTA_ORE, TAVOLATE_MAX, TAVOLATE_MIN, pezziTavolate, pulisciTavolat
 
 // "Per le tavolate" nel pannello del ristoratore (PROPOSTE.md, proposta 95): tre scelte a tocco, niente testo libero.
 // Le vede solo chi organizza un gruppo (ricerca per 6 o più, prenotazione di gruppo, pagina del voto): "Tavolate fino
-// a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale". Toccare di nuovo una scelta già
+// a 14 · caparra da 10 persone · disdetta gratis 48 ore prima · dice il locale". Toccare di nuovo una scelta già
 // premuta la toglie ("non lo dico"). Nell'esempio dimostrativo si prova ma non si salva.
 type Stato = { max: number | null; caparra: number | null; disdetta: number | null };
 const chiave = (t: Stato | Tavolate | null) => (t ? `${t.max}|${t.caparra}|${t.disdetta}` : "");
@@ -108,7 +108,7 @@ export default function TavolateModulo({ placeId, iniziale, verificato, demo }: 
         </button>
         {salvato && (!cambiato || !pulito) && stato !== "salvo" && (
           <button type="button" data-testid="tavolate-togli" onClick={() => salva(null)} className="min-h-11 px-2 text-sm font-display font-semibold text-text-muted underline underline-offset-2">
-            Togli
+            Togli tutto
           </button>
         )}
         {stato === "fatto" && !cambiato && (

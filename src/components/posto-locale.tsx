@@ -120,7 +120,7 @@ export function PrezzoLocale({ info }: { info: InfoLocale | null }) {
 }
 
 /** Le regole del locale per i gruppi (PROPOSTE.md 95), solo per chi organizza una tavolata (`persone` ≥ 6):
- *  "👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale".
+ *  "👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima · dice il locale".
  *  Se il gruppo supera il massimo, prima la frase che lo dice. Senza dati del titolare niente (mai indovinate). */
 export function TavolateRiga({ info, persone, gruppo = false, className = "" }: { info: InfoLocale | null; persone: number | null | undefined; gruppo?: boolean; className?: string }) {
   // Bocciata due volte (28/11): spenta per tutti, si prova con ?beta=tavolate.

@@ -1,5 +1,6 @@
 "use client";
 
+import { personeDallaRicerca } from "@/lib/tavolate";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, BookmarkCheck, CalendarCheck, ChevronRight, Map as MapIcon, RotateCcw, X } from "lucide-react";
@@ -962,7 +963,9 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
               userPos={c.pos}
               googlePlaceId={openCard.id}
               booking={c.bookingMode ? c.booking : null}
-              gruppo={c.bookingMode ? c.booking?.people ?? null : null}
+              // Proposta 95 (settimo revisore 29/11): dalla frase solo le regole del locale, mai "Siete in N".
+              gruppo={c.bookingMode ? personeDallaRicerca(c.lastQuery, (t) => parseBooking(t)) : null}
+              personeVere={false}
             />
           </div>
         </div>
