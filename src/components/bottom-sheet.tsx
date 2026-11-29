@@ -11,6 +11,7 @@ import { pinName } from "@/lib/pin-labels";
 import type { Place } from "@/app/mappa/map-view";
 import { optInAttivo, useBeta, useOptIn } from "@/lib/beta";
 import { isGem } from "@/lib/gem";
+import { isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
 import { fraseRisultati } from "@/lib/frase-risultati";
 import { categoryLabel } from "@/lib/category-label";
 import { distanceLabel, distanceMeters } from "@/lib/distance";
@@ -399,6 +400,9 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
   const quickFiltersOn = useBeta("filtri-lista") && details != null && !savedMode;
   // Proposta 97: con un giorno di festa nel filtro "Aperto ora" non ha senso (conta quel giorno, non adesso).
   const festaAttiva = !!details && Object.values(details).some((x) => x?.festa);
+  // Revisore 29/11: anche il giorno di festa stesso senza ora scelta niente "Aperto ora" (con orari delle feste non noti
+  // Google non sa dire "aperto", e il filtro svuotava la lista).
+  const festaOrari = festaAttiva || isGiornoFesta(oggiPerFeste());
   // Revisore 29/11: se nessun risultato ha gli orari delle feste, lo si dice una volta sola sopra le card
   // (come la frase unica di Stasera), non ripetuto su ogni card.
   const festaNota = !!details && Object.values(details).some((x) => x?.festa?.aperta === true);
@@ -673,7 +677,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
           ☰ Leggi la risposta
         </button>
       )}
-            {chipsVisible && quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaAttiva).map(([k, label]) => (
+            {chipsVisible && quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaOrari).map(([k, label]) => (
         <button
           key={k}
           type="button"
@@ -738,7 +742,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
       )}
       {/* Revisori 14 e 15/11: con la scelta accesa i filtri restano tutti in vista: toccarne uno cambia i tre davanti
           ai tuoi occhi (la scelta è fatta tra i rimasti), invece di sparire. */}
-      {quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaAttiva).map(([k, label]) => (
+      {quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaOrari).map(([k, label]) => (
         <button
           key={k}
           type="button"
