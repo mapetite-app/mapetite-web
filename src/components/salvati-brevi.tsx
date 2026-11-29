@@ -9,6 +9,7 @@ import { categoryLabel } from "@/lib/category-label";
 import { cityFromAddress } from "@/lib/city";
 import { distanceLabel, distanceMeters } from "@/lib/distance";
 import { isWanted, STATE_TAGS } from "@/lib/tags";
+import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
 
 // Due o tre salvati veri dell'utente in un riquadro (revisore 2/11): "Riparti da qui" nell'assistente
 // (solo i "Da provare", i più vicini se la posizione è nota) e "Ultimi aggiunti" in Importa.
@@ -71,7 +72,7 @@ export default function SalvatiBrevi({
           .then(({ data: rows, error: e2 }) => {
             if (!alive || e2 || !Array.isArray(rows)) return;
             const v: Record<string, string> = {};
-            for (const r of rows as { place_id: string; verdict: string | null }[]) { const t = r.verdict?.trim(); if (t) v[r.place_id] = t; }
+            for (const r of rows as { place_id: string; verdict: string | null }[]) { const t = verdettoSenzaGlutine(r.verdict); if (t) v[r.place_id] = t; }
             setVerdetti(v);
           });
       })

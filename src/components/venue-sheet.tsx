@@ -29,7 +29,7 @@ import { AperturaPillola, PostoPillola, PrezzoLocale, TavolateRiga, useInfoLocal
 import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
-import { glutineConfermato, R_GLUTINE, titoloGlutine, TROPPO_SICURO, type Glutine } from "@/lib/glutine";
+import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, recensioneCitabile, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
 import { apertoIl, orariDelGiorno, prossimaApertura, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
 import { salvatoDa } from "@/lib/ricordo-salvato";
@@ -122,6 +122,8 @@ type VenueSheetProps = {
   booking?: Partial<BookingDetails> | null;
   // "Per le tavolate" (proposta 95): quante persone ha chiesto la ricerca ("per 8"), se le ha dette.
   gruppo?: number | null;
+  // false quando `booking` è solo il precompilato letto da una frase (assistente): allora niente "Siete in N".
+  personeVere?: boolean;
   // Salvato senza verdetto: il server lo sta scrivendo (/api/places/verdetto).
   verdettoInArrivo?: boolean;
   // Classifica personale (piano 4.3) sotto "Com'era?": la passa map-view solo per i salvati visitati.
@@ -185,6 +187,7 @@ export default function VenueSheet({
   onQuickSave,
   booking = null,
   gruppo = null,
+  personeVere = true,
   rankSlot,
   verdettoInArrivo = false,
   bookingAlternatives,
@@ -289,16 +292,21 @@ export default function VenueSheet({
   // Proposta 91 "Per chi è celiaco": bocciata due volte il 27/11 (7,5 e 7,5), corretta e spenta per tutti
   // finché un revisore nuovo non la approva: si accende con ?beta=celiaco.
   // Seconda versione (28/11): il ✓ solo per le frasi che l'AI ha confermato (glutineConfermato); senza conferma "ne parla".
-  const glutineScheda = glutineConfermato(useOptIn("celiaco") ? venue.glutine ?? null : null, venue.requisiti);
+  const celiacoScheda = useOptIn("celiaco");
+  const glutineScheda = glutineConfermato(celiacoScheda ? venue.glutine ?? null : null, venue.requisiti);
   // Con la riga "🌾 Senza glutine" niente chip "✓ senza glutine" doppione (mai un ✓ e un ⚠️ insieme).
   // Il requisito della conferma (R_GLUTINE) non è mai una chip, nemmeno con la riga spenta.
-  const SUL_GLUTINE = /glutin|celiac|gluten/i;
-  const requisitiScheda = (glutineScheda ? venue.requisiti?.filter((x) => !SUL_GLUTINE.test(x.r)) : venue.requisiti?.filter((x) => x.r !== R_GLUTINE)) ?? venue.requisiti;
+  const SUL_GLUTINE = PARLA_DI_GLUTINE;
+  const requisitiScheda = (celiacoScheda ? venue.requisiti?.filter((x) => !SUL_GLUTINE.test(x.r)) : venue.requisiti?.filter((x) => x.r !== R_GLUTINE)) ?? venue.requisiti;
   // Senza il ✓ confermato, niente frase dell'AI che parla di glutine o celiaci accanto alla riga (27/11: il
   // "perché" poteva dire "ottimo per celiaci" accanto a un ⚠️). Con un ⚠️ anche il verdetto, se ne parla.
   // Revisore 28/11: anche con il ✓, niente "perfetta / sicura / il rifugio dei celiaci" scritto dall'AI.
-  const glutineDubbio = glutineScheda != null && glutineScheda.stato !== "bene";
-  const nascondiSulGlutine = (t: string | null | undefined) => glutineScheda != null && SUL_GLUTINE.test(t ?? "") && (glutineDubbio || TROPPO_SICURO.test(t ?? ""));
+  // Terza e quarta versione (28/11): lo stesso filtro della lista e della mappa (testoSulGlutine), frase per frase, anche quando
+  // la riga 🌾 manca (scheda aperta dai Salvati): senza ✓ confermato nessuna frase dell'AI su glutine o celiaci.
+  const sulGlutine = (t: string | null | undefined): string | null => {
+    const x = t?.trim() || null;
+    return celiacoScheda ? testoSulGlutine(x) : x;
+  };
   // La frase si porta in vista SOLO quando si tocca un ✓ (prima ripartiva a ogni aggiornamento della scheda).
   useEffect(() => {
     if (!provaAperta) return;
@@ -438,21 +446,22 @@ export default function VenueSheet({
   // Verdetto bipolare come CHIP: filtra gli elementi non vuoti dell'array.
   // dont_expect è spesso [] per il vincolo feroce lato prompt → resta nascosto.
   const matchReasonText =
-    matchReason != null && matchReason.trim() !== "" && !nascondiSulGlutine(matchReason) ? matchReason.trim() : null;
+    sulGlutine(matchReason);
   const verdictText =
-    verdict != null && verdict.trim() !== "" && !nascondiSulGlutine(verdict) ? verdict.trim() : null;
+    sulGlutine(verdict);
+  const synthesisText = sulGlutine(synthesis);
   const goForChips = senzaDoppioni(Array.isArray(goFor)
-    ? goFor.filter((c) => c != null && c.trim() !== "" && !(glutineScheda && SUL_GLUTINE.test(c))).map((c) => c.trim())
+    ? goFor.filter((c) => c != null && c.trim() !== "" && sulGlutine(c) === c.trim() && !(glutineScheda && SUL_GLUTINE.test(c))).map((c) => c.trim())
     : []);
   const dontExpectChips = Array.isArray(dontExpect)
-    ? dontExpect.filter((c) => c != null && c.trim() !== "").map((c) => c.trim())
+    ? dontExpect.filter((c) => c != null && c.trim() !== "" && sulGlutine(c) === c.trim()).map((c) => c.trim())
     : [];
   // La card appare se c'è ALMENO UNO tra verdict, synthesis, matchReason e i due
   // poli: tutto vive ora in un'unica card teal (matchReason incluso, niente più
   // banner esterno).
   const hasVerdictBlock =
     verdictText != null ||
-    synthesis != null ||
+    synthesisText != null ||
     matchReasonText != null ||
     goForChips.length > 0 ||
     dontExpectChips.length > 0;
@@ -527,7 +536,7 @@ export default function VenueSheet({
   // Il riquadro scuro "Il verdetto Mapetite" (piace a Lorenzo, 12/10): uguale nelle due schede.
   const verdictCard = hasVerdictBlock ? (
       <div className="mx-5 mt-4 rounded-card bg-brand p-5 shadow-card">
-        {(verdictText != null || synthesis != null) && (
+        {(verdictText != null || synthesisText != null) && (
           <>
             <p data-testid="verdetto-scheda" className="text-xs font-display font-semibold uppercase tracking-wide text-accent">
               Il verdetto Mapetite
@@ -537,9 +546,9 @@ export default function VenueSheet({
                 {verdictText}
               </p>
             )}
-            {synthesis != null && (
+            {synthesisText != null && (
               <p className="mt-2 font-sans text-sm leading-relaxed text-white/80">
-                {synthesis}
+                {synthesisText}
               </p>
             )}
             {freschezza && (
@@ -553,7 +562,7 @@ export default function VenueSheet({
         {matchReasonText && (
           <div
             className={
-              verdictText != null || synthesis != null
+              verdictText != null || synthesisText != null
                 ? "mt-4 border-t border-white/15 pt-3"
                 : ""
             }
@@ -571,7 +580,7 @@ export default function VenueSheet({
         {goForChips.length > 0 && (
           <div
             className={
-              verdictText != null || synthesis != null || matchReasonText != null
+              verdictText != null || synthesisText != null || matchReasonText != null
                 ? "mt-4 border-t border-white/15 pt-3"
                 : ""
             }
@@ -790,16 +799,18 @@ export default function VenueSheet({
       try { await navigator.clipboard.writeText(displayAddress(address)); setAddressCopied(true); setTimeout(() => setAddressCopied(false), 2000); } catch { /* appunti non disponibili */ }
     };
     // Il verdetto in vista: la frase editoriale; se manca, la sintesi (mai testo inventato).
-    const headline = verdictText ?? (synthesis?.trim() && !nascondiSulGlutine(synthesis) ? synthesis.trim() : null);
-    const showSynthesisBelow = verdictText != null && synthesis != null && synthesis.trim() !== "" && !nascondiSulGlutine(synthesis);
+    const headline = verdictText ?? synthesisText;
+    const showSynthesisBelow = verdictText != null && synthesisText != null;
     // "Per te": prima il perché dai gusti (mappa del gusto, scritto dall'AI solo con i gusti veri),
     // altrimenti il perché per questa ricerca. Se ci sono tutti e due, il secondo va in "In breve".
-    const daiTuoiPosti = venue.percheTiPiacera?.trim() || null;
-    const perTeText = [daiTuoiPosti, venue.perTe?.trim() || null].find((t) => t && !nascondiSulGlutine(t)) ?? null;
+    const daiTuoiPosti = sulGlutine(venue.percheTiPiacera);
+    const perTeText = daiTuoiPosti ?? sulGlutine(venue.perTe);
     const perTeLine = perTeText ?? matchReasonText;
     const matchReasonBelow = perTeText != null && matchReasonText != null;
     // Senza verdetto (né in arrivo): la frase di Google o una recensione, dichiarate come tali.
-    const firstReview = selectedReviews?.find((r) => r.text?.trim())?.text.trim() ?? null;
+    // Proposta 91 (quinta versione): con la riga accesa nessuna recensione che parla di glutine va in vista come titolo.
+    const firstReview = selectedReviews?.find((r) => recensioneCitabile(r.text, celiacoScheda))?.text.trim() ?? null;
+    const sintesiGoogle = recensioneCitabile(venue.editorialSummary, celiacoScheda) ? venue.editorialSummary!.trim() : null;
     // Recensione lunga: si taglia a fine frase (entro ~200 caratteri), così il "…" non finisce dopo un punto.
     const aFineFrase = (t: string) => {
       if (t.length <= 200) return t;
@@ -807,9 +818,9 @@ export default function VenueSheet({
       const fine = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
       return fine > 60 ? cut.slice(0, fine + 1) : `${cut.replace(/\s\S*$/, "")}…`;
     };
-    const googleLine = venue.editorialSummary?.trim() || (firstReview ? aFineFrase(firstReview) : null);
+    const googleLine = sintesiGoogle || (firstReview ? aFineFrase(firstReview) : null);
     // La frase è di Google o di una persona che ha scritto una recensione su Google: lo si dice (collaudo 23/10).
-    const googleLabel = venue.editorialSummary?.trim() ? "Da Google" : "Da una recensione su Google";
+    const googleLabel = sintesiGoogle ? "Da Google" : "Da una recensione su Google";
     // Blocco sopra la barra: punti forti (al massimo 4, su 2 righe) e 2 frasi delle recensioni Google già in
     // scheda, tagliate a 140 caratteri a fine frase o a fine parola. Mai la recensione già in vista sotto il nome.
     const puntiForti = goForChips.slice(0, 4);
@@ -820,11 +831,11 @@ export default function VenueSheet({
       const fine = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
       return fine >= 60 ? cut.slice(0, fine + 1) : `${cut.replace(/[\s,;:–-]+\S*$/, "")}…`;
     };
-    const recensioneInVista = !venue.editorialSummary?.trim() && headline == null && !verdettoInArrivo ? firstReview : null;
+    const recensioneInVista = !sintesiGoogle && headline == null && !verdettoInArrivo ? firstReview : null;
     const frasiRecensioni = [...new Set(
       (selectedReviews ?? [])
         .map((r) => r.text?.trim() ?? "")
-        .filter((t) => t.length >= 20 && t !== recensioneInVista)
+        .filter((t) => t.length >= 20 && t !== recensioneInVista && recensioneCitabile(t, celiacoScheda))
         .map(a140),
     )].slice(0, 2);
     // Nulla tra il verdetto e "Orari, contatti, recensioni": basta il filetto sotto il verdetto.
@@ -1109,7 +1120,7 @@ export default function VenueSheet({
           </div>
 
           {/* "Per le tavolate" (PROPOSTE.md 95): le regole del locale per i gruppi, solo a chi cerca o prenota per 6 o più. */}
-          <TavolateRiga info={infoLocale} persone={booking?.people ?? gruppo} className="mt-2" />
+          <TavolateRiga info={infoLocale} persone={personeVere ? booking?.people ?? null : null} gruppo={gruppo != null && gruppo >= 6} className="mt-2" />
 
           {/* IL VERDETTO MAPETITE: in corsivo tra due filetti, come una citazione di rivista.
               Se manca: "lo sto scrivendo" mentre arriva, altrimenti la frase di Google dichiarata come tale. */}
@@ -1309,7 +1320,7 @@ export default function VenueSheet({
             {hasOverview && (
               <div className="mx-[22px] mt-4">
                 {showSynthesisBelow && (
-                  <p className="font-sans text-[15px] leading-relaxed text-text">{synthesis}</p>
+                  <p className="font-sans text-[15px] leading-relaxed text-text">{synthesisText}</p>
                 )}
                 {matchReasonBelow && (
                   <p className="mt-2 font-sans text-[15px] leading-relaxed text-text">
@@ -1358,7 +1369,7 @@ export default function VenueSheet({
                   </h3>
                   <ul className="mt-1 divide-y divide-border">
                     {/* La recensione già in vista sotto il nome ("Da una recensione su Google") non si ripete (collaudo 23/10). */}
-                    {selectedReviews!.filter((r) => venue.editorialSummary?.trim() || headline != null || verdettoInArrivo || r.text?.trim() !== firstReview).map((review, i) => (
+                    {selectedReviews!.filter((r) => sintesiGoogle || headline != null || verdettoInArrivo || r.text?.trim() !== firstReview).map((review, i) => (
                       <li key={i} className="flex gap-2 py-2.5">
                         <Quote size={14} className="mt-1 shrink-0 text-text-muted" aria-hidden />
                         <p className="font-sans text-sm leading-relaxed text-text">{review.text}</p>

@@ -1,3 +1,6 @@
+import { testoSulGlutine } from "@/lib/glutine";
+import { optInServer } from "@/lib/beta-server";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Users } from "lucide-react";
@@ -50,9 +53,11 @@ export default async function AmiciPage() {
   const mioSocial = feed.stato === "in-arrivo" ? await loadMySocial(viewer) : feed.mio;
   const senzaNome = !!mioSocial && !("stato" in mioSocial) && !mioSocial.display_name?.trim();
   // Scopritori (5.6): null senza la migrazione 20261016_scopritori → la sezione non compare.
-  const [scopritori, mieGemme, verdetti] = seguo.length > 0 && feed.stato !== "in-arrivo"
+  const [scopritori, mieGemme, verdettiTutti] = seguo.length > 0 && feed.stato !== "in-arrivo"
     ? await Promise.all([loadScopritori(seguo), loadMyGems(viewer), loadVerdetti(feed.attivita.map((s) => s.place_id))])
     : [null, null, {} as Record<string, string>];
+  // Proposta 91: con la riga "celiaco" accesa su questo telefono i verdetti che parlano di glutine non si mostrano.
+  const verdetti: Record<string, string> = optInServer("celiaco", null, (await cookies()).get("mapetite.beta")?.value) ? Object.fromEntries(Object.entries(verdettiTutti).map(([k, v]) => [k, testoSulGlutine(v)]).filter((e): e is [string, string] => e[1] != null)) : verdettiTutti;
   const hasCreators = creators.some((c) => c.places.length > 0);
   // Nessun amico e nessuno seguito (revisore 14/11, quarto giro): lo stato vuoto è l'invito, non una frase.
   const vuota = feed.stato !== "in-arrivo" && feed.seguiti.length === 0 && amici.length === 0;

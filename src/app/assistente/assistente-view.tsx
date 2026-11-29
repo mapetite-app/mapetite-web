@@ -962,7 +962,10 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
               userPos={c.pos}
               googlePlaceId={openCard.id}
               booking={c.bookingMode ? c.booking : null}
+              // Proposta 95 (revisori 29/11): le persone lette dalla frase servono solo a capire che è un gruppo (per mostrare
+              // le regole del locale); il numero non si mostra mai (personeVere={false}), quindi niente "Siete in N".
               gruppo={c.bookingMode ? c.booking?.people ?? null : null}
+              personeVere={false}
             />
           </div>
         </div>

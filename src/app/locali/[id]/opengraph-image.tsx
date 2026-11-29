@@ -1,3 +1,4 @@
+import { testoSulGlutine } from "@/lib/glutine";
 import { ImageResponse } from "next/og";
 import { categoryLabel } from "@/lib/category-label";
 import { cityFromAddress } from "@/lib/city";
@@ -22,7 +23,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         .filter(Boolean)
         .join(" · ")
     : "I locali giusti per te, non quelli di tutti.";
-  const verdict = data?.synthesis?.verdict?.trim() || null;
+  // Proposta 91 (29/11): l'anteprima di condivisione la vede chi non ha scelto niente, e il crawler non ha i cookie:
+  // un verdetto che parla di glutine o diete qui non va mai (né "ottimo per celiaci" né il contrario).
+  const verdict = testoSulGlutine(data?.synthesis?.verdict?.trim() || null);
 
   return new ImageResponse(
     (

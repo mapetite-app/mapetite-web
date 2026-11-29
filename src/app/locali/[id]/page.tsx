@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import LogoMark from "@/components/logo-mark";
 import PostoLocale from "@/components/posto-locale";
@@ -14,6 +15,8 @@ import CommunityLocale from "@/components/community-locale";
 import { safeNext } from "@/lib/next-path";
 import { pulisciConsigliatoDa } from "@/lib/consigliato-da";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
+import { testoSulGlutine } from "@/lib/glutine";
+import { optInServer } from "@/lib/beta-server";
 import {
   cleanList,
   currentUserId,
@@ -51,7 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { place, synthesis } = data;
   const city = cityFromAddress(place.address);
   const title = `${place.name}${city ? ` · ${city}` : ""} · Mapetite`;
-  const verdict = synthesis?.verdict?.trim() || null;
+  // L'anteprima del link la legge il crawler (senza cookie): un verdetto sul glutine non ci va mai, come nell'immagine.
+  const verdict = testoSulGlutine(synthesis?.verdict?.trim() || null);
   const context = kindLine(place.category, fasciaGoogle(place), place.rating);
   const description = verdict
     ? `Il verdetto Mapetite: ${verdict}`
@@ -89,10 +93,13 @@ export default async function LocalePubblicoPage({ params, searchParams }: Props
   const emoji = getCategoryEmoji(place.category, place.name);
   const city = cityFromAddress(place.address);
   const kind = kindLine(place.category, fasciaGoogle(place), place.rating);
-  const verdict = synthesis?.verdict?.trim() || null;
-  const synthText = synthesis?.synthesis?.trim() || null;
-  const goFor = cleanList(synthesis?.go_for);
-  const dontExpect = cleanList(synthesis?.dont_expect);
+  // Proposta 91: con ?beta=celiaco nessun testo dell'AI parla di glutine (lo stesso filtro della mappa).
+  const celiaco = optInServer("celiaco", sp.beta, (await cookies()).get("mapetite.beta")?.value);
+  const vd = (t: string | null | undefined) => (celiaco ? testoSulGlutine(t?.trim() || null) : t?.trim() || null);
+  const verdict = vd(synthesis?.verdict);
+  const synthText = vd(synthesis?.synthesis);
+  const goFor = cleanList(synthesis?.go_for).filter((c) => vd(c) === c.trim());
+  const dontExpect = cleanList(synthesis?.dont_expect).filter((c) => vd(c) === c.trim());
   // "Da 3 recensioni Google, la più recente di ottobre" (proposta 67): solo se il verdetto le ha salvate.
   const freschezza = verdict ? fraseFreschezza({ n: synthesis?.recensioni_n, ultima: synthesis?.recensione_ultima }) : null;
   const hasVerdict = verdict != null || synthText != null || goFor.length > 0 || dontExpect.length > 0;

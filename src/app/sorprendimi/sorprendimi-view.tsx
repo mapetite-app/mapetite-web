@@ -27,6 +27,7 @@ import {
   type SurpriseMemory,
 } from "@/lib/sorpresa";
 import { migliaia } from "@/lib/numero";
+import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
 
 const WANT_TAG = "Da provare";
 const VERDICT_TRIES = 2;
@@ -366,7 +367,7 @@ export default function SorprendimiView({ userId }: { userId: string | null }) {
         {current && (
           <SurpriseCard
             c={current}
-            verdict={verdicts[current.place.id] ?? null}
+            verdict={verdicts[current.place.id] ? verdettoSenzaGlutine(verdicts[current.place.id]) : null}
             verdictLoading={!verdicts[current.place.id] && !gaveUp.has(current.place.id)}
             center={center?.precise ? center : null}
             pos={`${idx + 1} di ${candidates.length}`}

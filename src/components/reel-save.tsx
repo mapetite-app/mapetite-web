@@ -1,5 +1,6 @@
 "use client";
 
+import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { browserClient } from "@/lib/supabase/client-lazy";
@@ -600,8 +601,9 @@ function VerdettoSubito({ place }: { place: SearchPlace }) {
         .then(async (res) => {
           const d = (await res.json().catch(() => ({}))) as Partial<Verdetto>;
           if (!vivo) return;
-          if (!res.ok || !d.verdict) { setV("no"); return; }
-          const got: Verdetto = { verdict: d.verdict, photoRef: d.photoRef ?? null, photoAuthor: d.photoAuthor ?? null };
+          // Proposta 91 (29/11): con la riga accesa un verdetto che parla di glutine non si mostra per intero.
+          if (!res.ok || !verdettoSenzaGlutine(d.verdict)) { setV("no"); return; }
+          const got: Verdetto = { verdict: d.verdict ?? null, photoRef: d.photoRef ?? null, photoAuthor: d.photoAuthor ?? null };
           remember(key, got);
           setV(got);
           trackFeature("reel_salva", { stato: "verdetto" });

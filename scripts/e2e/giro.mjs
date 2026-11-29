@@ -8494,7 +8494,7 @@ else {
         rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, tavolate: { max: 12, caparra: 20, disdetta: 48 } } }),
         rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, tavolate: { max: 12, caparra: null, disdetta: 36 } } }),
       ]);
-      ok(capScesa === "8 persone" && jv.tavolate?.max === 14 && jv.tavolate?.caparra === 10 && jv.tavolate?.disdetta === 48 && JSON.stringify(jv.giorni) === "[5]" && ant.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima") && [x1, x2, x3].every((x) => x.status() === 400), `pannello: tavolate salvate e rilette dalla scheda, serate intatte, caparra mai oltre il massimo, valori strani rifiutati (${JSON.stringify(jv.tavolate)} / ${capScesa} / ${[x1, x2, x3].map((x) => x.status())})`);
+      ok(capScesa === "8 persone" && jv.tavolate?.max === 14 && jv.tavolate?.caparra === 10 && jv.tavolate?.disdetta === 48 && JSON.stringify(jv.giorni) === "[5]" && ant.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima") && [x1, x2, x3].every((x) => x.status() === 400), `pannello: tavolate salvate e rilette dalla scheda, serate intatte, caparra mai oltre il massimo, valori strani rifiutati (${JSON.stringify(jv.tavolate)} / ${capScesa} / ${[x1, x2, x3].map((x) => x.status())})`);
       await tm.getByTestId("tavolate-togli").click();
       await tm.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});
       const jt2 = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
@@ -12969,6 +12969,76 @@ else {
     ]);
     ok(a.status() === 400 && b.status() === 400 && c.status() === 400 && d.status() === 404 && e.status() === 401, `voto: route 400/400/400/404 e senza account non si crea (${[a, b, c, d, e].map((x) => x.status()).join(", ")})`); }
   { const p2 = await m.c.newPage(); await p2.goto(`${BASE}/voto/ABCDEFGHJKLMNPQRST`, { waitUntil: "networkidle" }); ok(await p2.getByTestId("voto-non-trovato").isVisible(), "voto: link inesistente → 'Questo voto non c'è più'"); await p2.close(); }
+  // Proposta 98 "Chiedi un preventivo" (29/11, rifatta dopo il revisore): solo chi organizza, sotto ogni candidato un
+  // tasto piccolo e grigio; il foglio compone la richiesta a tocchi senza indovinare niente e la manda LUI.
+  // "Preventivo chiesto il 2/12" resta solo nel suo telefono.
+  { await mp.evaluate((c) => { try { const m = JSON.parse(localStorage.getItem("mapetite.voti") ?? "{}"); for (const p of m[c]?.posti ?? []) { if (p.nome === "Osteria Piccola") p.phone = "+39 333 123 4567"; if (p.nome === "Pizzeria Quarta") p.phone = null; } localStorage.setItem("mapetite.voti", JSON.stringify(m)); localStorage.removeItem("mapetite.preventivi"); } catch { /* ignorato */ } }, codice); // nel giro i telefoni sono fissi
+    await mp.reload({ waitUntil: "networkidle" });
+    const tasti = mp.getByTestId("preventivo-apri");
+    await tasti.first().waitFor({ timeout: 3000 }).catch(() => {});
+    const alti = await tasti.evaluateAll((els) => els.map((e) => ({ h: Math.round(e.getBoundingClientRect().height), c: getComputedStyle(e).color })));
+    ok(alti.length === 3 && alti.every((x) => x.h >= 44 && x.c === "rgb(107, 114, 128)") && (await gp.getByTestId("preventivo-apri").count()) === 0 && (await m.p.getByTestId("preventivo-apri").count()) === 0, `preventivo: chi organizza ha 'Chiedi un preventivo' grigio su ogni candidato (${JSON.stringify(alti)}), gli amici no`);
+    await mp.screenshot({ path: `${OUT}/98a-preventivo-voto.png` });
+    const pf = mp.getByTestId("preventivo-foglio");
+    const apri = async (id) => { await mp.locator(`[data-testid=preventivo-apri][data-id=${id}]`).click(); await pf.waitFor({ timeout: 3000 }).catch(() => {}); };
+    const senzaNav = (loc) => loc.evaluate((e) => { e.addEventListener("click", (ev) => ev.preventDefault(), { once: true }); e.click(); }).catch(() => {});
+    // Numero fisso: niente WhatsApp; dopo "Chiama" un tocco segna il preventivo.
+    await apri("T1");
+    ok(await pf.isVisible() && (await pf.getByTestId("preventivo-whatsapp").count()) === 0 && await pf.getByTestId("preventivo-chiama").isVisible() && await pf.getByTestId("preventivo-copia").isVisible() && (await pf.getByTestId("preventivo-segna").count()) === 0 && (await pf.getByTestId("preventivo-maps").count()) === 0, "preventivo: col numero fisso niente WhatsApp, restano Chiama e Copia");
+    await senzaNav(pf.getByTestId("preventivo-chiama"));
+    await pf.getByTestId("preventivo-segna").waitFor({ timeout: 2000 }).catch(() => {});
+    ok(await pf.getByTestId("preventivo-segna").isVisible(), "preventivo: dopo 'Chiama' compare 'Segna come chiesto'");
+    await pf.getByTestId("preventivo-segna").click().catch(() => {});
+    await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+    const oggiBreve = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "numeric" }).format(new Date()).split("/").map(Number).join("/");
+    const segnato = async (id) => ((await mp.locator(`[data-testid=preventivo-apri][data-id=${id}] [data-testid=preventivo-chiesto]`).textContent().catch(() => "")) ?? "").trim();
+    ok((await segnato("T1")) === `Preventivo chiesto il ${oggiBreve}`, `preventivo: 'Segna come chiesto' chiude e segna il candidato (${await segnato("T1")})`);
+    // Senza telefono ricordato: Copia e, accanto, "Apri su Maps" con la riga che dice a chi mandarlo.
+    await apri("T4");
+    { const c = await pf.getByTestId("preventivo-copia").boundingBox(); const g = await pf.getByTestId("preventivo-maps").boundingBox();
+      const h = (await pf.getByTestId("preventivo-maps").getAttribute("href").catch(() => "")) ?? "";
+      const nota = ((await pf.getByTestId("preventivo-nota").textContent().catch(() => "")) ?? "").trim();
+      ok(!!c && !!g && Math.abs(c.y - g.y) < 2 && h === "https://www.google.com/maps/search/?api=1&query=Pizzeria%20Quarta&query_place_id=T4" && nota === "Copia il messaggio e mandalo al locale." && (await pf.getByTestId("preventivo-chiama").count()) === 0, `preventivo: senza telefono Copia e 'Apri su Maps' affiancati, con la riga per il locale (${h} / ${nota})`); }
+    // Esc chiude (il fuoco è nel foglio); mentre è aperto la pagina sotto non scorre.
+    const blocco = await mp.evaluate(() => document.body.style.overflow);
+    await mp.keyboard.press("Escape");
+    await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+    ok(blocco === "hidden" && (await pf.count()) === 0 && (await mp.evaluate(() => document.body.style.overflow)) !== "hidden", `preventivo: Esc chiude il foglio, la pagina sotto è bloccata solo mentre è aperto (${blocco})`);
+    // Il cellulare: si parte senza giorno né pasto, dai 4 che hanno votato; il messaggio non inventa niente.
+    await apri("T3");
+    const base = Number(((await pf.getByTestId("preventivo-persone").innerText()).match(/\d+/) ?? ["0"])[0]);
+    const scelti = await pf.locator("[role=radio][aria-checked=true]").count();
+    const t0 = (await pf.getByTestId("preventivo-testo").innerText()).replace(/\s+/g, " ");
+    ok(base === 4 && scelti === 0 && t0.includes("vorremmo un preventivo per un gruppo nei prossimi giorni: 4 persone. Avete"), `preventivo: parte senza giorno, pasto né budget, dalle persone che hanno votato (${base}, scelte ${scelti}: ${t0})`);
+    const fra10 = new Date(Date.now() + 10 * 86_400_000);
+    await pf.getByTestId("preventivo-data").fill(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(fra10));
+    await pf.locator("[data-testid=preventivo-pasto][data-id=cena]").click();
+    for (let i = 0; i < 10; i++) await pf.getByTestId("preventivo-piu").click();
+    await pf.locator("[data-testid=preventivo-budget][data-id='30-50']").click();
+    await pf.locator("[data-testid=preventivo-esigenza][data-id=vegetariani]").click();
+    const giornoIt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long" }).format(fra10);
+    const t = (await pf.getByTestId("preventivo-testo").innerText()).replace(/\s+/g, " ");
+    ok(t.includes(`vorremmo un preventivo per una cena di gruppo: ${giornoIt}, 14 persone, budget circa 30–50 € a testa. Alcuni di noi sono vegetariani. Avete disponibilità e un menu per gruppi? Grazie`), `preventivo: il messaggio con giorno, cena, persone, budget ed esigenze (${t})`);
+    const wa = (await pf.getByTestId("preventivo-whatsapp").getAttribute("href").catch(() => "")) ?? "";
+    ok(wa.startsWith("https://wa.me/393331234567?text=") && decodeURIComponent(wa.split("text=")[1] ?? "").includes("14 persone"), `preventivo: WhatsApp al cellulare del locale col messaggio (${wa.slice(0, 50)}…)`);
+    { const b = await pf.evaluate((el) => { const bassi = [...el.querySelectorAll("button, a, label")].filter((x) => x.getBoundingClientRect().height < 44).length; return { o: Math.max(document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth), bassi }; });
+      ok(b.o <= 0 && b.bassi === 0, `preventivo a 390 px: niente sbordamenti, tocchi da 44 px (${b.o} / ${b.bassi})`); }
+    await mp.screenshot({ path: `${OUT}/98b-preventivo-foglio.png` });
+    await mp.setViewportSize({ width: 360, height: 800 });
+    { const o = await pf.evaluate((el) => Math.max(document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth));
+      const w = await pf.getByTestId("preventivo-whatsapp").boundingBox();
+      await pf.getByTestId("preventivo-corpo").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      const sotto = await pf.evaluate((el) => el.querySelector("[data-testid=preventivo-testo]").getBoundingClientRect().bottom <= el.querySelector("[data-testid=preventivo-azioni]").getBoundingClientRect().top);
+      ok(o <= 0 && !!w && w.y + w.height <= 800 && sotto, `preventivo a 360 px: niente sbordamenti, WhatsApp in vista, l'anteprima mai coperta dai tasti (${o} / ${Math.round((w?.y ?? 0) + (w?.height ?? 0))} / ${sotto})`); }
+    await mp.screenshot({ path: `${OUT}/98c-preventivo-foglio-360.png` });
+    await mp.setViewportSize({ width: 390, height: 844 });
+    await senzaNav(pf.getByTestId("preventivo-whatsapp"));
+    await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+    ok((await pf.count()) === 0 && (await segnato("T3")) === `Preventivo chiesto il ${oggiBreve}` && (await mp.getByTestId("preventivo-chiesto").count()) === 2, `preventivo: dopo WhatsApp il foglio si chiude e il candidato dice "Preventivo chiesto il ${oggiBreve}" (${await segnato("T3")})`);
+    await mp.reload({ waitUntil: "networkidle" });
+    await mp.getByTestId("preventivo-chiesto").first().waitFor({ timeout: 3000 }).catch(() => {});
+    ok((await segnato("T3")) === `Preventivo chiesto il ${oggiBreve}` && (await mp.evaluate(() => { try { return Object.keys(JSON.parse(localStorage.getItem("mapetite.preventivi") ?? "{}")).sort(); } catch { return []; } })).join() === `${codice}:T1,${codice}:T3`, "preventivo: riaperta la pagina il segno resta (solo in questo telefono, chiave voto e posto)");
+    await mp.screenshot({ path: `${OUT}/98d-preventivo-chiesto.png` }); }
   // All'ora scelta: chi ha proposto vede il vincitore e "Prenota" (telefono ricordato nel suo telefono, nessuna chiamata).
   const dopo = new Date(Date.now() + 2 * 86_400_000).toISOString();
   await ctx.addCookies([{ name: "e2e_voto_ora", value: dopo, url: BASE }]);
@@ -12977,6 +13047,7 @@ else {
   ok((await mp.getByTestId("voto-pagina").getAttribute("data-chiuso")) === "1" && primo === "T1" && (await mp.locator("[data-testid=voto-posto][data-id=T1] [data-testid=voto-vince]").count()) === 1 && (await mp.getByTestId("voto-titolo").innerText()).trim() === "Si va qui", `voto chiuso: il vincitore in cima con "Vince" (${primo})`);
   ok(((await mp.getByTestId("voto-prenota").innerText().catch(() => "")) ?? "").trim() === "Prenota" && (await mp.getByTestId("voto-nome").count()) === 0, "voto chiuso: chi ha proposto ha 'Prenota', niente più campo nome");
   await mp.screenshot({ path: `${OUT}/97-voto-chiuso.png` });
+  { const ids = await mp.getByTestId("preventivo-apri").evaluateAll((els) => els.map((e) => e.dataset.id)); ok(ids.join() === "T1", `preventivo: a voto chiuso il tasto solo sul vincitore (${ids.join()})`); }
   await mp.getByTestId("voto-prenota").click().catch(() => {});
   ok(await mp.getByTestId("foglio-prenota").waitFor({ timeout: 3000 }).then(() => true, () => false), "voto chiuso: 'Prenota' apre il foglio Prenota di sempre");
   await m.c.addCookies([{ name: "e2e_voto_ora", value: dopo, url: BASE }]);
@@ -12991,7 +13062,7 @@ else {
     await mp.evaluate(() => { try { localStorage.setItem("mapetite.beta", "tavolate"); } catch { /* ignorato */ } }); // proposta 95 spenta per tutti
     await mp.reload({ waitUntil: "networkidle" }); // chiude il foglio Prenota aperto dal passo prima
     await mp.getByTestId("tavolate-regole").waitFor({ timeout: 4000 }).catch(() => {});
-    ok(((await mp.getByTestId("tavolate-regole").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ") === "Tavolate fino a 14 · caparra da 6 persone · disdetta gratis fino a 48 ore prima", "tavolate nel voto: prima di prenotare chi organizza vede le regole del locale");
+    ok(((await mp.getByTestId("tavolate-regole").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ") === "Tavolate fino a 14 · caparra da 6 persone · disdetta gratis 48 ore prima", "tavolate nel voto: prima di prenotare chi organizza vede le regole del locale");
     const prima = await r.post(`${BASE}/api/voto/${codice}/presenza`, { data: { nome: "Marco", ciSono: true } });
     ok(prima.status() === 409 && (await m.p.getByTestId("ci-sei").count()) === 0 && (await mp.getByTestId("chi-viene-apri").isVisible()), `chi viene: prima del tavolo niente "Ci sei?" (${prima.status()}), chi ha proposto ha "Prenotato? Chiedi chi viene"`);
     const giornoTra = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date(Date.now() + n * 86_400_000));
@@ -13050,6 +13121,7 @@ else {
     await mp.locator("[data-testid=ci-sei-si][aria-pressed=true]").waitFor({ timeout: 4000 }).catch(() => {});
     ok(((await mp.getByTestId("ci-sei-conto").innerText()).trim()) === "2 ci sono · 1 no · 2 senza risposta" && (await mp.getByTestId("avvisa-locale").count()) === 0, `chi viene: con risposte mancanti e giorni di anticipo niente avviso (${await mp.getByTestId("ci-sei-conto").innerText()})`);
     await mp.screenshot({ path: `${OUT}/97d-chi-viene-organizza.png` });
+    ok((await mp.getByTestId("preventivo-apri").count()) === 0, "preventivo: col tavolo fissato il tasto non c'è più");
     // Il giorno stesso: 2 sì su 6 prenotati → "Avvisa Trattoria Prima: siete in 2", messaggio pronto.
     const tavoloIso = await mp.evaluate(async (c) => (await (await fetch(`/api/voto/${c}`)).json()).tavolo?.alle, codice);
     const dueOrePrima = new Date(new Date(tavoloIso).getTime() - 2 * 3_600_000);
@@ -13275,13 +13347,40 @@ else {
   await sc.close();
 }
 // FINE-SEGNALI-SCORRONO
+// PREVENTIVO (proposta 98): il messaggio per il locale, composto a tocchi (funzioni pure, nessun server).
+{
+  console.log("\n— Chiedi un preventivo (proposta 98) —");
+  const pv = await import(new URL("../../src/lib/preventivo.ts", import.meta.url).href);
+  const mattina = new Date("2026-12-02T08:00:00Z"); const sera = new Date("2026-12-02T18:00:00Z");
+  const M = (r, now = mattina) => pv.messaggioPreventivo({ giorno: "2026-12-11", persone: 14, budget: null, esigenze: [], ...r }, now);
+  ok(M({ pasto: "cena", budget: "30-50", esigenze: ["vegetariani"] }) === "Buongiorno, vorremmo un preventivo per una cena di gruppo: venerdì 11 dicembre, 14 persone, budget circa 30–50 € a testa. Alcuni di noi sono vegetariani. Avete disponibilità e un menu per gruppi? Grazie", `preventivo: il messaggio d'esempio (${M({ pasto: "cena", budget: "30-50", esigenze: ["vegetariani"] })})`);
+  ok(M({}, sera) === "Buonasera, vorremmo un preventivo per un gruppo: venerdì 11 dicembre, 14 persone. Avete disponibilità e un menu per gruppi? Grazie", `preventivo: senza pranzo/cena "per un gruppo", "Non so" e nessuna esigenza → niente budget né diete, di sera "Buonasera" (${M({}, sera)})`);
+  ok(M({ giorno: null, pasto: "pranzo", budget: "30" }) === "Buongiorno, vorremmo un preventivo per un pranzo di gruppo nei prossimi giorni: 14 persone, budget fino a 30 € a testa. Avete disponibilità e un menu per gruppi? Grazie" && !/\d{1,2} (dicembre|novembre)/.test(M({ giorno: null })), `preventivo: senza giorno "nei prossimi giorni", mai una data inventata (${M({ giorno: null, pasto: "pranzo", budget: "30" })})`);
+  ok(M({ budget: "30" }).includes("14 persone, budget fino a 30 € a testa.") && M({ budget: "50+" }).includes("14 persone, budget oltre 50 € a testa."), "preventivo: le fasce di budget");
+  ok(M({ ora: "20:30", pasto: "cena", nome: "  Lorenzo " }).includes("cena di gruppo: venerdì 11 dicembre alle 20:30, 14 persone.") && M({ ora: "20:30", nome: "  Lorenzo " }).endsWith("Grazie, Lorenzo") && M({ ora: "13:00" }).includes("per un gruppo: venerdì 11 dicembre alle 13:00") && !M({ giorno: null, ora: "20:30" }).includes("20:30"), "preventivo: l'ora del tavolo solo col giorno, il pasto mai indovinato dall'ora, la firma");
+  ok(pv.personeIniziali(0, 2, 30) === 4 && pv.personeIniziali(1, 2, 30) === 4 && pv.personeIniziali(3, 2, 30) === 3 && pv.personeIniziali(9, 2, 30) === 9 && pv.personeIniziali(40, 2, 30) === 30, "preventivo: le persone partono da chi ha votato, 4 se non si sa (mai 2 a caso)");
+  const E = (es) => pv.fraseEsigenze(es);
+  ok(E([]) === "" && E(["vegani"]) === "Alcuni di noi sono vegani." && E(["glutine"]) === "Alcuni di noi mangiano senza glutine." && E(["vegetariani", "vegani"]) === "Alcuni di noi sono vegetariani e altri vegani." && E(["glutine", "vegetariani", "vegani"]) === "Alcuni di noi sono vegetariani, altri vegani e altri mangiano senza glutine.", `preventivo: le esigenze, sempre "alcuni di noi" (${E(["glutine", "vegetariani", "vegani"])})`);
+  ok(!/\d/.test(E(["vegetariani", "vegani", "glutine"])), "preventivo: nessun numero inventato nelle esigenze");
+  ok(pv.giornoEsteso("2026-02-30") === null && pv.giornoEsteso("2027-01-01") === "venerdì 1 gennaio" && pv.chiavePreventivo("ABCDEFGHJKLMNPQRST", "T3") === "ABCDEFGHJKLMNPQRST:T3", "preventivo: date strane rifiutate, chiave voto:posto");
+  { const now = Date.parse("2026-12-02T10:00:00Z");
+    const m = pv.pulisciPreventivi({ "ABCDEFGHJKLMNPQRST:T3": now - 1000, "ABCDEFGHJKLMNPQRST:T1": now - 60 * 86_400_000, "corto:T1": now, "ABCDEFGHJKLMNPQRST:T2": "ieri", "ABCDEFGHJKLMNPQRST:T4": now + 86_400_000 }, now);
+    ok(JSON.stringify(m) === JSON.stringify({ "ABCDEFGHJKLMNPQRST:T3": now - 1000 }) && JSON.stringify(pv.pulisciPreventivi([1], now)) === "{}" && JSON.stringify(pv.pulisciPreventivi(null, now)) === "{}", `preventivo: la memoria del telefono tiene solo voci valide e recenti (${JSON.stringify(m)})`); }
+  ok(pv.dataBreve(Date.parse("2026-12-02T10:00:00Z")) === "2/12" && pv.dataBreve(Date.parse("2026-12-31T23:30:00Z")) === "1/1", "preventivo: 'il 2/12' in ora italiana");
+}
 // TAVOLATE (proposta 95): le regole del locale per i gruppi, solo a chi cerca per 6 o più.
 {
   console.log("\n— Per le tavolate (proposta 95) —");
   const tv = await import(new URL("../../src/lib/tavolate.ts", import.meta.url).href);
+  { // Settimo revisore 29/11: coppie, famiglie e "adulti e bambini" non riempiono il foglio Prenota con un numero sbagliato.
+    const bk7 = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
+    const vuoti = ["siamo 4 coppie", "siamo in 8 coppie", "siamo 12 adulti e 6 bambini", "siamo 3 famiglie da 4"].filter((f) => bk7.parseBooking(f).people != null);
+    ok(vuoti.length === 0 && bk7.parseBooking("per 2 sushi").people === 2 && bk7.parseBooking("in 4 una trattoria").people === 4 && bk7.parseBooking("tavolata da 15").people === 15, `tavolate: coppie, famiglie e adulti+bambini non diventano persone; "per 2 sushi" e "tavolata da 15" sì (${vuoti.join(" | ")})`);
+    const src = (await import("node:fs")).readFileSync(new URL("../../src/app/assistente/assistente-view.tsx", import.meta.url), "utf8");
+    ok(src.includes("personeVere={false}") && src.includes("gruppo={c.bookingMode ? c.booking?.people"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N'"); }
   const P = (a, b, c) => tv.pezziTavolate(tv.pulisciTavolate(a, b, c, "2026-11-28T10:00:00Z")).join(" · ");
-  ok(P(14, 10, 48) === "Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima", `tavolate: la riga intera (${P(14, 10, 48)})`);
-  ok(P(null, 0, null) === "Senza caparra" && P(null, null, 24) === "Disdetta gratis fino a 24 ore prima", "tavolate: un pezzo solo, con la maiuscola");
+  ok(P(14, 10, 48) === "Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima", `tavolate: la riga intera (${P(14, 10, 48)})`);
+  ok(P(null, 0, null) === "Senza caparra" && P(null, null, 24) === "Disdetta gratis 24 ore prima", "tavolate: un pezzo solo, con la maiuscola");
   ok(tv.pulisciTavolate(null, null, null, "") === null && tv.pulisciTavolate(3, null, null, "") === null && tv.pulisciTavolate(null, null, 36, "") === null, "tavolate: niente detto o valori fuori scala → nessuna riga");
   ok(tv.pulisciTavolate(12, 20, null, "")?.caparra === null && !tv.tavolateValide(12, 20, null) && !tv.tavolateValide(3, null, null) && !tv.tavolateValide(null, null, 36) && tv.tavolateValide(null, 0, null) && !tv.tavolateValide(null, null, null), "tavolate: caparra oltre il massimo e valori strani rifiutati dalla route");
   const T = tv.pulisciTavolate(14, 10, 48, "");
@@ -13296,7 +13395,14 @@ else {
   { const bk = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
     const pr = (q) => tv.personeDallaRicerca(q, (t) => bk.parseBooking(t));
     const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10, "cena per 30 a testa": null, "festa per 18 anni": null, "compleanno per 18 anni in 12": 12, "tavolo per 4 domani alle 21": 4, "tavolata da 15 a Monti": 15, "siamo 12 venerdì": 12, "gruppo di 10 persone": 10, "tavolo da 4 stasera": 4, "siamo 30enni": null, "gruppo da 20 euro": null, "trattoria per 30 a cranio a Roma": null, "cena per 25 a coppia": null, "menu degustazione per 12 portate": null, "per 30 ciascuno": null, "per 30 dollari": null, "per 15 giorni": null, "per 3 notti": null, "vino per 12 bottiglie": null, "pizza per 10 pezzi": null, "per 25 enne": null, "tavolo 12": null, "per 6 ore": null, "ristorante per 8, zona Prati": 8, "cena per 10 amici": 10, "aperitivo per 6 in Trastevere": 6, "per 10 sabato sera": 10 };
-    const sbagli = Object.entries(casi).filter(([q, n]) => (pr(q) ?? null) !== n || (bk.parseBooking(q).people ?? null) !== n).map(([q]) => `${q} → ${pr(q)} / ${bk.parseBooking(q).people}`);
+    // Quarto revisore 28/11 sera: "Siete in N" solo con una parola di persone; queste frasi ora non danno la riga (occasione persa, mai inventata).
+    const PERSI_TAV = new Set(["trattoria per 8 a Monti", "compleanno per 18 anni in 12", "tavolo per 4 domani alle 21", "ristorante per 8, zona Prati", "aperitivo per 6 in Trastevere", "per 10 sabato sera"]);
+    const bloccanti4 = ["cena per 18 e 50 a testa", "menu per 20 e 50", "cena per 30 o 40 euro", "cena per 25, 30 euro max", "menu per 25 con vino incluso", "pranzo per 15 con caffè", "menu per 20 con bevande", "cena per 20 al massimo", "menu fisso per 25", "cena per 30 in due", "cena per 25 in 2", "cena per 20 in coppia", "pesce per 25 al chilo", "vino per 15 al litro", "pizza per 20 al taglio", "consegna in 30", "sushi pronto in 20", "ristorante in 20 a piedi da Termini", "raggiungibile in 15 a piedi", "pranzo in 30 vicino ufficio", "per 21 e 30 stasera", "cena per 20 e 45", "cena per 8 e 30", "tavolo per 9 e mezza", "cena per 11 e 30", "compleanno per 30 a Milano", "festa per 18 a Milano", "pranzo veloce in 20 al lavoro", "pizzeria per 8 bambini e 4 adulti", "siamo in 10 a 30 euro a testa", "siamo 8 coppie", "tavolata da 10 coppie", "siamo 7 famiglie", "siamo 9 più 2 bambini", "siamo 10 + 3 bambini", "io e 7 amici", "osteria dei 7 amici", "ristorante Da 8 amici", "gruppo di 10 tavoli", "siamo 8 tavoli", "gruppo di 6 ristoranti", "tavolo da 6 sabato e 8 domenica"].filter((q) => pr(q) != null);
+    ok(bloccanti4.length === 0, `tavolate: prezzi, minuti, ore e "in due" non sono mai persone (quarto revisore) (${bloccanti4.map((q) => q + " → " + pr(q)).join(" | ")})`);
+    const giusti4 = { "trattoria per 8 persone a Monti": 8, "siamo in 12 venerdì sera": 12, "tavolata da 15 a Trastevere": 15, "cena con 10 amici a Prati": 10, "siamo 9 stasera": 9, "gruppo di 20 colleghi a pranzo": 20, "tavolo da 8 per sabato": 8, "siamo 10 colleghi a cena": 10, "siamo 18 amici": 18, "siamo in 8 alle 9": 8, "tavolo da 8 alle 20 e 30": 8 };
+    const sbagli4 = Object.entries(giusti4).filter(([q, n]) => pr(q) !== n).map(([q, n]) => `${q} → ${pr(q)} invece di ${n}`);
+    ok(sbagli4.length === 0, `tavolate: con la parola di persone il numero si legge (${sbagli4.join(" | ")})`);
+    const sbagli = Object.entries(casi).filter(([q, n]) => (pr(q) ?? null) !== (PERSI_TAV.has(q) ? null : n) || (bk.parseBooking(q).people ?? null) !== n).map(([q]) => `${q} → ${pr(q)} / ${bk.parseBooking(q).people}`);
     ok(sbagli.length === 0, `tavolate: le persone della ricerca, mai euro, minuti o chilometri (revisore 28/11) (${sbagli.join(" | ")})`); }
   const tc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   await tc.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });
@@ -13319,28 +13425,28 @@ else {
     await tp.locator("h2", { hasText: nome }).waitFor({ timeout: 6000 });
     await tp.waitForTimeout(1200);
   };
-  await apriT("osteria per 8 a Roma", "Osteria dei Gruppi");
+  await apriT("osteria per 8 persone a Roma", "Osteria dei Gruppi");
   ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: spenta per tutti dopo tre bocciature (senza ?beta=tavolate niente riga)");
-  await apriT("osteria per 8 a Roma", "Osteria dei Gruppi", "&beta=tavolate");
+  await apriT("osteria per 8 persone a Roma", "Osteria dei Gruppi", "&beta=tavolate");
   { const t = ((await tp.getByTestId("tavolate-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
     const b = await tp.getByTestId("tavolate-scheda").boundingBox().catch(() => null);
-    ok(t.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale") && (await tp.getByTestId("tavolate-troppi").count()) === 0 && b != null && b.y + b.height < 844, `tavolate: cercando 'per 8' la scheda dice le regole del locale, in vista (${t})`);
+    ok(t.includes("👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima · dice il locale") && (await tp.getByTestId("tavolate-troppi").count()) === 0 && b != null && b.y + b.height < 844, `tavolate: cercando 'per 8' la scheda dice le regole del locale, in vista (${t})`);
     await tp.screenshot({ path: `${OUT}/95-tavolate-scheda.png` });
     await tp.setViewportSize({ width: 360, height: 640 });
     const o = await tp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(o <= 0, `tavolate: a 360 px la riga va a capo senza sbordare (${o})`);
     await tp.screenshot({ path: `${OUT}/95-tavolate-scheda-360.png` });
     await tp.setViewportSize({ width: 390, height: 844 }); }
-  await apriT("osteria per 8 a Roma", "Osteria Senza Regole");
+  await apriT("osteria per 8 persone a Roma", "Osteria Senza Regole");
   ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: un locale che non le ha dette non mostra niente (mai indovinate)");
   await apriT("osteria a Roma", "Osteria dei Gruppi");
   ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: senza un gruppo nella ricerca la scheda non le mostra");
   await apriT("osteria per 2 a Roma", "Osteria dei Gruppi");
   ok((await tp.getByTestId("tavolate-scheda").count()) === 0, "tavolate: 'per 2' non è una tavolata");
   maxV1 = 6;
-  await apriT("osteria per 8 a Roma", "Osteria dei Gruppi");
+  await apriT("osteria per 8 persone a Roma", "Osteria dei Gruppi");
   { const tt = ((await tp.getByTestId("tavolate-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
-    ok(((await tp.getByTestId("tavolate-troppi").textContent().catch(() => "")) ?? "").includes("Siete in 8: il locale prende tavolate fino a 6") && !tt.includes("Tavolate fino a 6"), `tavolate: siete più del massimo → lo dice per primo, senza ripetere il massimo (${tt})`); }
+    ok((await tp.getByTestId("tavolate-troppi").count()) === 0 && tt.includes("Tavolate fino a 6"), `tavolate (sesto revisore): dalla ricerca mai "Siete in N", solo le regole del locale con il massimo (${tt})`); }
   // Promemoria in /prenotazioni (minore della 95): tavolata prenotata → "Disdetta gratis fino a…" e la caparra.
   { maxV1 = 14;
     const d = new Date(Date.now() + 5 * 86_400_000); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -13430,11 +13536,42 @@ else {
   { const r = g([{ text: "Ottimi i supplì senza glutine, bravissimi.", rating: 5 }, { text: "Fanno il senza glutine, buono, cucina molto curata e personale gentile con i celiaci.", rating: 5 }]);
     ok(r?.candidati?.every((c) => c.contesto.includes("Recensione 1") && c.contesto.includes("Recensione 2")), "celiaco: all'AI vanno tutte le recensioni del locale che parlano di glutine"); }
   { const r = g([{ text: "Pizza senza glutine squisita, impasto leggerissimo.", rating: 5 }, { text: "Lei ha preso la pizza speciale per lei. Di notte è stata male come sempre quando sbagliano, mai più.", rating: 4 }]);
-    ok(r?.candidati?.every((c) => c.contesto.includes("Di notte è stata male")), "celiaco: all'AI vanno anche le recensioni che non nominano il glutine (secondo revisore 28/11)"); }
+    ok(r?.stato !== "bene", "celiaco: 'di notte è stata male' in un'altra recensione toglie il ✓ già dalle regole (terza versione)");
+    const r2 = g([{ text: "Pizza senza glutine squisita, impasto leggerissimo.", rating: 5 }, { text: "Bel locale in centro, camerieri gentili, si spende il giusto.", rating: 4 }]);
+    ok(r2?.candidati?.every((c) => c.contesto.includes("camerieri gentili")), "celiaco: all'AI vanno anche le recensioni che non nominano il glutine (secondo revisore 28/11)"); }
   ok(gl.TROPPO_SICURO.test("Perfetta per celiaci") && gl.TROPPO_SICURO.test("Il rifugio dei celiaci") && !gl.TROPPO_SICURO.test("Pizza senza glutine leggera"), "celiaco: 'perfetta / rifugio / sicura per celiaci' dell'AI si nasconde anche con il ✓");
   { const cs = (await import("node:fs")).readFileSync(new URL("../../src/lib/conferma-prove.ts", import.meta.url), "utf8"); ok(cs.includes(gl.R_GLUTINE) && /contaminazione/.test(cs), "celiaco: la conferma dell'AI ha la regola del senza glutine (avvisi in tutta la recensione → no)"); }
   ok(gl.glutineRichiesto("pizzeria senza glutine a Monti", []) && gl.glutineRichiesto("trattoria", ["celiaco"]) && gl.glutineRichiesto("posto per celiaci", []) && !gl.glutineRichiesto("trattoria a Monti", ["vegano"]), "celiaco: la riga serve solo con il gusto o se la ricerca lo chiede");
   for (const st of ["bene", "attenzione", "ne-parla", "niente"]) ok(!/sicur|adatt/i.test(gl.titoloGlutine({ stato: st, frase: null, n: 1, lette: 5 })), `celiaco: '${st}' non dice mai 'sicuro' o 'adatto'`);
+  // Terza versione (28/11 sera): casi del terzo revisore, niente ✓ già dalle regole (prima dell'AI).
+  { const casi = JSON.parse((await import("node:fs")).readFileSync(new URL("../prova-glutine-casi-rev3.json", import.meta.url), "utf8"));
+    const casiTutti = casi.concat(JSON.parse((await import("node:fs")).readFileSync(new URL("../prova-glutine-casi.json", import.meta.url), "utf8")), JSON.parse((await import("node:fs")).readFileSync(new URL("../prova-glutine-casi-rev4.json", import.meta.url), "utf8")));
+    const falsi = casiTutti.filter((c) => !c.ok && g((c.rs ?? [c.t]).map((t) => ({ text: t, rating: 5 })))?.stato === "bene");
+    ok(falsi.length === 0, `celiaco: nessun ✓ falso dalle regole sui ${casiTutti.length} casi dei revisori (${falsi.map((c) => (c.rs ?? [c.t]).join(" ").slice(-60)).join(" | ")})`);
+    const lunga = g([{ text: "Pizza senza glutine buonissima, croccante e leggera, personale attento.", rating: 5 }, { text: "x ".repeat(400) + "Mia moglie, intollerante, di notte è stata male.", rating: 5 }]);
+    ok(lunga?.stato !== "bene", "celiaco: 'stata male' in un'altra recensione, anche dopo 800 caratteri, toglie il ✓"); }
+  { const b = g([{ text: "Pasta senza glutine squisita, bravi.", rating: 5 }, { text: "y ".repeat(700) + "Fine della recensione lunga.", rating: 4 }]);
+    ok(b?.candidati?.[0]?.contesto.includes("Fine della recensione lunga"), "celiaco: all'AI le recensioni intere fino al limite totale"); }
+  ok(["Ideale per celiaci", "Si mangia tranquilli senza glutine", "Certificato AIC", "Senza rischi per i celiaci", "Punto di riferimento per celiaci", "Gluten free al 100%", "Coeliac safe"].every((t) => gl.TROPPO_SICURO.test(t)), "celiaco: le parole troppo sicure nuove (ideale, tranquilli, AIC, senza rischi, punto di riferimento, 100%)");
+  { // Quinta versione (29/11, alla fonte): un testo che parla di glutine si toglie per intero, mai frase per frase.
+    const nb = gl.testoSulGlutine("Trattoria di quartiere con cacio e pepe. Ottima per celiaci. Prezzi onesti.");
+    ok(nb === null, `celiaco (quinta versione): il testo dell'AI che parla di glutine si toglie per intero (${nb})`);
+    const orfana = gl.testoSulGlutine("Forno dedicato ai celiaci. Qui puoi mangiare come tutti, senza paura.");
+    ok(orfana === null, `celiaco: niente promesse orfane dopo il taglio (${orfana})`);
+    const imp = ["Cucina senza contaminazioni e forno dedicato.", "Attenta alle intolleranze alimentari.", "Anche per chi non può mangiare frumento.", "Pizza SG ottima."].filter((t) => gl.testoSulGlutine(t) !== null);
+    ok(imp.length === 0, `celiaco: anche le frasi che rassicurano senza dire 'glutine' si tolgono (${imp.join(" | ")})`);
+    ok(gl.testoSulGlutine("Ottima per celiaci.") === null && gl.testoSulGlutine("Carbonara top.") === "Carbonara top.", "celiaco: testo tutto sul glutine → niente; testo senza glutine → uguale");
+    { const diete = ["Gelati eccezionali con vasta scelta e attenzione alle esigenze dietetiche.", "Meticoloso con diete speciali.", "Locale del circuito AFC con la spiga barrata.", "Bar perfecto para celíacos, sin TACC.", "Impasto di riso."].filter((t) => gl.testoSulGlutine(t) !== null);
+      ok(diete.length === 0 && gl.testoSulGlutine("Trattoria dietro il Pantheon.") !== null, `celiaco (revisore 29/11): diete, esigenze alimentari, AFC, spiga barrata e accenti riconosciuti; "dietro" no (${diete.join(" | ")})`);
+      const altre = ["Menù dedicato a chi non può mangiare il grano.", "Pizzeria idéale pour les cœliaques.", "Auch bei Zöliakie zu empfehlen.", "Spiga sul menù, ti rilassi."].filter((t) => gl.testoSulGlutine(t) !== null);
+      ok(altre.length === 0 && gl.testoSulGlutine(gl.VERDETTO_NEUTRO) === gl.VERDETTO_NEUTRO, `celiaco (secondo revisore 29/11): grano, cœliaques, Zöliakie, spiga riconosciuti; il rimando resta (${altre.join(" | ")})`);
+      ok(!gl.recensioneCitabile("Finalmente ho mangiato la pizza senza problemi, mai stata male!", true), "celiaco: 'senza problemi, mai stata male' non va in vista");
+      ok(!gl.recensioneCitabile("Finalmente posso mangiare la pizza come tutti, senza paura!", true), "celiaco: una recensione che rassicura senza nominare il glutine non va in vista"); }
+    ok(!gl.recensioneCitabile("Finalmente un posto dove i celiaci stanno tranquilli", true) && gl.recensioneCitabile("Finalmente un posto dove i celiaci stanno tranquilli", false) && gl.recensioneCitabile("Carbonara ottima", true), "celiaco: con la riga accesa nessuna recensione sul glutine come riga della card o titolo della scheda");
+    const bs = await import(new URL("../../src/lib/beta-server.ts", import.meta.url).href);
+    ok(bs.optInServer("celiaco", null, "gemme%2Cceliaco") && bs.optInServer("celiaco", "celiaco", null) && !bs.optInServer("celiaco", "off", "celiaco") && !bs.optInServer("celiaco", null, "-celiaco") && !bs.optInServer("celiaco", null, null), "celiaco: le pagine server leggono la scelta dal cookie mapetite.beta (e ?beta=off la spegne)");
+    const d = gl.pulisciGlutine({ verdict: "Ottima per celiaci.", goFor: ["Senza glutine", "Carbonara"], dontExpect: [], perTe: "Per te: cacio e pepe.", glutine: null, requisiti: null }, true);
+    ok(d.verdict === gl.VERDETTO_NEUTRO && d.goFor.join() === "Carbonara" && d.perTe === "Per te: cacio e pepe." && gl.pulisciGlutine({ verdict: "Ottima per celiaci." }, false).verdict === "Ottima per celiaci.", "celiaco: un solo filtro per verdetto, punti forti e 'Per te' (solo con ?beta=celiaco)"); }
 
   const GL = [
     mk("G1", "Pizzeria Bene", 41.9, 12.49, { category: "pizzeria", types: ["pizza_restaurant"], requisiti: [{ r: "senza glutine", prova: "Impasto senza glutine ottimo." }, { r: gl.R_GLUTINE, prova: "Impasto senza glutine ottimo e preparato a parte!" }, { r: gl.R_GLUTINE, prova: "Molto attenti ai celiaci, bravissimi." }], glutine: { stato: "bene", frase: "Impasto senza glutine ottimo e preparato a parte!", frasi: ["Impasto senza glutine ottimo e preparato a parte!", "Molto attenti ai celiaci, bravissimi."], n: 2, lette: 5 } }),
@@ -13443,7 +13580,7 @@ else {
     mk("G5", "Pizzeria Non Confermata", 41.904, 12.496, { category: "pizzeria", types: ["pizza_restaurant"], matchReason: "Ottima per celiaci, con impasto senza glutine dedicato.", verdict: "Paradiso dei celiaci a Roma.", perTe: "Sicura per celiaci", glutine: { stato: "bene", frase: "Senza glutine buonissima, ironia a parte.", frasi: ["Senza glutine buonissima, ironia a parte."], n: 1, lette: 5 } }),
     mk("G2", "Trattoria Avviso", 41.901, 12.492, { category: "restaurant", types: ["restaurant"], glutine: { stato: "attenzione", frase: "La mia amica celiaca è stata male dopo cena.", n: 0, lette: 5 } }),
     mk("G3", "Osteria Muta", 41.902, 12.494, { category: "restaurant", types: ["restaurant"], glutine: { stato: "niente", frase: null, n: 0, lette: 5 } }),
-    mk("G4", "Bar Senza Riga", 41.903, 12.495),
+    mk("G4", "Bar Senza Riga", 41.903, 12.495, { verdict: "Bar storico con cornetti caldi. Perfetto per celiaci.", goFor: ["Ottimo per celiaci", "Cornetti"] }),
   ];
   const cc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   await cc.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });
@@ -13491,6 +13628,8 @@ else {
   await cp.screenshot({ path: `${OUT}/91e-celiaco-non-confermato.png` });
   await apri("Bar Senza Riga");
   ok(await cp.getByTestId("glutine-scheda").count() === 0, "celiaco scheda: senza il campo dal server nessuna riga (chi non lo chiede non la vede)");
+  { const tutto = (await cp.locator("body").innerText()).replace(/\s+/g, " ");
+    ok(!tutto.includes("Perfetto per celiaci") && !tutto.includes("Ottimo per celiaci") && !tutto.includes("Bar storico con cornetti caldi.") && tutto.includes("Cornetti"), "celiaco (quinta versione): senza riga 🌾 il verdetto che parla di glutine sparisce per intero, il punto forte sul glutine pure, gli altri restano (card e scheda)"); }
   { // Contesto pulito, senza ?beta=celiaco: la riga non c'è (spenta per tutti) e il chip ✓ dei punti forti resta.
     const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await c3.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });

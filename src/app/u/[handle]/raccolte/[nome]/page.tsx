@@ -1,3 +1,6 @@
+import { testoSulGlutine } from "@/lib/glutine";
+import { optInServer } from "@/lib/beta-server";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Avatar from "@/components/avatar";
@@ -68,7 +71,9 @@ export default async function RaccoltaPubblicaPage({ params }: Props) {
   const path = publicCollectionPath(profile.handle, name);
   const spots = mapSpots(places);
   // Verdetto Mapetite sotto i posti (come nel profilo pubblico): chi apre il link capisce perché andarci.
-  const verdetti = await loadVerdetti(places.slice(0, 60).map((p) => p.place_id));
+  const tutti = await loadVerdetti(places.slice(0, 60).map((p) => p.place_id));
+  // Proposta 91: con la riga "celiaco" accesa su questo telefono i verdetti che parlano di glutine non si mostrano.
+  const verdetti = optInServer("celiaco", null, (await cookies()).get("mapetite.beta")?.value) ? Object.fromEntries(Object.entries(tutti).map(([k, v]) => [k, testoSulGlutine(v)]).filter((e): e is [string, string] => e[1] != null)) : tutti;
 
   return (
     <main className="mx-auto min-h-dvh max-w-md bg-bg pb-10" data-testid="raccolta-pubblica">

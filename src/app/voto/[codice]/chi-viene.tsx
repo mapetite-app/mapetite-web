@@ -204,7 +204,7 @@ export function AvvisaLocale({ stato, posto, telefono, nome, onStato }: { stato:
 }
 
 /** "Per le tavolate" (proposta 95) sulla pagina del voto, che è già un gruppo: prima del tavolo le regole del locale
- *  ("Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima"); con il tavolo fissato quello
+ *  ("Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima"); con il tavolo fissato quello
  *  che vale per voi ("Disdetta gratis fino a mercoledì 2 dicembre alle 20:30", "Per 8 il locale chiede una caparra").
  *  Solo se il titolare verificato l'ha detto; altrimenti niente. */
 export function TavolateVoto({ posto, tavolo }: { posto: VotoPosto; tavolo: { alle: string; persone: number } | null }) {

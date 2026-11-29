@@ -7,7 +7,7 @@ import { frasePrezzo } from "@/lib/prezzo-locale";
 import { oggiRomaFeste, pulisciMenuFeste, rigaMenuFeste } from "@/lib/menu-feste";
 import { fraseGlutineLocale, pulisciGlutineLocale } from "@/lib/glutine-locale";
 import { useOptIn } from "@/lib/beta";
-import { TAVOLATA_DA, pezziSenzaDoppione, pulisciTavolate, troppiPer } from "@/lib/tavolate";
+import { TAVOLATA_DA, pezziSenzaDoppione, pezziTavolate, pulisciTavolate, troppiPer } from "@/lib/tavolate";
 
 // Parola del titolare nella scheda (POSIZIONAMENTO.md: "al massimo un badge e una riga"):
 // se il titolare l'ha detto, "🌙 Martedì c'è posto". Solo locali verificati; per tutti gli altri
@@ -120,15 +120,19 @@ export function PrezzoLocale({ info }: { info: InfoLocale | null }) {
 }
 
 /** Le regole del locale per i gruppi (PROPOSTE.md 95), solo per chi organizza una tavolata (`persone` ≥ 6):
- *  "👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis fino a 48 ore prima · dice il locale".
+ *  "👥 Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima · dice il locale".
  *  Se il gruppo supera il massimo, prima la frase che lo dice. Senza dati del titolare niente (mai indovinate). */
-export function TavolateRiga({ info, persone, className = "" }: { info: InfoLocale | null; persone: number | null | undefined; className?: string }) {
+export function TavolateRiga({ info, persone, gruppo = false, className = "" }: { info: InfoLocale | null; persone: number | null | undefined; gruppo?: boolean; className?: string }) {
   // Bocciata due volte (28/11): spenta per tutti, si prova con ?beta=tavolate.
   const acceso = useOptIn("tavolate");
-  if (!acceso || !persone || persone < TAVOLATA_DA || !info?.verificato || !info.tavolate) return null;
+  // Sesto revisore 28/11 (CEO): il numero di persone letto da una frase libera non è mai affidabile ("15 colleghi e 2
+  // clienti", "8-10 persone", "sala fino a 30 persone"). Dalla ricerca (`gruppo`) solo le regole del locale, senza
+  // "Siete in N"; il numero e "siete troppi" solo da un dato vero (`persone`: prenotazione o tavolo del voto).
+  const n = persone != null && persone >= TAVOLATA_DA ? persone : null;
+  if (!acceso || (!n && !gruppo) || !info?.verificato || !info.tavolate) return null;
   const t = pulisciTavolate(info.tavolate.max, info.tavolate.caparra, info.tavolate.disdetta, info.tavolate.at);
-  const pezzi = pezziSenzaDoppione(t, persone);
-  const troppi = troppiPer(t, persone);
+  const pezzi = n ? pezziSenzaDoppione(t, n) : pezziTavolate(t);
+  const troppi = n ? troppiPer(t, n) : null;
   if (!pezzi.length && !troppi) return null;
   return (
     <p data-testid="tavolate-scheda" className={`text-[13px] font-sans leading-snug text-text ${className}`}>

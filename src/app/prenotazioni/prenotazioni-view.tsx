@@ -71,11 +71,15 @@ function TavolataPromemoria({ b }: { b: BookingRequest }) {
   const alle = romaAlle(b.date, b.time);
   const sc = alle ? scadenzaDisdetta(t, alle.toISOString(), ora) : null; // la lista è solo di quelle in arrivo
   const cap = caparraPer(t, b.people);
-  const righe = [sc?.testo, cap].filter(Boolean);
-  if (!righe.length) return null;
+  if (!sc?.testo && !cap) return null;
+  // Quarto revisore 28/11: in rosso solo la scadenza passata, non la caparra (che può essere una buona notizia).
   return (
-    <p data-testid="tavolate-promemoria" className={`mt-1.5 text-xs leading-snug ${sc?.passata ? "font-display font-semibold text-error" : "font-sans text-text"}`}>
-      <span aria-hidden>👥 </span>{righe.join(" · ")}<span className="font-sans font-normal text-text-muted">{"\u00a0· dice il locale"}</span>
+    <p data-testid="tavolate-promemoria" className="mt-1.5 font-sans text-xs leading-snug text-text">
+      <span aria-hidden>👥 </span>
+      {sc?.testo && <span className={sc.passata ? "font-display font-semibold text-error" : undefined}>{sc.testo}</span>}
+      {sc?.testo && cap ? " · " : null}
+      {cap}
+      <span className="font-normal text-text-muted">{"\u00a0· dice il locale"}</span>
     </p>
   );
 }
