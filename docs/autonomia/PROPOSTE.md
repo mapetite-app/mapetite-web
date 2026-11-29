@@ -16,6 +16,32 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 29/11/2026 (domenica, CEO che chiude — tema: i giorni di festa e la cena dell'ufficio)
+
+### 97. "Aperto a Natale?": i tuoi salvati aperti nei giorni di festa, detto da Google o "non ancora noto"
+- **Problema:** `PROBLEMI.md` 39: tra il 24 dicembre e il 6 gennaio non sai chi dei tuoi posti è aperto; gli orari normali di Google, prima della settimana giusta, dicono "aperto" anche dove il 25 è chiuso.
+- **Cosa fa:** dal 18/12 al 6/1, in "Stasera dove andiamo?" e nel filtro "Aperto a…" compaiono i giorni di festa vicini ("Il 24 sera", "Il 25 a pranzo", "Il 31 sera", "Il 1° a pranzo"). Per ogni salvato tre casi: "Aperto il 25 alle 13 · orari delle feste di Google"; "Chiuso il 25 · orari delle feste di Google"; "Orari delle feste non ancora noti: chiama" con il tasto Chiama. Mai dedotto dagli orari di tutti i giorni per un giorno di festa. Se il locale verificato ha il menu delle feste (90) per quel giorno, la riga lo aggiunge ("menu 65 € · lo dice il locale"). Ordine per gusto, mai per recensioni.
+- **Da dove nasce:** Google Maps mostra gli orari delle feste un posto alla volta; le guide di Natale e Capodanno elencano i locali famosi a fine dicembre (`COMPETITOR.md` 29/11). Nessuno risponde a "chi dei **miei** posti è aperto il 26?". Google dà `currentOpeningHours.specialDays` per i 7 giorni successivi ([riferimento Places API](https://developers.google.com/maps/documentation/places/web-service/reference/rest/v1/places)): per questo i giorni compaiono solo quando Google li copre, e fuori finestra diciamo "non ancora noto".
+- **Valore per l'utente:** il pranzo del 26 o il dopocena del 31 scelti in pochi secondi tra i posti che già voleva provare, senza telefonare a cinque locali. **Per il ristoratore:** chi resta aperto nei giorni di festa viene trovato da chi l'ha salvato; un motivo per tenere aggiornati gli orari su Google (e per verificare il locale e mettere il menu delle feste).
+- **Sforzo:** S/M (aggiungere `specialDays` alla richiesta degli orari già usata da "Fra 2 ore", 84, e alla Text Search; una funzione "aperto in quel giorno solo se Google lo copre"; tre scelte di giorno legate alla data; una riga per salvato). **Costo Google/Haiku:** zero chiamate in più: è un sotto-campo degli orari già chiesti, stessa fascia di prezzo (da ricontrollare sul listino prima di costruire); Haiku zero. Gli orari si mostrano e basta, mai salvati (termini Google, 3.2.3(b)).
+- **Stato proposto:** PRONTA, da costruire **prima del 18/12** (in demo: data di prova con `&oggi=2026-12-20` e una risposta Google registrata).
+
+### 98. "Chiedi un preventivo": la richiesta per la tavolata pronta da mandare al locale
+- **Problema:** `PROBLEMI.md` 39: per la cena dell'ufficio chi organizza telefona a più locali e ripete ogni volta le stesse cose; il locale riceve richieste a metà ("siamo una ventina, a dicembre").
+- **Cosa fa:** sulla scheda, solo nel contesto di gruppo (dal voto 56, da una lista di gruppo o cercando "per 12"), un tasto "Chiedi un preventivo". Un foglio con quattro campi a tocco: giorno (o due date alternative), persone, budget a testa (fasce, "non so"), esigenze (diete prese dai gusti dei membri del gruppo che l'hanno detto, solo come numero: "2 vegetariani, 1 senza glutine"). Il messaggio è pronto e lo manda **l'utente** dal suo WhatsApp o dalla sua email al contatto del locale (come "Non vado più"). Se il locale verificato ha detto le regole per le tavolate (95) o il menu delle feste (90), il foglio le mostra prima dell'invio. Nella pagina del voto, accanto a ogni candidato: "Preventivo chiesto il 2/12" (segnato a mano da chi organizza), per non chiedere due volte.
+- **Da dove nasce:** TheFork e i gestionali prenotano un tavolo, non chiedono un preventivo di gruppo; le piattaforme di eventi aziendali lavorano con le location grandi (`COMPETITOR.md` 29/11). Nessuno fa partire la richiesta dai posti che il gruppo ha già scelto.
+- **Valore per l'utente:** tre preventivi chiesti in due minuti, tutti con le stesse informazioni, e un confronto vero nel voto. **Per il ristoratore:** richieste complete (giorno, numero, budget, diete) invece di telefonate a metà; più tardi, nel pannello, "richieste di preventivo arrivate da Mapetite" (solo conteggi da 3 in su, come la proposta 3).
+- **Sforzo:** S (un foglio, un testo composto, link `wa.me`/`mailto:`/tel già usati; una colonna "preventivo chiesto" sui candidati del voto). **Costo Google/Haiku:** zero (il telefono del locale arriva già dalla scheda; nessuna chiamata nuova).
+- **Stato proposto:** PRONTA, da costruire **subito** (le cene aziendali si chiudono nella prima metà di dicembre, `PROBLEMI.md` 36).
+
+### 99. "Regala una cena": un buono per un posto della lista di chi lo riceve
+- **Problema:** `PROBLEMI.md` 39 e 35: a Natale si regalano cene, ma il buono generico finisce in un posto che non interessa, o non si usa; il ristoratore piccolo non ha un buono regalo online.
+- **Cosa fa:** apri la lista condivisa di un amico (o una raccolta pubblica), scegli un suo "Da provare" e regali "una cena da 60 €" lì. L'amico riceve un link: "Ti hanno regalato una cena da Trattoria X, che avevi salvato". Il pagamento va al locale tramite un partner di pagamento (Satispay è già in `PARTNER.md`); il locale verificato accetta i buoni dal pannello. Solo locali verificati che hanno detto sì.
+- **Da dove nasce:** i buoni regalo delle piattaforme valgono su tutta la rete e spingono i locali più visibili; nessuno regala il posto che la persona aveva già scelto. È il "ritrovarlo nel momento giusto" (VISIONE) trasformato in regalo.
+- **Valore per l'utente:** un regalo che colpisce perché ricorda cosa voleva provare l'amico. **Per il ristoratore:** incasso anticipato a dicembre e un cliente nuovo che arriva già convinto; pagherebbe una piccola commissione sul buono.
+- **Sforzo:** L (pagamenti, scadenze e rimborsi dei buoni, regole fiscali, contratto con il partner e con i locali). **Costo Google/Haiku:** zero; costi del partner di pagamento da capire.
+- **Stato proposto:** **DA DECIDERE LORENZO** — "Vuoi che studiamo i buoni regalo per i locali verificati (con Satispay o un altro partner) per il Natale 2027?"
+
 ## 28/11/2026 (sabato, CEO che chiude — tema: la tavolata di dicembre, dopo il voto)
 
 ### 94. "Chi viene?": il link del voto diventa la conferma, e il numero giusto arriva al locale
