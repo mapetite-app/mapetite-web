@@ -154,9 +154,9 @@ function MenuFesteRiga({ id, data }: { id: string; data: string }) {
     <p data-testid="stasera-menu-feste" className="mt-1 flex items-start gap-1 text-[13px] text-text">
       <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center text-[12px] leading-5">🎄</span>
       <span className="min-w-0">
-        <span className="whitespace-nowrap">Menu feste {m.prezzo}{"\u00a0"}€</span>{" "}
-        <span className="whitespace-nowrap">· bevande {m.bevande ? "incluse" : "escluse"}</span>{" "}
-        <span className="whitespace-nowrap text-text-muted">· dice il locale</span>
+        <span className="whitespace-nowrap">Menu feste {m.prezzo}{"\u00a0"}€{"\u00a0"}·</span>{" "}
+        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}{"\u00a0"}·</span>{" "}
+        <span className="whitespace-nowrap text-text-muted">dice il locale</span>
       </span>
     </p>
   );

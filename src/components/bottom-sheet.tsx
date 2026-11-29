@@ -673,6 +673,9 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
           ☰ Leggi la risposta
         </button>
       )}
+      {festaAttiva && !festaNota && (
+        <span data-testid="feste-ignote" className="flex min-h-9 shrink-0 items-center rounded-pill bg-surface/90 px-3 text-xs font-sans text-text-muted shadow-card">Orari delle feste non noti: chiedi prima</span>
+      )}
       {chipsVisible && quickFiltersOn && ([["open", "Aperto ora"], ["cheap", "Fino a €€"], ["top", "Voto 4,5+"]] as const).filter(([k]) => k !== "open" || !festaAttiva).map(([k, label]) => (
         <button
           key={k}
@@ -747,7 +750,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
         </button>
       ))}
       {festaAttiva && !festaNota && (
-        <span data-testid="feste-ignote" className="flex shrink-0 items-center px-1 text-xs font-sans text-text-muted">Orari delle feste non ancora noti: chiedi prima</span>
+        <span data-testid="feste-ignote" className="flex min-h-9 shrink-0 items-center rounded-pill bg-surface/90 px-3 text-xs font-sans text-text-muted shadow-card">Orari delle feste non noti: chiedi prima</span>
       )}
       {!treOn && nearestOn && (
         <button

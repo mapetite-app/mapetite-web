@@ -1066,7 +1066,7 @@ await page.unroute("**/api/search");
   await page.getByRole("button", { name: /^Applica filtri/ }).click();
   await page.getByTestId("intestazione-lista").waitFor({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(600);
-  ok((await page.getByTestId("feste-ignote").count()) === 1 && (await page.getByTestId("festa-card-ignoto").count()) === 0 && (await page.getByTestId("festa-card").count()) === 0,
+  ok((await page.locator("[data-testid=feste-ignote]:visible").count()) === 1 && (await page.getByTestId("festa-card-ignoto").count()) === 0 && (await page.getByTestId("festa-card").count()) === 0,
     `filtri, feste (97): nessuno con gli orari delle feste → "Orari delle feste non ancora noti" una volta sola (${await page.getByTestId("feste-ignote").count()} / ${await page.getByTestId("festa-card-ignoto").count()})`);
   await shot("97e-filtri-feste-ignote");
   await page.unroute("**/api/search");
@@ -4234,7 +4234,7 @@ else {
         ok(b.o <= 0 && b.bassi === 0 && chieste.flat().length <= 10, `feste (97) a 390 px: niente sbordamenti, tocchi da 44 px, letture entro il tetto del tocco (${b.o} / ${b.bassi} / ${chieste.flat().length})`); }
       await op.screenshot({ path: `${OUT}/97b-feste-stasera.png` });
       { const mf = ((await primo.getByTestId("stasera-menu-feste").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-        ok(mf.replace(/^🎄\s*/, "") === "Menu feste 65 € · bevande incluse · dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
+        ok(mf.replace(/^🎄\s*/, "") === "Menu feste 65 € · bevande incl. · dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
           `feste (97, minore): il menu delle feste del locale verificato per quel giorno, solo sulla sua card; con un aperto noto niente spiegazione unica (${mf})`); }
       // Il 26 Terrazza Uno non fa il menu: la riga non compare (Google non ha gli orari del 26 per nessuno → spiegazione unica).
       await op.goto(`${BASE}/stasera?oggi=2026-12-20`, { waitUntil: "networkidle" });
