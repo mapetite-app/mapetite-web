@@ -31,9 +31,15 @@ export function isFesta(id: string | null | undefined): boolean {
   return !!id && FESTE.some((f) => f.id === id);
 }
 
-/** Le feste da proporre con `oggi` ("AAAA-MM-GG", ora di Roma) e i minuti passati da mezzanotte: solo quelle
- *  da oggi a 6 giorni dopo; quella di oggi solo se mancano almeno 30 minuti. */
-export function oreFeste(oggi: string, adessoMin: number): (OraStasera & { data: string })[] {
+/** "AAAA-MM-GG" è uno dei giorni di festa? Quel giorno anche "Adesso" e "Alle 13" seguono le regole delle feste
+ *  (revisore 29/11: il 25 alle 11 "Alle 13" diceva "aperto" dagli orari di tutti i giorni). */
+export function isGiornoFesta(iso: string): boolean {
+  return FESTE.some((f) => f.md === iso.slice(5));
+}
+
+/** Le feste da proporre con `oggi` ("AAAA-MM-GG", ora di Roma): solo quelle da domani a 6 giorni dopo (oggi ci
+ *  sono già le ore di oggi, che in un giorno di festa seguono le regole delle feste). */
+export function oreFeste(oggi: string): (OraStasera & { data: string })[] {
   const base = giornoUtc(oggi);
   if (Number.isNaN(base)) return [];
   const out: (OraStasera & { data: string })[] = [];
@@ -42,15 +48,16 @@ export function oreFeste(oggi: string, adessoMin: number): (OraStasera & { data:
     const data = isoDa(ms);
     const f = FESTE.find((x) => x.md === data.slice(5));
     if (!f) continue;
-    if (i === 0 && f.hour * 60 + f.minute < adessoMin + 30) continue;
+    // Il giorno di festa di oggi non si ripete: ci sono già "Adesso" e le ore dei pasti, con le regole delle feste.
+    if (i === 0) continue;
     out.push({ id: f.id, label: f.label, riepilogo: f.riepilogo, data, t: { day: new Date(ms).getUTCDay(), hour: f.hour, minute: f.minute } });
   }
   return out;
 }
 
 /** La festa scelta, ricalcolata al tocco (null se ormai fuori dalla finestra o passata). */
-export function festaAlTocco(id: string, oggi: string, adessoMin: number): (OraStasera & { data: string }) | null {
-  return oreFeste(oggi, adessoMin).find((o) => o.id === id) ?? null;
+export function festaAlTocco(id: string, oggi: string): (OraStasera & { data: string }) | null {
+  return oreFeste(oggi).find((o) => o.id === id) ?? null;
 }
 
 const minutiDi = (p: Punto | undefined, fallbackData: string): number | null => {

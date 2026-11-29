@@ -4185,6 +4185,18 @@ else {
       { const b = await op.evaluate(() => { const bassi = [...document.querySelectorAll("[data-testid=stasera-proposta] a")].filter((x) => x.getBoundingClientRect().height < 44).length; return { o: document.documentElement.scrollWidth - innerWidth, bassi }; });
         ok(b.o <= 0 && b.bassi === 0 && chieste.flat().length <= 10, `feste (97) a 390 px: niente sbordamenti, tocchi da 44 px, letture entro il tetto del tocco (${b.o} / ${b.bassi} / ${chieste.flat().length})`); }
       await op.screenshot({ path: `${OUT}/97b-feste-stasera.png` });
+      // Il giorno di festa stesso (revisore 29/11): niente doppione "Il 25 a pranzo", e anche "Adesso" segue le regole
+      // delle feste: mai "aperto" dagli orari di tutti i giorni.
+      ok(fo.isGiornoFesta("2026-12-25") && !fo.isGiornoFesta("2026-12-27"), "feste (97): il 25 è un giorno di festa, il 27 no");
+      await op.goto(`${BASE}/stasera?oggi=2026-12-25`, { waitUntil: "networkidle" });
+      await op.getByTestId("stasera-proponi").waitFor({ timeout: 6000 }).catch(() => {});
+      const ore25 = await op.getByTestId("stasera-ora").getByRole("button").allInnerTexts();
+      await op.getByTestId("stasera-ora").getByRole("button", { name: "Adesso" }).click();
+      await op.getByTestId("stasera-proponi").click();
+      await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 }).catch(() => {});
+      const righe = await op.getByTestId("stasera-orario").allInnerTexts();
+      const ignoti = await op.getByTestId("stasera-festa-ignoto").count();
+      ok(!ore25.includes("Il 25 a pranzo") && ore25.includes("Il 26 a pranzo") && righe.every((t) => t.includes("orari delle feste di Google")) && ignoti >= 1, `feste (97): il 25 stesso "Adesso" usa gli orari delle feste (${ore25.join(" | ")} / ${righe.join(" | ") || "nessun aperto"} / ignoti ${ignoti})`);
       await oc.close();
     }
 
