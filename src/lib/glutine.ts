@@ -33,10 +33,10 @@ export const TROPPO_SICURO = /sicur|adatt|perfett|garanti|paradiso|rifugio|ideal
 
 // Un testo (dell'AI o una chip) parla di glutine o celiaci, anche senza dirlo (quarto revisore 28/11: «attenta alle
 // intolleranze», «chi non può mangiare frumento», «senza contaminazioni e forno dedicato», «SG»).
-const SUL_GLUTINE_RX = /glutin|celiac|coeliac|celiach|gluten|\bgf\b|\bsg\b|intolleran|intoleran|frumento|\bwheat|contamina|cross.?conta|forn[oi] (?:dedicat|separat|a parte)|cucina (?:dedicat|separat)|laboratorio (?:dedicat|separat)|allergi|allergen|free.?from|\bspelt\b|\bfarro\b|senza farin|\bdiet(?:a|e|etic\w*|ary)\b|impast[oi] (?:di|al|con) (?:riso|mais)|esigenz[ae] (?:aliment|dietet|special)|\bafc\b|spiga barrata|\baic\b|farin[ae] di (?:riso|mais|grano saraceno)|\btacc\b|sin gluten|sans gluten|glutenfrei|senza (?:frumento|grano)/i;
+const SUL_GLUTINE_RX = /glutin|celiac|coeliac|celiach|gluten|\bgf\b|\bsg\b|intolleran|intoleran|frumento|\bwheat|contamina|cross.?conta|forn[oi] (?:dedicat|separat|a parte)|cucina (?:dedicat|separat)|laboratorio (?:dedicat|separat)|allergi|allergen|free.?from|\bspelt\b|\bfarro\b|senza farin|\bdiet(?:a|e|etic\w*|ary)\b|impast[oi] (?:di|al|con) (?:riso|mais)|esigenz[ae] (?:aliment|dietet|special)|\bafc\b|spiga barrata|\baic\b|farin[ae] di (?:riso|mais|grano saraceno)|\btacc\b|sin gluten|sans gluten|glutenfrei|senza (?:frumento|grano)|\bgrano\b|tollera|\bspiga\b|zoliak|celiak|coeliaqu|celiaqu|prontuario|\bquinoa\b|pasta di mais/i;
 // Quinta versione, revisore del 29/11: anche diete, esigenze alimentari, AFC, spiga barrata e parole con gli accenti («celíacos»).
 export function parlaDiGlutine(t: string | null | undefined): boolean {
-  return !!t && SUL_GLUTINE_RX.test(t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+  return !!t && t !== VERDETTO_NEUTRO && SUL_GLUTINE_RX.test(t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/gi, "oe"));
 }
 export const PARLA_DI_GLUTINE = { test: parlaDiGlutine };
 
@@ -55,7 +55,7 @@ export function testoSulGlutine(testo: string | null | undefined): string | null
 
 // Recensioni che rassicurano senza nominare il glutine («Finalmente posso mangiare la pizza come tutti, senza paura!»):
 // accanto alla riga 🌾 si leggerebbero come una conferma, quindi non vanno in vista (revisore 29/11).
-const RASSICURA = /senza paura|come tutti|tranquill|finalmente (?:posso|possiamo|un posto)|posso mangiare|sicur|senza rischi|without worry|safe/i;
+const RASSICURA = /senza paura|come tutti|tranquill|finalmente|posso mangiare|sicur|senza (?:rischi|problemi)|nessun problema|zero problemi|mai stat[oa] male|seren|mi fido|without worry|safe|sans risque/i;
 
 // Una recensione si può mettere come titolo o riga della card solo se non parla di glutine (con la riga accesa):
 // la card ripiegava su «Finalmente un posto dove i celiaci stanno tranquilli» (quinto revisore 28/11).

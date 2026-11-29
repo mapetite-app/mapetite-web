@@ -13470,6 +13470,9 @@ else {
     ok(gl.testoSulGlutine("Ottima per celiaci.") === null && gl.testoSulGlutine("Carbonara top.") === "Carbonara top.", "celiaco: testo tutto sul glutine → niente; testo senza glutine → uguale");
     { const diete = ["Gelati eccezionali con vasta scelta e attenzione alle esigenze dietetiche.", "Meticoloso con diete speciali.", "Locale del circuito AFC con la spiga barrata.", "Bar perfecto para celíacos, sin TACC.", "Impasto di riso."].filter((t) => gl.testoSulGlutine(t) !== null);
       ok(diete.length === 0 && gl.testoSulGlutine("Trattoria dietro il Pantheon.") !== null, `celiaco (revisore 29/11): diete, esigenze alimentari, AFC, spiga barrata e accenti riconosciuti; "dietro" no (${diete.join(" | ")})`);
+      const altre = ["Menù dedicato a chi non può mangiare il grano.", "Pizzeria idéale pour les cœliaques.", "Auch bei Zöliakie zu empfehlen.", "Spiga sul menù, ti rilassi."].filter((t) => gl.testoSulGlutine(t) !== null);
+      ok(altre.length === 0 && gl.testoSulGlutine(gl.VERDETTO_NEUTRO) === gl.VERDETTO_NEUTRO, `celiaco (secondo revisore 29/11): grano, cœliaques, Zöliakie, spiga riconosciuti; il rimando resta (${altre.join(" | ")})`);
+      ok(!gl.recensioneCitabile("Finalmente ho mangiato la pizza senza problemi, mai stata male!", true), "celiaco: 'senza problemi, mai stata male' non va in vista");
       ok(!gl.recensioneCitabile("Finalmente posso mangiare la pizza come tutti, senza paura!", true), "celiaco: una recensione che rassicura senza nominare il glutine non va in vista"); }
     ok(!gl.recensioneCitabile("Finalmente un posto dove i celiaci stanno tranquilli", true) && gl.recensioneCitabile("Finalmente un posto dove i celiaci stanno tranquilli", false) && gl.recensioneCitabile("Carbonara ottima", true), "celiaco: con la riga accesa nessuna recensione sul glutine come riga della card o titolo della scheda");
     const bs = await import(new URL("../../src/lib/beta-server.ts", import.meta.url).href);

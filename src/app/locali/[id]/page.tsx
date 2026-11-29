@@ -47,16 +47,15 @@ function kindLine(category: string | null, price: number | null, rating: number 
   return [categoryLabel(category), priceLabel(price), ratingLabel(rating)].filter(Boolean).join(" · ");
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const betaQ = (await searchParams)?.beta;
-  const celiaco = optInServer("celiaco", betaQ, (await cookies()).get("mapetite.beta")?.value);
   const data = await loadPublicPlace(id);
   if (!data) return { title: "Locale non trovato · Mapetite" };
   const { place, synthesis } = data;
   const city = cityFromAddress(place.address);
   const title = `${place.name}${city ? ` · ${city}` : ""} · Mapetite`;
-  const verdict = celiaco ? testoSulGlutine(synthesis?.verdict?.trim() || null) : synthesis?.verdict?.trim() || null;
+  // L'anteprima del link la legge il crawler (senza cookie): un verdetto sul glutine non ci va mai, come nell'immagine.
+  const verdict = testoSulGlutine(synthesis?.verdict?.trim() || null);
   const context = kindLine(place.category, fasciaGoogle(place), place.rating);
   const description = verdict
     ? `Il verdetto Mapetite: ${verdict}`
