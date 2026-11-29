@@ -1071,7 +1071,7 @@ await page.unroute("**/api/search");
   await page.getByTestId("intestazione-lista").waitFor({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(600);
   ok((await page.locator("[data-testid=feste-ignote]:visible").count()) === 1 && (await page.getByTestId("festa-card-ignoto").count()) === 0 && (await page.getByTestId("festa-card").count()) === 0,
-    `filtri, feste (97): nessuno con gli orari delle feste → "Orari delle feste non ancora noti" una volta sola (${await page.getByTestId("feste-ignote").count()} / ${await page.getByTestId("festa-card-ignoto").count()})`);
+    `filtri, feste (97): nessuno con gli orari delle feste → "Orari delle feste non noti" una volta sola (${await page.getByTestId("feste-ignote").count()} / ${await page.getByTestId("festa-card-ignoto").count()})`);
   await shot("97e-filtri-feste-ignote");
   await page.unroute("**/api/search");
 }
@@ -6894,6 +6894,8 @@ else {
     ok(as.localRefineOf("solo con terrazza") === null && as.localRefineOf("più economici ma a Monti") === null && as.localRefineOf("e dopo un cocktail bar economico in centro storico") === null, "assistente: i seguiti con nuovi requisiti o zone sono ricerche nuove");
     const pl = [{ id: "x", lat: 0, lng: 0, priceLevel: 3, openNow: true, rating: 4.6, userRatingCount: 5000 }, { id: "y", lat: 0, lng: 0, priceLevel: 2, openNow: false, rating: 4.5, userRatingCount: 90 }];
     ok(as.applyLocalRefine("economici", pl).places.map((p) => p.id).join() === "y" && as.applyLocalRefine("meno-noti", pl).places[0].id === "y" && as.applyLocalRefine("aperti", pl).places.map((p) => p.id).join() === "x", "assistente: filtri sui risultati già avuti");
+    { const ig = as.applyLocalRefine("aperti", [{ ...pl[1] }, { ...pl[0], id: "z", openNow: null }]);
+      ok(ig.places.map((p) => p.id).join() === "z" && /non si sanno gli orari/.test(ig.note), "assistente: nessuno aperto ma orari non noti (giorno di festa) → quelli, detto chiaro, mai lista vuota"); }
     ok(as.applyLocalRefine("vicini", pl, null) === null && as.applyLocalRefine("economici", [pl[0]]) === null, "assistente: senza dati (posizione, prezzi) si dice o si cerca di nuovo, niente di inventato");
   }
 

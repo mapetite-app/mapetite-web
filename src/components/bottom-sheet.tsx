@@ -695,7 +695,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
         </button>
       )}
       {festaAttiva && !festaNota && (
-        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari delle feste non noti: chiedi prima di andare</span>
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari delle feste non noti</span>
       )}
     </div>
   );
@@ -761,7 +761,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
       )}
       {/* Revisore 29/11 (4): solo testo con ⓘ, in coda alla fila: non sembra un filtro da toccare. */}
       {festaAttiva && !festaNota && (
-        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari delle feste non noti: chiedi prima di andare</span>
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari delle feste non noti</span>
       )}
       {/* Margine in fondo alla riga: l'ultimo filtro non tocca il bordo dello schermo (revisore 4/11). */}
       <span aria-hidden className="w-3 shrink-0" />

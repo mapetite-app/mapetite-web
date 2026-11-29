@@ -30,6 +30,7 @@ import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
 import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, recensioneCitabile, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
+import { isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
 import { apertoIl, orariDelGiorno, prossimaApertura, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
 import { salvatoDa } from "@/lib/ricordo-salvato";
@@ -852,7 +853,8 @@ export default function VenueSheet({
     const stanotte = oggi != null && oggi !== orariDelGiorno(venue.orari, new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate(), 12));
     // Con gli orari, aperto/chiuso si calcola adesso (la scheda può restare aperta a lungo);
     // senza, vale quello che Google ha detto alla ricerca.
-    const aperto = apertoIl(venue.orari, adesso) ?? openNow;
+    // Proposta 97 (revisore 29/11): il giorno di festa gli orari di tutti i giorni non valgono, solo quello che dice Google.
+    const aperto = isGiornoFesta(oggiPerFeste()) ? openNow : apertoIl(venue.orari, adesso) ?? openNow;
     const riapre = aperto === false ? prossimaApertura(venue.orari, adesso) : null;
     const chiude = aperto === true ? prossimaChiusura(venue.orari, adesso) : null;
     const tabs = [

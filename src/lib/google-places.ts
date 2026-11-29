@@ -3,7 +3,7 @@ import { dedupeSamePlace } from "@/lib/dedupe-places";
 import { CATEGORY_TYPE_MAP } from "@/lib/category-types";
 import { refineCategory } from "@/lib/refine-category";
 import { GOOGLE_ATTRIBUTES, isOpenAt, type GoogleAttribute, type WeekTime } from "@/lib/filter-options";
-import { apertoInFesta, apertoOraInFesta, oggiPerFeste, type InfoFeste } from "@/lib/feste-orari";
+import { apertoInFesta, apertoOraInFesta, isGiornoFesta, oggiPerFeste, type InfoFeste } from "@/lib/feste-orari";
 // Costo: la richiesta è già nella fascia più cara ("Text Search Enterprise + Atmosphere", per
 // reviews ed editorialSummary) e Google fattura la fascia più alta tra i campi chiesti, una volta per
 // richiesta. I campi delle caratteristiche (outdoorSeating, allowsDogs…) sono della stessa fascia
@@ -240,6 +240,7 @@ export async function searchGooglePlaces(
   const mapped: PlaceResult[] = (data.places ?? []).map(mapGooglePlace);
 
   const excludedByChoice: string[] = [];
+  const festaOggi = isGiornoFesta(oggiPerFeste());
   const filtered = dedupeSamePlace(mapped).filter((p) => {
     // Pavimento di qualita': sempre attivo, prima dei filtri utente.
     if ((p.rating ?? 0) < FLOOR_RATING) return false;
@@ -251,7 +252,8 @@ export async function searchGooglePlaces(
     // recensiti: escluderli lasciava solo i posti più documentati, cioè i più famosi (VISIONE.md).
     if (minPriceLevel != null && p.priceLevel != null && p.priceLevel < minPriceLevel) return false;
     if (maxPriceLevel != null && p.priceLevel != null && p.priceLevel > maxPriceLevel) return false;
-    if (openNowOnly === true && openAt == null && p.openNow !== true) return false;
+    // Il giorno di festa senza orari delle feste "Aperto ora" non si sa (null): nel dubbio il locale resta (revisore 29/11).
+    if (openNowOnly === true && openAt == null && (festaOggi ? p.openNow === false : p.openNow !== true)) return false;
     // Caratteristiche e orario scelti: nel dubbio (dato assente su Google) il locale resta.
     const noAttr = requiredAttributes?.find((a) => p.attributes?.[a] === false);
     if (noAttr) { excludedByChoice.push(`${p.name} (${noAttr}=false)`); return false; }
