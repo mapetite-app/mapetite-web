@@ -1,0 +1,82 @@
+// Proposta 97 "Aperto a Natale?" (PROBLEMI.md 39): in "Stasera dove andiamo?" i giorni di festa vicini
+// ("Il 25 a pranzo", "Il 31 sera"…) come ore da scegliere. Per un giorno di festa un salvato è "aperto" o
+// "chiuso" SOLO se il locale ha detto a Google gli orari di quel giorno (specialDays, che Google dà per i
+// 7 giorni coperti da currentOpeningHours); mai dedotto dagli orari di tutti i giorni: allora "non ancora noti".
+// Senza import con "@/": il giro automatico lo importa direttamente con Node.
+import type { OraStasera } from "./ore-stasera";
+
+type Punto = { day?: number; hour?: number; minute?: number; date?: { year?: number; month?: number; day?: number } };
+type Periodo = { open?: Punto; close?: Punto };
+export type InfoFeste = { speciali: string[]; correnti: Periodo[] | null; tel: string | null };
+
+// Giorno (MM-GG), etichetta e ora tipica del pasto. Il 24 e il 31 la sera, gli altri a pranzo.
+const FESTE: { md: string; id: string; label: string; riepilogo: string; hour: number; minute: number }[] = [
+  { md: "12-24", id: "f1224", label: "Il 24 sera", riepilogo: "il 24 sera", hour: 20, minute: 30 },
+  { md: "12-25", id: "f1225", label: "Il 25 a pranzo", riepilogo: "il 25 a pranzo", hour: 13, minute: 0 },
+  { md: "12-26", id: "f1226", label: "Il 26 a pranzo", riepilogo: "il 26 a pranzo", hour: 13, minute: 0 },
+  { md: "12-31", id: "f1231", label: "Il 31 sera", riepilogo: "il 31 sera", hour: 21, minute: 0 },
+  { md: "01-01", id: "f0101", label: "Il 1° a pranzo", riepilogo: "il 1° a pranzo", hour: 13, minute: 0 },
+  { md: "01-06", id: "f0106", label: "Il 6 a pranzo", riepilogo: "il 6 a pranzo", hour: 13, minute: 0 },
+];
+// Google copre oggi e i 6 giorni dopo: oltre, il giorno non si propone (diremmo solo "non ancora noti").
+const FINESTRA = 6;
+
+const giornoUtc = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN;
+};
+const isoDa = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export function isFesta(id: string | null | undefined): boolean {
+  return !!id && FESTE.some((f) => f.id === id);
+}
+
+/** Le feste da proporre con `oggi` ("AAAA-MM-GG", ora di Roma) e i minuti passati da mezzanotte: solo quelle
+ *  da oggi a 6 giorni dopo; quella di oggi solo se mancano almeno 30 minuti. */
+export function oreFeste(oggi: string, adessoMin: number): (OraStasera & { data: string })[] {
+  const base = giornoUtc(oggi);
+  if (Number.isNaN(base)) return [];
+  const out: (OraStasera & { data: string })[] = [];
+  for (let i = 0; i <= FINESTRA; i++) {
+    const ms = base + i * 86_400_000;
+    const data = isoDa(ms);
+    const f = FESTE.find((x) => x.md === data.slice(5));
+    if (!f) continue;
+    if (i === 0 && f.hour * 60 + f.minute < adessoMin + 30) continue;
+    out.push({ id: f.id, label: f.label, riepilogo: f.riepilogo, data, t: { day: new Date(ms).getUTCDay(), hour: f.hour, minute: f.minute } });
+  }
+  return out;
+}
+
+/** La festa scelta, ricalcolata al tocco (null se ormai fuori dalla finestra o passata). */
+export function festaAlTocco(id: string, oggi: string, adessoMin: number): (OraStasera & { data: string }) | null {
+  return oreFeste(oggi, adessoMin).find((o) => o.id === id) ?? null;
+}
+
+const minutiDi = (p: Punto | undefined, fallbackData: string): number | null => {
+  if (!p) return null;
+  const d = p.date?.year && p.date.month && p.date.day ? Date.UTC(p.date.year, p.date.month - 1, p.date.day) : giornoUtc(fallbackData);
+  if (Number.isNaN(d)) return null;
+  return d / 60_000 + (p.hour ?? 0) * 60 + (p.minute ?? 0);
+};
+
+/** Aperto quel giorno a quell'ora? true/false solo se il locale ha detto a Google gli orari di quel giorno;
+ *  null = non ancora noti (nessun orario delle feste, o periodi senza data). */
+export function apertoInFesta(info: InfoFeste | null | undefined, data: string, hour: number, minute: number): boolean | null {
+  if (!info || !info.speciali.includes(data)) return null;
+  const periodi = info.correnti ?? [];
+  // Senza le date sui periodi non si sa a quale giorno vero si riferiscono: meglio "non ancora noti".
+  if (periodi.length === 0 || !periodi.some((p) => p.open?.date?.year)) return null;
+  const target = giornoUtc(data) / 60_000 + hour * 60 + minute;
+  for (const p of periodi) {
+    if (!p.open?.date?.year) continue;
+    const o = minutiDi(p.open, data);
+    if (o == null) continue;
+    // Senza chiusura: aperto sempre (h24).
+    if (!p.close) { if (target >= o) return true; continue; }
+    const c = minutiDi(p.close, data);
+    if (c == null) continue;
+    if (target >= o && target < c) return true;
+  }
+  return false;
+}

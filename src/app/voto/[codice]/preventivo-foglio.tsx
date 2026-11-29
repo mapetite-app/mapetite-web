@@ -52,11 +52,16 @@ export default function PreventivoFoglio({ stato, posto, telefono, nome, onChies
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(posto.nome)}${posto.gid ? `&query_place_id=${encodeURIComponent(posto.gid)}` : ""}`;
 
   // Il fuoco va nel foglio (Esc chiude) e la pagina sotto non scorre.
+  // Alla chiusura il fuoco torna al tasto che ha aperto il foglio.
   useEffect(() => {
+    const tasto = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     foglio.current?.focus();
     const prima = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prima; };
+    return () => {
+      document.body.style.overflow = prima;
+      if (tasto?.isConnected) tasto.focus({ preventScroll: true });
+    };
   }, []);
 
   const fatto = (via: string) => {
@@ -64,7 +69,8 @@ export default function PreventivoFoglio({ stato, posto, telefono, nome, onChies
     onChiesto();
   };
   const copia = async () => {
-    try { await navigator.clipboard.writeText(testo); setCopiato(true); fatto("copiato"); } catch { /* resta da leggere nell'anteprima */ }
+    // Copiare non vuol dire aver mandato: il segno "chiesto" lo mette chi organizza, col tasto sotto.
+    try { await navigator.clipboard.writeText(testo); setCopiato(true); trackFeature("preventivo", { stato: "copiato" }); } catch { /* resta da leggere nell'anteprima */ }
   };
   const tocca = (e: Esigenza) => setEsigenze((xs) => (xs.includes(e) ? xs.filter((x) => x !== e) : [...xs, e]));
   // Un secondo tocco sulla scelta fatta la toglie: si può sempre tornare a "non detto".
@@ -169,8 +175,8 @@ export default function PreventivoFoglio({ stato, posto, telefono, nome, onChies
               </a>
             )}
           </div>
-          {chiamato && (
-            <button type="button" data-testid="preventivo-segna" onClick={() => { fatto("telefono"); onClose(); }} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-pill bg-surface px-4 font-display text-sm font-semibold text-brand">
+          {(chiamato || copiato) && (
+            <button type="button" data-testid="preventivo-segna" onClick={() => { fatto(chiamato ? "telefono" : "copiato"); onClose(); }} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-pill bg-surface px-4 font-display text-sm font-semibold text-brand">
               <Check size={15} aria-hidden /> Segna come chiesto
             </button>
           )}

@@ -333,7 +333,7 @@ for (const [label, sel] of [["Indicazioni", "a[aria-label^='Indicazioni']"], ["S
 ok(await page.locator("img[alt='Terrazza Uno']").first().isVisible(), "scheda: foto in cima alla scheda");
 ok(await page.getByText("Foto: Maria R.").isVisible(), "scheda: autore della foto indicato (condizioni Google)");
 ok(((await page.getByRole("link", { name: /su Google Maps/ }).first().getAttribute("href")) ?? "").includes("query_place_id=P1"), "scheda: link a orari e foto su Google Maps con il Place ID");
-ok((await page.locator("a[href^='tel:']").first().getAttribute("href")) === "tel:+390612345678", "scheda: numero ripulito per tel:");
+ok((await page.locator("a[href^='tel:']").first().getAttribute("href")) === "tel:0612345678", "scheda: numero ripulito per tel:");
 await page.evaluate(() => { window.__copied = null; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } }); });
 await page.getByTestId("copia-indirizzo").click();
 ok((await page.getByTestId("copia-indirizzo").textContent())?.includes("✓ Copiato") && (await page.evaluate(() => window.__copied)) === "Via di Prova 1, Roma", "scheda: tocco sull'indirizzo lo copia");
@@ -4135,6 +4135,56 @@ else {
       await op.getByTestId("stasera-proponi").click();
       await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 }).catch(() => {});
       ok((await op.getByTestId("stasera-proposta").count()) === 3 && await op.getByTestId("stasera-orari-ko").isVisible().catch(() => false), "stasera, a che ora: orari non disponibili → 3 proposte come prima e 'controlla prima di andare'");
+      await oc.close();
+    }
+
+    // Proposta 97 "Aperto a Natale?" (29/11): i giorni di festa vicini tra le ore; "aperto" o "chiuso" solo con gli
+    // orari delle feste detti a Google (specialDays, 7 giorni), sennò "non ancora noti" e Chiama. Mai dedotto.
+    {
+      const fo = await import(new URL("../../src/lib/feste-orari.ts", import.meta.url).href);
+      const lab = (d, m) => fo.oreFeste(d, m).map((o) => o.label).join("|");
+      ok(lab("2026-12-20", 600) === "Il 24 sera|Il 25 a pranzo|Il 26 a pranzo" && lab("2026-12-17", 600) === "" && lab("2026-11-29", 600) === "" && lab("2026-12-25", 14 * 60) === "Il 26 a pranzo|Il 31 sera" && lab("2026-12-30", 600) === "Il 31 sera|Il 1° a pranzo" && lab("2027-01-05", 600) === "Il 6 a pranzo" && lab("2027-01-07", 600) === "",
+        `feste (97): i giorni compaiono solo nei 7 giorni coperti da Google (${lab("2026-12-20", 600)} / ${lab("2026-12-25", 14 * 60)} / ${lab("2026-12-30", 600)})`);
+      const f25 = fo.oreFeste("2026-12-20", 600).find((o) => o.id === "f1225");
+      ok(f25?.data === "2026-12-25" && f25.t.day === 5 && f25.t.hour === 13, `feste (97): il 25/12/2026 è un venerdì, a pranzo alle 13 (${JSON.stringify(f25?.t)})`);
+      const d = (dd, h, m = 0) => ({ date: { year: 2026, month: 12, day: dd }, day: 5, hour: h, minute: m });
+      const aperto = { speciali: ["2026-12-25"], correnti: [{ open: d(25, 12), close: d(25, 15) }], tel: null };
+      const soloSera = { speciali: ["2026-12-25"], correnti: [{ open: d(25, 19), close: d(25, 23) }, { open: d(24, 19), close: d(25, 1) }], tel: null };
+      const senzaFeste = { speciali: [], correnti: [{ open: d(25, 0), close: d(25, 23, 59) }], tel: null };
+      const senzaDate = { speciali: ["2026-12-25"], correnti: [{ open: { day: 5, hour: 12 }, close: { day: 5, hour: 15 } }], tel: null };
+      ok(fo.apertoInFesta(aperto, "2026-12-25", 13, 0) === true && fo.apertoInFesta(soloSera, "2026-12-25", 13, 0) === false && fo.apertoInFesta(soloSera, "2026-12-25", 0, 30) === true && fo.apertoInFesta(senzaFeste, "2026-12-25", 13, 0) === null && fo.apertoInFesta(senzaDate, "2026-12-25", 13, 0) === null && fo.apertoInFesta(undefined, "2026-12-25", 13, 0) === null && fo.apertoInFesta(aperto, "2026-12-26", 13, 0) === null,
+        "feste (97): aperto/chiuso solo con gli orari delle feste datati; orari di tutti i giorni o senza data → 'non ancora noti'");
+      const oc = await stCtx();
+      const chieste = [];
+      const info = { G1: aperto, GS03: soloSera };
+      await oc.route("**/api/stasera/orari", (r) => { const ids = r.request().postDataJSON().ids; chieste.push(ids);
+        return r.fulfill({ json: { orari: Object.fromEntries(ids.map((g) => [g, [{ open: { day: 0, hour: 0, minute: 0 } }]])), feste: Object.fromEntries(ids.map((g) => [g, info[g] ?? { ...senzaFeste, tel: "06 1234 5678" }])) } }); });
+      const op = await oc.newPage();
+      op.on("pageerror", (e) => errors.push(e.message));
+      // Oggi vero (29/11): nessun giorno di festa tra le ore.
+      await op.goto(`${BASE}/stasera`, { waitUntil: "networkidle" });
+      await op.getByTestId("stasera-proponi").waitFor({ timeout: 6000 }).catch(() => {});
+      const vere = await op.getByTestId("stasera-ora").getByRole("button").allInnerTexts();
+      const oggiVero = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
+      ok(fo.oreFeste(oggiVero, 0).length > 0 || !vere.some((t) => /^Il /.test(t)), `feste (97): fuori stagione nessun giorno di festa tra le ore (${vere.join(" | ")})`);
+      await op.goto(`${BASE}/stasera?oggi=2026-12-20`, { waitUntil: "networkidle" });
+      await op.getByTestId("stasera-proponi").waitFor({ timeout: 6000 }).catch(() => {});
+      const ore = await op.getByTestId("stasera-ora").getByRole("button").allInnerTexts();
+      ok(["Il 24 sera", "Il 25 a pranzo", "Il 26 a pranzo"].every((x) => ore.includes(x)), `feste (97): con il 20/12 tra le ore il 24 sera, il 25 e il 26 a pranzo (${ore.join(" | ")})`);
+      await op.getByTestId("stasera-ora").getByRole("button", { name: "Il 25 a pranzo" }).click();
+      await op.getByTestId("stasera-proponi").click();
+      await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 }).catch(() => {});
+      const titolo = ((await op.locator("h1").first().textContent()) ?? "").trim();
+      const nomi = await op.getByTestId("stasera-proposta").locator("h2").allInnerTexts();
+      const primo = op.getByTestId("stasera-proposta").first();
+      const rigaPrimo = ((await primo.getByTestId("stasera-orario").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
+      ok(titolo.endsWith("per il 25 a pranzo") && nomi[0] === "Terrazza Uno" && !nomi.includes("Enoteca Tre") && rigaPrimo === "Aperto il 25 a pranzo · orari delle feste di Google", `feste (97): prima chi è aperto il 25 secondo Google, chi è chiuso quel giorno non c'è (${titolo} / ${nomi.join(" | ")} / ${rigaPrimo})`);
+      const altri = op.getByTestId("stasera-proposta").nth(1);
+      ok(nomi.length >= 2 && (await altri.getByTestId("stasera-festa-ignoto").innerText()).trim() === "Orari delle feste non ancora noti" && (await altri.getByTestId("stasera-chiama").getAttribute("href")) === "tel:0612345678" && (await altri.getByTestId("stasera-orario").count()) === 0 && (await primo.getByTestId("stasera-chiama").count()) === 0,
+        `feste (97): senza orari delle feste "non ancora noti" e Chiama, mai "aperto" (${await altri.getByTestId("stasera-chiama").getAttribute("href").catch(() => "")})`);
+      { const b = await op.evaluate(() => { const bassi = [...document.querySelectorAll("[data-testid=stasera-proposta] a")].filter((x) => x.getBoundingClientRect().height < 44).length; return { o: document.documentElement.scrollWidth - innerWidth, bassi }; });
+        ok(b.o <= 0 && b.bassi === 0 && chieste.flat().length <= 10, `feste (97) a 390 px: niente sbordamenti, tocchi da 44 px, letture entro il tetto del tocco (${b.o} / ${b.bassi} / ${chieste.flat().length})`); }
+      await op.screenshot({ path: `${OUT}/97b-feste-stasera.png` });
       await oc.close();
     }
 
@@ -12999,11 +13049,18 @@ else {
       const h = (await pf.getByTestId("preventivo-maps").getAttribute("href").catch(() => "")) ?? "";
       const nota = ((await pf.getByTestId("preventivo-nota").textContent().catch(() => "")) ?? "").trim();
       ok(!!c && !!g && Math.abs(c.y - g.y) < 2 && h === "https://www.google.com/maps/search/?api=1&query=Pizzeria%20Quarta&query_place_id=T4" && nota === "Copia il messaggio e mandalo al locale." && (await pf.getByTestId("preventivo-chiama").count()) === 0, `preventivo: senza telefono Copia e 'Apri su Maps' affiancati, con la riga per il locale (${h} / ${nota})`); }
-    // Esc chiude (il fuoco è nel foglio); mentre è aperto la pagina sotto non scorre.
+    // Copia non segna da sola: compare "Segna come chiesto", il candidato resta senza segno.
+    await pf.evaluate(() => { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { window.__prevCopiato = t; } } }); });
+    await pf.getByTestId("preventivo-copia").click();
+    await pf.getByTestId("preventivo-segna").waitFor({ timeout: 2000 }).catch(() => {});
+    ok(((await pf.getByTestId("preventivo-copia").innerText()).trim() === "Copiato") && await pf.getByTestId("preventivo-segna").isVisible() && ((await mp.evaluate(() => window.__prevCopiato ?? "")) ?? "").includes("preventivo") && (await segnato("T4")) === "", `preventivo: Copia copia il messaggio e propone 'Segna come chiesto', senza segnare da sola (${await segnato("T4")})`);
+    // Esc chiude (il fuoco è nel foglio); mentre è aperto la pagina sotto non scorre; il fuoco torna al tasto.
     const blocco = await mp.evaluate(() => document.body.style.overflow);
     await mp.keyboard.press("Escape");
     await pf.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
     ok(blocco === "hidden" && (await pf.count()) === 0 && (await mp.evaluate(() => document.body.style.overflow)) !== "hidden", `preventivo: Esc chiude il foglio, la pagina sotto è bloccata solo mentre è aperto (${blocco})`);
+    { const f = await mp.evaluate(() => { const a = document.activeElement; return a?.getAttribute("data-testid") === "preventivo-apri" ? a.getAttribute("data-id") : (a?.getAttribute("data-testid") ?? a?.tagName ?? ""); });
+      ok(f === "T4" && (await segnato("T4")) === "", `preventivo: chiuso il foglio il fuoco torna al suo tasto, e dopo Copia senza segno il candidato resta da chiedere (${f})`); }
     // Il cellulare: si parte senza giorno né pasto, dai 4 che hanno votato; il messaggio non inventa niente.
     await apri("T3");
     const base = Number(((await pf.getByTestId("preventivo-persone").innerText()).match(/\d+/) ?? ["0"])[0]);
@@ -13616,7 +13673,7 @@ else {
   await cp.screenshot({ path: `${OUT}/91b-celiaco-attenzione.png` });
   await apri("Osteria Muta");
   { const t = await testo(); const h = (await cp.getByTestId("glutine-chiama").boundingBox())?.height ?? 0;
-    ok(t.includes("Nessuna recensione ne parla") && t.includes("Chiedi al locale prima di andare.") && (await cp.getByTestId("glutine-chiama").getAttribute("href")) === "tel:+390612345678" && h >= 44, `celiaco scheda: 'nessuna recensione ne parla' con Chiama da 44px (${t}, ${Math.round(h)}px)`); }
+    ok(t.includes("Nessuna recensione ne parla") && t.includes("Chiedi al locale prima di andare.") && (await cp.getByTestId("glutine-chiama").getAttribute("href")) === "tel:0612345678" && h >= 44, `celiaco scheda: 'nessuna recensione ne parla' con Chiama da 44px (${t}, ${Math.round(h)}px)`); }
   await cp.screenshot({ path: `${OUT}/91c-celiaco-niente.png` });
   await apri("Osteria Muta", 360);
   { const w = await cp.evaluate(() => document.documentElement.scrollWidth); const b = await cp.getByTestId("glutine-scheda").boundingBox(); ok(w <= 360 && b != null && b.x >= 0 && b.x + b.width <= 360, `celiaco scheda a 360px: niente scorrimento orizzontale (${w})`); }

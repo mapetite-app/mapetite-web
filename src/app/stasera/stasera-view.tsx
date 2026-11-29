@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronRight, Clock } from "lucide-react";
+import { ArrowLeft, ChevronRight, Clock, Phone } from "lucide-react";
 import { isOpenAt } from "@/lib/filter-options";
 import { oraAlTocco, oreStasera, type OraStasera } from "@/lib/ore-stasera";
+import { apertoInFesta, festaAlTocco, isFesta, oreFeste, type InfoFeste } from "@/lib/feste-orari";
+import { telHref } from "@/lib/booking";
 import type { OpeningPeriods } from "@/lib/google-places";
 import { createClient } from "@/lib/supabase/client";
 import { getCategoryEmoji } from "@/lib/emoji";
@@ -28,6 +30,20 @@ import {
   type SavedSpot,
 } from "@/lib/stasera";
 import { verdettoSenzaGlutine } from "@/lib/glutine-schermo";
+
+// Proposta 97: la data di oggi (ora di Roma) e i minuti da mezzanotte. Per la demo `?oggi=2026-12-20`
+// finge solo la data (le ore delle feste in pagina); gli orari restano quelli veri di Google, quindi un
+// giorno fuori dai 7 coperti da Google resta "non ancora noto": mai un "aperto" inventato.
+const romeMin = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+function oggiEMinuti(): { oggi: string; min: number } {
+  let oggi = oggiRoma();
+  try {
+    const q = new URLSearchParams(window.location.search).get("oggi");
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) oggi = q;
+  } catch { /* la data vera */ }
+  const [h, m] = romeMin.format(new Date()).split(":").map(Number);
+  return { oggi, min: (h % 24) * 60 + m };
+}
 
 // Proposta 84: letture degli orari Google al massimo per un tocco di "Proponimi" o "Altri 3".
 const LETTURE_PER_TOCCO = 10;
@@ -119,9 +135,12 @@ function Pill({ active, onClick, children, testId }: { active: boolean; onClick:
 }
 
 // Proposta 84: con un'ora scelta, la card dice se a quell'ora è aperto (orari Google) o se non si sa.
-type Orario = { ora: OraStasera; aperto: boolean | null } | null;
+// Proposta 97: in un giorno di festa "aperto" solo con gli orari delle feste detti a Google; se non ci sono,
+// "non ancora noti" e il tasto Chiama (telefono letto da Google nella stessa lettura, mai salvato).
+type Orario = { ora: OraStasera; aperto: boolean | null; tel?: string | null } | null;
 
 function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: string | null; pos: Pos | null; orario: Orario }) {
+  const festa = !!orario && isFesta(orario.ora.id);
   const emoji = getCategoryEmoji(spot.category, spot.name);
   const city = cityFromAddress(spot.address);
   const dist = pos && spot.lat != null && spot.lng != null ? distanceLabel(pos, { lat: spot.lat, lng: spot.lng }) : null;
@@ -147,6 +166,13 @@ function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: st
             <p data-testid="stasera-orario" className="mt-1 flex items-center gap-1 text-[13px] font-semibold text-brand">
               <Clock aria-hidden size={14} className="shrink-0" />
               {orario.ora.id === "adesso" ? "Aperto adesso" : `Aperto ${orario.ora.label.toLowerCase()}`}
+              {festa && <span className="font-normal text-text-muted">{" "}· orari delle feste di Google</span>}
+            </p>
+          )}
+          {festa && orario?.aperto == null && (
+            <p data-testid="stasera-festa-ignoto" className="mt-1 flex items-center gap-1 text-[13px] text-text-muted">
+              <Clock aria-hidden size={14} className="shrink-0" />
+              Orari delle feste non ancora noti
             </p>
           )}
           {(planned || want || done) && (
@@ -190,13 +216,23 @@ function SpotCard({ spot, verdict, pos, orario }: { spot: SavedSpot; verdict: st
         </div>
       )}
 
+      {festa && orario?.aperto == null && orario.tel && (
+        <a
+          href={telHref(orario.tel)}
+          data-testid="stasera-chiama"
+          onClick={() => track("funzione", null, { nome: "feste_chiama" })}
+          className="mt-4 flex min-h-11 items-center justify-center gap-1.5 rounded-pill border border-[#d6dcdc] bg-white font-display text-sm font-semibold text-brand active:scale-[0.98]"
+        >
+          <Phone size={15} aria-hidden /> Chiama e chiedi
+        </a>
+      )}
       <a
         href={directionsUrl(spot)}
         target="_blank"
         rel="noopener noreferrer"
         data-testid="stasera-percorso"
         onClick={() => track("percorso", { id: spot.id, lat: spot.lat ?? undefined, lng: spot.lng ?? undefined }, { fonte: "stasera" })}
-        className="mt-4 flex min-h-11 items-center justify-center rounded-pill bg-brand font-display text-sm font-semibold text-white active:scale-[0.98]"
+        className={`${festa && orario?.aperto == null && orario.tel ? "mt-2" : "mt-4"} flex min-h-11 items-center justify-center rounded-pill bg-brand font-display text-sm font-semibold text-white active:scale-[0.98]`}
       >
         Percorso
       </a>
@@ -227,6 +263,8 @@ export default function StaseraView({ userId }: { userId: string }) {
   // true = zero proposte perché le letture del tocco sono finite, non perché sono tutti chiusi.
   const [controllati, setControllati] = useState(false);
   const [orari, setOrari] = useState<Record<string, OpeningPeriods | null>>({});
+  // Proposta 97: per i salvati già letti, i giorni di festa detti a Google e il telefono (solo in memoria).
+  const [festeInfo, setFesteInfo] = useState<Record<string, InfoFeste>>({});
 
   const load = useCallback(() => {
     let alive = true;
@@ -270,15 +308,20 @@ export default function StaseraView({ userId }: { userId: string }) {
   const matching = useMemo(() => (spots ?? []).filter((s) => matches(s, choices)), [spots, choices]);
   // Le ore si ricalcolano quando arrivano i salvati e a ogni ritorno alle scelte ("Cambia scelte"); quella
   // usata per le proposte si fissa al tocco (revisore 24/11: con la pagina aperta per ore "Adesso" restava vecchio).
+  const ore = useMemo(() => {
+    if (!spots) return [];
+    const { oggi, min } = oggiEMinuti();
+    return [...oreStasera(), ...oreFeste(oggi, min)];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ore = useMemo(() => (spots ? oreStasera() : []), [spots, proposals]);
+  }, [spots, proposals]);
   // Un'ora scelta che nel frattempo è passata (es. "Alle 13" alle 12:35) non vale più: niente ora nascosta.
   const oraValida = ore.some((o) => o.id === oraId) ? oraId : null;
   const [oraUsata, setOraUsata] = useState<OraStasera | null>(null);
   const ora = proposals ? oraUsata : null;
   // undefined = non ancora chiesto; null = orari non noti; true/false da Google.
-  const apertoAlle = (s: SavedSpot, o: OraStasera, cache = orari): boolean | null | undefined => {
+  const apertoAlle = (s: SavedSpot, o: OraStasera, cache = orari, fc = festeInfo): boolean | null | undefined => {
     if (!s.googlePlaceId || !(s.googlePlaceId in cache)) return undefined;
+    if (isFesta(o.id) && o.data) return apertoInFesta(fc[s.googlePlaceId], o.data, o.t.hour, o.t.minute);
     return isOpenAt(cache[s.googlePlaceId], o.t);
   };
   const chiuso = (s: SavedSpot) => !!ora && apertoAlle(s, ora) === false;
@@ -291,14 +334,14 @@ export default function StaseraView({ userId }: { userId: string }) {
   // tiene i primi 3 non chiusi (orari non noti = il posto resta). `budget` vale per tutto il tocco: al massimo
   // LETTURE_PER_TOCCO letture, anche quando "Altri 3" ricomincia il giro (revisore 24/11: si arrivava a 30).
   // Se gli orari non arrivano, si propone come prima. `cache` è una copia degli orari già noti.
-  const scegli = async (skip: Set<string>, cache: Record<string, OpeningPeriods | null>, o: OraStasera | null, budget: { n: number }): Promise<{ picks: SavedSpot[]; ko: boolean; esaurito: boolean }> => {
+  const scegli = async (skip: Set<string>, cache: Record<string, OpeningPeriods | null>, fc: Record<string, InfoFeste>, o: OraStasera | null, budget: { n: number }): Promise<{ picks: SavedSpot[]; ko: boolean; esaurito: boolean }> => {
     if (!spots) return { picks: [], ko: false, esaurito: false };
     if (!o) return { picks: pickThree(spots, choices, skip), ko: false, esaurito: false };
     let ko = false;
     // Aperti già confermati nel primo giro: nel secondo restano davanti, mai rimescolati via (revisore 25/11).
     let trovati: SavedSpot[] = [];
     for (let giro = 0; giro < 2; giro++) {
-      const salta = new Set([...skip, ...trovati.map((s) => s.id), ...spots.filter((s) => apertoAlle(s, o, cache) === false).map((s) => s.id)]);
+      const salta = new Set([...skip, ...trovati.map((s) => s.id), ...spots.filter((s) => apertoAlle(s, o, cache, fc) === false).map((s) => s.id)]);
       const cand = [...trovati, ...pickThree(spots, choices, salta, 5 - trovati.length)];
       const daChiedere = cand.map((s) => s.googlePlaceId).filter((g): g is string => !!g && !(g in cache)).slice(0, Math.max(0, budget.n));
       if (daChiedere.length > 0) {
@@ -306,7 +349,8 @@ export default function StaseraView({ userId }: { userId: string }) {
         try {
           const r = await fetch("/api/stasera/orari", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: daChiedere }) });
           if (!r.ok) throw new Error(`orari ${r.status}`);
-          const j = (await r.json()) as { orari?: Record<string, OpeningPeriods | null> };
+          const j = (await r.json()) as { orari?: Record<string, OpeningPeriods | null>; feste?: Record<string, InfoFeste> };
+          for (const [g, f] of Object.entries(j.feste ?? {})) if (f && Array.isArray(f.speciali)) fc[g] = f;
           for (const g of daChiedere) {
             if (j.orari && g in j.orari) cache[g] = j.orari[g];
             else ko = true; // oltre il tetto del giorno: orari non noti, il posto resta
@@ -318,10 +362,10 @@ export default function StaseraView({ userId }: { userId: string }) {
       }
       // Un posto mai controllato (letture del tocco finite) non si propone come se fosse aperto (revisore 24/11):
       // resta solo se gli orari non sono arrivati per un errore (ko) o se non ha un Place ID.
-      const visto = (s: SavedSpot) => apertoAlle(s, o, cache) !== undefined || !s.googlePlaceId || ko;
+      const visto = (s: SavedSpot) => apertoAlle(s, o, cache, fc) !== undefined || !s.googlePlaceId || ko;
       // Prima gli aperti confermati, poi (solo con l'avviso) quelli senza orari; dentro ogni gruppo l'ordine del gusto.
-      const buoni = cand.filter((s) => visto(s) && apertoAlle(s, o, cache) !== false);
-      const picks = [...buoni.filter((s) => apertoAlle(s, o, cache) === true), ...buoni.filter((s) => apertoAlle(s, o, cache) !== true)].slice(0, 3);
+      const buoni = cand.filter((s) => visto(s) && apertoAlle(s, o, cache, fc) !== false);
+      const picks = [...buoni.filter((s) => apertoAlle(s, o, cache, fc) === true), ...buoni.filter((s) => apertoAlle(s, o, cache, fc) !== true)].slice(0, 3);
       // Zero proposte con salvati ancora da controllare (oltre a questi candidati): non è "tutti chiusi".
       const esaurito = picks.length === 0 && spots.some((s) => matches(s, choices) && !skip.has(s.id) && !visto(s));
       // Meno di 3 aperti e letture ancora disponibili: secondo giro sui prossimi salvati (revisore 25/11).
@@ -332,7 +376,12 @@ export default function StaseraView({ userId }: { userId: string }) {
   };
 
   // L'ora scelta, ricalcolata adesso; resta valida finché non è passata (es. "Alle 20" alle 20:10 vale "Adesso").
-  const oraDelTocco = (id: string | null): OraStasera | null => (id ? oraAlTocco(id) : null);
+  // Un giorno di festa ormai passato o fuori dai 7 giorni coperti da Google vale "qualsiasi ora".
+  const oraDelTocco = (id: string | null): OraStasera | null => {
+    if (!id) return null;
+    if (isFesta(id)) { const { oggi, min } = oggiEMinuti(); return festaAlTocco(id, oggi, min); }
+    return oraAlTocco(id);
+  };
 
   const propose = async (id: string | null = oraValida) => {
     if (!spots || occupato.current) return;
@@ -340,8 +389,10 @@ export default function StaseraView({ userId }: { userId: string }) {
     setControllo(true);
     const o = oraDelTocco(id);
     const cache = { ...orari };
-    const { picks, ko, esaurito } = await scegli(new Set(), cache, o, { n: LETTURE_PER_TOCCO });
+    const fc = { ...festeInfo };
+    const { picks, ko, esaurito } = await scegli(new Set(), cache, fc, o, { n: LETTURE_PER_TOCCO });
     setOrari(cache);
+    setFesteInfo(fc);
     setControllati(esaurito);
     setOraUsata(o);
     setControllo(false);
@@ -359,20 +410,22 @@ export default function StaseraView({ userId }: { userId: string }) {
     setControllo(true);
     const o = oraUsata;
     const cache = { ...orari };
+    const fc = { ...festeInfo };
     const budget = { n: LETTURE_PER_TOCCO };
-    const primo = await scegli(shown, cache, o, budget);
+    const primo = await scegli(shown, cache, fc, o, budget);
     let { picks, ko } = primo;
     let nextShown = new Set([...shown, ...picks.map((p) => p.id)]);
     let again = false;
     // Letture finite con salvati ancora da controllare: non si ricomincia il giro ("Altri 3" continua).
     if (picks.length === 0 && !primo.esaurito) {
       // Visti tutti: si ricomincia il giro, evitando di riproporre subito gli stessi.
-      ({ picks, ko } = await scegli(new Set(proposals.map((p) => p.id)), cache, o, budget));
-      if (picks.length === 0) ({ picks, ko } = await scegli(new Set(), cache, o, budget));
+      ({ picks, ko } = await scegli(new Set(proposals.map((p) => p.id)), cache, fc, o, budget));
+      if (picks.length === 0) ({ picks, ko } = await scegli(new Set(), cache, fc, o, budget));
       nextShown = new Set(picks.map((p) => p.id));
       again = true;
     }
     setOrari(cache);
+    setFesteInfo(fc);
     setControllati(primo.esaurito);
     setControllo(false);
     occupato.current = false;
@@ -385,7 +438,7 @@ export default function StaseraView({ userId }: { userId: string }) {
 
   // "Alle 13" è il pranzo: il titolo non dice "per stasera".
   // "Adesso" di giorno: "per adesso" (revisore 24/11).
-  const quando = ora?.id === "13" ? "per pranzo" : ora?.id === "adesso" && ora.t.hour < 17 ? "per adesso" : "per stasera";
+  const quando = ora && isFesta(ora.id) ? `per ${ora.riepilogo}` : ora?.id === "13" ? "per pranzo" : ora?.id === "adesso" && ora.t.hour < 17 ? "per adesso" : "per stasera";
   const summary = [occasion ? tagDisplay(occasion) : "Qualsiasi occasione", city ? `a ${city}` : choices.near ? "vicino a te" : "ovunque", onlyNew ? "da provare" : "anche dove sono stato", soloPosto ? "dove c'è posto" : null, ora?.riepilogo ?? null].filter(Boolean).join(" · ");
 
   return (
@@ -449,7 +502,7 @@ export default function StaseraView({ userId }: { userId: string }) {
             )}
             <ul className="mt-5 space-y-3">
               {proposals.map((s) => (
-                <SpotCard key={s.id} spot={s} verdict={s.googlePlaceId ? verdicts[s.googlePlaceId] ?? null : null} pos={pos} orario={ora ? { ora, aperto: apertoAlle(s, ora) ?? null } : null} />
+                <SpotCard key={s.id} spot={s} verdict={s.googlePlaceId ? verdicts[s.googlePlaceId] ?? null : null} pos={pos} orario={ora ? { ora, aperto: apertoAlle(s, ora) ?? null, tel: s.googlePlaceId ? festeInfo[s.googlePlaceId]?.tel ?? null : null } : null} />
               ))}
             </ul>
             <div className="sticky bottom-[var(--nav-height-mobile)] -mx-4 mt-5 flex gap-2 bg-gradient-to-t from-[#f6f7f7] from-60% to-transparent px-4 pb-[calc(0.75rem+var(--nav-sporgenza))] pt-6">
