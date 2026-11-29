@@ -1009,6 +1009,8 @@ ok(JSON.stringify(filterBody?.cuisines) === '["romana"]' && filterBody?.occasion
   `filtri: le nuove scelte arrivano al server (${JSON.stringify({ c: filterBody?.cuisines, o: filterBody?.occasion, f: filterBody?.features, a: filterBody?.openAt })})`);
 ok(/cucina romana/.test(filterBody?.query ?? "") && /romantico/.test(filterBody?.query ?? "") && /terrazza/.test(filterBody?.query ?? "") && !/cani/i.test(filterBody?.query ?? ""), `filtri: cucina, occasione e terrazza nel testo per Google, i cani solo come campo (${filterBody?.query})`);
 ok((await page.getByTestId("intestazione-lista").textContent()) === "Filtri: cucina romana · appuntamento romantico · terrazza / rooftop, cani ammessi · aperti stasera alle 21", `filtri: il riepilogo mostra le nuove scelte (${await page.getByTestId("intestazione-lista").textContent()})`);
+// 29/11 sera: con "Stasera alle 21" le card non dicono "Chiuso ora" accanto a "aperti stasera alle 21".
+ok((await page.getByTestId("chiuso-ora").count()) === 0, "filtri: con un'ora scelta nessuna card dice 'Chiuso ora'");
 // A 360 px il pannello resta usabile: niente scorrimento di lato, scelte comode, pulsante raggiungibile.
 await page.setViewportSize({ width: 360, height: 740 });
 await page.getByRole("button", { name: "Filtri", exact: true }).click();
@@ -4234,7 +4236,7 @@ else {
         ok(b.o <= 0 && b.bassi === 0 && chieste.flat().length <= 10, `feste (97) a 390 px: niente sbordamenti, tocchi da 44 px, letture entro il tetto del tocco (${b.o} / ${b.bassi} / ${chieste.flat().length})`); }
       await op.screenshot({ path: `${OUT}/97b-feste-stasera.png` });
       { const mf = ((await primo.getByTestId("stasera-menu-feste").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-        ok(mf.replace(/^🎄\s*/, "") === "Menu feste 65 € · bevande incl. · dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
+        ok(mf.replace(/^🎄\s*/, "") === "Menu feste 65 € · bevande incl. dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
           `feste (97, minore): il menu delle feste del locale verificato per quel giorno, solo sulla sua card; con un aperto noto niente spiegazione unica (${mf})`); }
       // Il 26 Terrazza Uno non fa il menu: la riga non compare (Google non ha gli orari del 26 per nessuno → spiegazione unica).
       await op.goto(`${BASE}/stasera?oggi=2026-12-20`, { waitUntil: "networkidle" });

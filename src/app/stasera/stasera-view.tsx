@@ -155,8 +155,8 @@ function MenuFesteRiga({ id, data }: { id: string; data: string }) {
       <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center text-[12px] leading-5">🎄</span>
       <span className="min-w-0">
         <span className="whitespace-nowrap">Menu feste {m.prezzo}{"\u00a0"}€{"\u00a0"}·</span>{" "}
-        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}{"\u00a0"}·</span>{" "}
-        <span className="whitespace-nowrap text-text-muted">dice il locale</span>
+        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}</span>{" "}
+        <span className="block whitespace-nowrap text-text-muted">dice il locale</span>
       </span>
     </p>
   );
@@ -519,10 +519,10 @@ export default function StaseraView({ userId }: { userId: string }) {
           </div>
         ) : proposals ? (
           <section aria-label="Proposte per stasera">
-            <h1 className="font-title text-[32px] font-medium leading-tight tracking-tight">
+            <h1 className="font-title text-[32px] font-medium leading-tight tracking-tight text-balance">
               {proposals.length === 0 && controllati ? "Chiusi quelli che ho controllato" : proposals.length === 0 ? `Tutti chiusi ${ora?.id === "adesso" ? "adesso" : ora?.label.toLowerCase() ?? ""}` : proposals.length === 1 ? `Ecco un'idea ${quando}` : `Ecco ${proposals.length} idee ${quando}`}
             </h1>
-            {proposals.length > 0 && <p data-testid="stasera-riepilogo" className="mt-1 text-sm text-text-muted">{summary}</p>}
+            {proposals.length > 0 && <p data-testid="stasera-riepilogo" className="mt-1 text-sm text-text-muted text-pretty">{summary}</p>}
             {restarted && <p data-testid="stasera-ricomincio" className="mt-2 text-sm text-text-muted">Li hai visti tutti: ricomincio il giro.</p>}
             {proposals.length === 0 && (
               <div data-testid="stasera-tutti-chiusi" className="mt-3">
@@ -541,7 +541,7 @@ export default function StaseraView({ userId }: { userId: string }) {
             {tuttiIgnoti && (
               <p data-testid="stasera-feste-tutti-ignoti" role="status" className="mt-2 flex items-start gap-1 text-sm text-text-muted">
                 <Clock aria-hidden size={14} className="mt-[3px] shrink-0" />
-                Orari delle feste non ancora noti: chiedi prima di andare.
+                <span className="text-pretty">Orari delle feste non ancora noti: chiedi prima di andare.</span>
               </p>
             )}
             <ul className="mt-5 space-y-3">

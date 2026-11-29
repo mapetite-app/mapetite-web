@@ -2196,8 +2196,9 @@ export default function MapView({
       for (const p of raw) {
         details[p.id] = {
           userRatingCount: p.userRatingCount ?? null,
-          // Con un giorno di festa nel filtro "adesso" non conta (proposta 97): la card dice quel giorno.
-          openNow: openAt?.data ? null : p.openNow ?? null,
+          // Con un'ora scelta nel filtro ("Stasera alle 21", un giorno di festa) "adesso" non conta: i risultati sono
+          // già quelli aperti a quell'ora, e "Chiuso ora" accanto a "aperti stasera alle 21" confondeva.
+          openNow: openAt ? null : p.openNow ?? null,
           orari: p.orari ?? null,
           websiteUri: p.websiteUri ?? null,
           phone: p.phone ?? null,
