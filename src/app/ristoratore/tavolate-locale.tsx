@@ -82,7 +82,7 @@ export default function TavolateModulo({ placeId, iniziale, verificato, demo }: 
 
       <p className="mt-3 text-sm font-sans text-text">Caparra</p>
       <div role="group" aria-label="Caparra" className="mt-1.5 grid grid-cols-2 gap-1.5">
-        <button type="button" aria-pressed={scelta.caparra === 0} data-testid="tavolate-caparra-no" onClick={() => cambia({ caparra: scelta.caparra === 0 ? null : 0 })} className={chip(scelta.caparra === 0)}>Mai</button>
+        <button type="button" aria-pressed={scelta.caparra === 0} data-testid="tavolate-caparra-no" onClick={() => cambia({ caparra: scelta.caparra === 0 ? null : 0 })} className={chip(scelta.caparra === 0)}>Senza caparra</button>
         <button type="button" aria-pressed={conCaparra} data-testid="tavolate-caparra-si" onClick={() => cambia({ caparra: conCaparra ? null : Math.min(10, tetto) })} className={chip(conCaparra)}>Per i gruppi</button>
       </div>
       {conCaparra && (

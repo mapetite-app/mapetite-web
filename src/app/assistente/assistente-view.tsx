@@ -1,6 +1,5 @@
 "use client";
 
-import { personeDallaRicerca } from "@/lib/tavolate";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, BookmarkCheck, CalendarCheck, ChevronRight, Map as MapIcon, RotateCcw, X } from "lucide-react";
@@ -963,8 +962,9 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
               userPos={c.pos}
               googlePlaceId={openCard.id}
               booking={c.bookingMode ? c.booking : null}
-              // Proposta 95 (settimo revisore 29/11): dalla frase solo le regole del locale, mai "Siete in N".
-              gruppo={c.bookingMode ? personeDallaRicerca(c.lastQuery, (t) => parseBooking(t)) : null}
+              // Proposta 95 (revisori 29/11): le persone lette dalla frase servono solo a capire che è un gruppo (per mostrare
+              // le regole del locale); il numero non si mostra mai (personeVere={false}), quindi niente "Siete in N".
+              gruppo={c.bookingMode ? c.booking?.people ?? null : null}
               personeVere={false}
             />
           </div>

@@ -13284,7 +13284,7 @@ else {
     const vuoti = ["siamo 4 coppie", "siamo in 8 coppie", "siamo 12 adulti e 6 bambini", "siamo 3 famiglie da 4"].filter((f) => bk7.parseBooking(f).people != null);
     ok(vuoti.length === 0 && bk7.parseBooking("per 2 sushi").people === 2 && bk7.parseBooking("in 4 una trattoria").people === 4 && bk7.parseBooking("tavolata da 15").people === 15, `tavolate: coppie, famiglie e adulti+bambini non diventano persone; "per 2 sushi" e "tavolata da 15" sì (${vuoti.join(" | ")})`);
     const src = (await import("node:fs")).readFileSync(new URL("../../src/app/assistente/assistente-view.tsx", import.meta.url), "utf8");
-    ok(src.includes("personeVere={false}") && src.includes("personeDallaRicerca(c.lastQuery"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N'"); }
+    ok(src.includes("personeVere={false}") && src.includes("gruppo={c.bookingMode ? c.booking?.people"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N'"); }
   const P = (a, b, c) => tv.pezziTavolate(tv.pulisciTavolate(a, b, c, "2026-11-28T10:00:00Z")).join(" · ");
   ok(P(14, 10, 48) === "Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima", `tavolate: la riga intera (${P(14, 10, 48)})`);
   ok(P(null, 0, null) === "Senza caparra" && P(null, null, 24) === "Disdetta gratis 24 ore prima", "tavolate: un pezzo solo, con la maiuscola");
