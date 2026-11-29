@@ -4258,7 +4258,7 @@ else {
       await op.getByTestId("stasera-proponi").click();
       await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 }).catch(() => {});
       const righe = await op.getByTestId("stasera-orario").allInnerTexts();
-      const ignoti = await op.getByTestId("stasera-festa-ignoto").count();
+      const ignoti = (await op.getByTestId("stasera-festa-ignoto").count()) + (await op.getByTestId("stasera-feste-tutti-ignoti").count());
       ok(!ore25.includes("Il 25 a pranzo") && ore25.includes("Il 26 a pranzo") && righe.every((t) => t.includes("orari delle feste di Google")) && ignoti >= 1, `feste (97): il 25 stesso "Adesso" usa gli orari delle feste (${ore25.join(" | ")} / ${righe.join(" | ") || "nessun aperto"} / ignoti ${ignoti})`);
       await oc.close();
     }
