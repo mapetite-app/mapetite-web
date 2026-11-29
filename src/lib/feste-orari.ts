@@ -27,6 +27,18 @@ const giornoUtc = (iso: string) => {
 };
 const isoDa = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
+/** "AAAA-MM-GG" più n giorni. */
+export function dataPiuGiorni(iso: string, n: number): string {
+  const b = giornoUtc(iso);
+  return Number.isNaN(b) ? iso : isoDa(b + n * 86_400_000);
+}
+
+/** Le scelte del filtro "Aperto quando?" (proposta 97): domani è una festa → "Domani a pranzo/cena" lasciano il posto
+ *  al giorno di festa con il suo nome ("Il 25 a pranzo"), niente due scelte per lo stesso momento. */
+export function senzaDomaniDiFesta<T extends { id: string }>(scelte: T[], oggi: string): T[] {
+  return isGiornoFesta(dataPiuGiorni(oggi, 1)) ? scelte.filter((s) => !s.id.startsWith("domani-")) : scelte;
+}
+
 export function isFesta(id: string | null | undefined): boolean {
   return !!id && FESTE.some((f) => f.id === id);
 }

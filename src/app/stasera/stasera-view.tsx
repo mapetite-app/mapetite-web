@@ -151,7 +151,7 @@ function MenuFesteRiga({ id, data }: { id: string; data: string }) {
   if (!m) return null;
   return (
     <p data-testid="stasera-menu-feste" className="mt-1 text-[13px] text-text">
-      <span aria-hidden>🎄 </span>Menu delle feste {m.prezzo}{"\u00a0"}€ · bevande{"\u00a0"}{m.bevande ? "incluse" : "escluse"}
+      <span aria-hidden>🎄 </span>Menu feste {m.prezzo}{"\u00a0"}€{"\u00a0"}· bevande{"\u00a0"}{m.bevande ? "incluse" : "escluse"}
       <span className="text-text-muted"> · dice il locale</span>
     </p>
   );
@@ -468,7 +468,7 @@ export default function StaseraView({ userId }: { userId: string }) {
   const quando = ora?.id.startsWith("f") ? `per ${ora.riepilogo}` : ora?.id === "13" ? "per pranzo" : ora?.id === "adesso" && ora.t.hour < 17 ? "per adesso" : "per stasera";
   // Proposta 97 (minore): se nessuna delle proposte ha orari delle feste noti, una sola spiegazione sopra la lista
   // invece della stessa riga ripetuta in ogni card.
-  const tuttiIgnoti = !!ora?.data && !!proposals && proposals.length > 1 && proposals.every((p) => apertoAlle(p, ora) == null);
+  const tuttiIgnoti = !!ora?.data && !!proposals && proposals.length > 1 && !orariKo && proposals.every((p) => apertoAlle(p, ora) === null);
   const summary = [occasion ? tagDisplay(occasion) : "Qualsiasi occasione", city ? `a ${city}` : choices.near ? "vicino a te" : "ovunque", onlyNew ? "da provare" : "anche dove sono stato", soloPosto ? "dove c'è posto" : null, ora?.riepilogo ?? null].filter(Boolean).join(" · ");
 
   return (
@@ -533,7 +533,7 @@ export default function StaseraView({ userId }: { userId: string }) {
             {tuttiIgnoti && (
               <p data-testid="stasera-feste-tutti-ignoti" role="status" className="mt-2 flex items-start gap-1 text-sm text-text-muted">
                 <Clock aria-hidden size={14} className="mt-[3px] shrink-0" />
-                Nessuno di questi ha ancora detto a Google gli orari delle feste: chiama prima di andare.
+                Nessuno di questi ha ancora detto a Google gli orari delle feste: meglio chiedere prima di andare.
               </p>
             )}
             <ul className="mt-5 space-y-3">

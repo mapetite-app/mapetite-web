@@ -6,7 +6,7 @@
 // - "attr": campo booleano di Google (outdoorSeating, allowsDogs…). Stanno nella stessa fascia
 //   "Enterprise + Atmosphere" già pagata per reviews ed editorialSummary: nessun costo in più.
 //   Si esclude un locale SOLO se Google dice esplicitamente false: dato assente = il locale resta.
-import { festaAlTocco, isFesta, oggiPerFeste } from "./feste-orari";
+import { dataPiuGiorni, festaAlTocco, isFesta, isGiornoFesta, oggiPerFeste } from "./feste-orari";
 
 export type GoogleAttribute =
   | "outdoorSeating"
@@ -95,7 +95,11 @@ export function openAtSlot(id: string, now: Date = new Date()): WeekTime | null 
   }
   const o = OPEN_AT.find((x) => x.id === id);
   if (!o) return null;
-  return { day: (now.getDay() + o.dayOffset) % 7, hour: o.hour, minute: o.minute };
+  const slot: WeekTime = { day: (now.getDay() + o.dayOffset) % 7, hour: o.hour, minute: o.minute };
+  // Revisore 29/11: se quel giorno è una festa (il 25 "Stasera alle 21", il 24 "Domani a pranzo") valgono solo gli
+  // orari delle feste detti a Google, mai quelli di tutti i giorni.
+  const giorno = dataPiuGiorni(oggiPerFeste(now), o.dayOffset);
+  return isGiornoFesta(giorno) ? { ...slot, data: giorno } : slot;
 }
 
 const byId = <T extends { id: string }>(list: T[], ids: string[]): T[] =>

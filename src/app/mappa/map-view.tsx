@@ -105,7 +105,8 @@ function filtersSummary(f: Filters): string {
   if (f.minPriceLevel != null) parts.push("€".repeat(f.minPriceLevel));
   if (f.minRating != null) parts.push(`★ ${String(f.minRating).replace(".", ",")}+`);
   if (f.minReviews != null) parts.push(`${f.minReviews}+ recensioni`);
-  if (f.openAt) parts.push(OPEN_AT.find((x) => x.id === f.openAt)?.summary ?? (isFesta(f.openAt) ? festaAlTocco(f.openAt, oggiPerFeste())?.riepilogo : null) ?? "aperti all'ora scelta");
+  // Un giorno di festa ormai fuori dai 7 giorni coperti da Google non filtra niente: l'intestazione non lo dice.
+  if (f.openAt && !(isFesta(f.openAt) && !festaAlTocco(f.openAt, oggiPerFeste()))) parts.push(OPEN_AT.find((x) => x.id === f.openAt)?.summary ?? (isFesta(f.openAt) ? festaAlTocco(f.openAt, oggiPerFeste())?.riepilogo : null) ?? "aperti all'ora scelta");
   else if (f.openNowOnly) parts.push("aperti ora");
   return parts.join(" · ");
 }
@@ -2195,7 +2196,8 @@ export default function MapView({
       for (const p of raw) {
         details[p.id] = {
           userRatingCount: p.userRatingCount ?? null,
-          openNow: p.openNow ?? null,
+          // Con un giorno di festa nel filtro "adesso" non conta (proposta 97): la card dice quel giorno.
+          openNow: openAt?.data ? null : p.openNow ?? null,
           orari: p.orari ?? null,
           websiteUri: p.websiteUri ?? null,
           phone: p.phone ?? null,
@@ -2214,7 +2216,7 @@ export default function MapView({
           editorialSummary: p.editorialSummary ?? null,
           recensioniN: p.recensioniN ?? null,
           recensioneUltima: p.recensioneUltima ?? null,
-          festa: openAt?.data ? { quando: festaAlTocco(f.openAt ?? "", oggiPerFeste())?.riepilogo ?? "", aperta: p.festaAperta === true ? true : null } : null,
+          festa: openAt?.data ? { quando: festaAlTocco(f.openAt ?? "", oggiPerFeste())?.riepilogo ?? OPEN_AT.find((x) => x.id === f.openAt)?.label.toLowerCase() ?? "", aperta: p.festaAperta === true ? true : null } : null,
         };
       }
       setAiSearch({ risultati: places, filtri: data.filtri_usati ?? null, id: ticket });

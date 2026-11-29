@@ -1033,6 +1033,9 @@ await page.unroute("**/api/search");
   const oggiVero = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date());
   const fo = await import(new URL("../../src/lib/feste-orari.ts", import.meta.url).href);
   ok(fo.oreFeste(oggiVero).length > 0 || !quando.some((t) => /^Il /.test(t)), `filtri, feste (97): fuori stagione nessun giorno di festa (${quando.join(" | ")})`);
+  { const sc = [{ id: "stasera" }, { id: "domani-pranzo" }, { id: "domani-cena" }];
+    ok(fo.dataPiuGiorni("2026-12-31", 1) === "2027-01-01" && fo.senzaDomaniDiFesta(sc, "2026-12-24").map((x) => x.id).join() === "stasera" && fo.senzaDomaniDiFesta(sc, "2026-12-20").length === 3,
+      "filtri, feste (97): il giorno prima di una festa 'Domani a pranzo/cena' lasciano il posto al giorno di festa (niente due scelte per lo stesso momento)"); }
   let corpo = null;
   await page.route("**/api/search", (r) => { corpo = r.request().postDataJSON(); return r.fulfill({ json: { risultati: [
     { id: "GF1", name: "Osteria Aperta", category: "restaurant", lat: 41.9, lng: 12.49, rating: 4.6, userRatingCount: 300, priceLevel: 2, address: "Via Uno 1, Roma", openNow: false, festaAperta: true },
@@ -1048,9 +1051,9 @@ await page.unroute("**/api/search");
   await page.waitForTimeout(600);
   ok(corpo?.openAt?.data === "2026-12-25" && corpo.openAt.hour === 13 && corpo.openAt.day === 5 && corpo.openAtId === "f1225", `filtri, feste (97): al server il 25/12 alle 13 (${JSON.stringify(corpo?.openAt)})`);
   const testa = ((await page.getByTestId("intestazione-lista").textContent().catch(() => "")) ?? "");
-  const fa = ((await page.getByTestId("festa-card").first().textContent().catch(() => "")) ?? "").trim();
-  const fi = ((await page.getByTestId("festa-card-ignoto").first().textContent().catch(() => "")) ?? "").trim();
-  ok(testa.includes("il 25 a pranzo") && fa === "Aperto il 25 a pranzo" && fi === "Orari delle feste non noti" && (await page.getByTestId("aperto-card").count()) === 0 && (await page.getByTestId("chiuso-ora").count()) === 0,
+  const fa = ((await page.getByTestId("festa-card").first().textContent().catch(() => "")) ?? "").replace(/^[\s·]+/, "").trim();
+  const fi = ((await page.getByTestId("festa-card-ignoto").first().textContent().catch(() => "")) ?? "").replace(/^[\s·]+/, "").trim();
+  ok(testa.includes("il 25 a pranzo") && fa === "Aperto il 25 a pranzo" && fi === "Orari delle feste non noti" && (await page.getByTestId("aperto-card").count()) === 0 && (await page.getByTestId("chiuso-ora").count()) === 0 && !(await page.getByTestId("riga-fatti").allInnerTexts()).some((t) => /Aperto ora|Chiuso ora/.test(t)) && (await page.getByRole("button", { name: "Aperto ora", exact: true }).count()) === 0,
     `filtri, feste (97): sulle card "Aperto il 25 a pranzo" o "Orari delle feste non noti", mai "Aperto ora" (${testa} / ${fa} / ${fi})`);
   await shot("97d-filtri-feste");
   await page.unroute("**/api/search");
@@ -4218,7 +4221,7 @@ else {
         ok(b.o <= 0 && b.bassi === 0 && chieste.flat().length <= 10, `feste (97) a 390 px: niente sbordamenti, tocchi da 44 px, letture entro il tetto del tocco (${b.o} / ${b.bassi} / ${chieste.flat().length})`); }
       await op.screenshot({ path: `${OUT}/97b-feste-stasera.png` });
       { const mf = ((await primo.getByTestId("stasera-menu-feste").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-        ok(mf === "🎄 Menu delle feste 65 € · bevande incluse · dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
+        ok(mf === "🎄 Menu feste 65 € · bevande incluse · dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
           `feste (97, minore): il menu delle feste del locale verificato per quel giorno, solo sulla sua card; con un aperto noto niente spiegazione unica (${mf})`); }
       // Il 26 Terrazza Uno non fa il menu: la riga non compare (Google non ha gli orari del 26 per nessuno → spiegazione unica).
       await op.goto(`${BASE}/stasera?oggi=2026-12-20`, { waitUntil: "networkidle" });
@@ -4229,7 +4232,7 @@ else {
       await op.waitForTimeout(500);
       { const n = await op.getByTestId("stasera-proposta").count();
         const unica = ((await op.getByTestId("stasera-feste-tutti-ignoti").textContent().catch(() => "")) ?? "").trim();
-        ok(n >= 2 && unica === "Nessuno di questi ha ancora detto a Google gli orari delle feste: chiama prima di andare." && (await op.getByTestId("stasera-festa-ignoto").count()) === 0 && (await op.getByTestId("stasera-chiama").count()) >= 1 && (await op.getByTestId("stasera-menu-feste").count()) === 0,
+        ok(n >= 2 && unica === "Nessuno di questi ha ancora detto a Google gli orari delle feste: meglio chiedere prima di andare." && (await op.getByTestId("stasera-festa-ignoto").count()) === 0 && (await op.getByTestId("stasera-chiama").count()) >= 1 && (await op.getByTestId("stasera-menu-feste").count()) === 0,
           `feste (97, minore): tutti "non ancora noti" → una sola spiegazione sopra la lista, Chiama resta su ogni card, niente menu fuori giorno (${n} / ${unica})`);
         await op.screenshot({ path: `${OUT}/97c-feste-tutti-ignoti.png` }); }
       // Il giorno di festa stesso (revisore 29/11): niente doppione "Il 25 a pranzo", e anche "Adesso" segue le regole
