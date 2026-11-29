@@ -695,7 +695,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
         </button>
       )}
       {festaAttiva && !festaNota && (
-        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari feste non noti: chiedi prima</span>
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari delle feste non noti: chiedi prima di andare</span>
       )}
     </div>
   );
@@ -761,7 +761,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
       )}
       {/* Revisore 29/11 (4): solo testo con ⓘ, in coda alla fila: non sembra un filtro da toccare. */}
       {festaAttiva && !festaNota && (
-        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari feste non noti: chiedi prima</span>
+        <span data-testid="feste-ignote" className="flex shrink-0 items-center gap-1 px-1 text-xs font-sans text-text-muted [text-shadow:0_0_6px_#fff]"><span aria-hidden>ⓘ</span>Orari delle feste non noti: chiedi prima di andare</span>
       )}
       {/* Margine in fondo alla riga: l'ultimo filtro non tocca il bordo dello schermo (revisore 4/11). */}
       <span aria-hidden className="w-3 shrink-0" />
@@ -1412,7 +1412,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                       <span data-testid="festa-card" className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">Aperto {details[place.id]!.festa!.quando}</span>
                     )}
                     {details?.[place.id]?.festa && details[place.id]!.festa!.aperta == null && festaNota && (
-                      <span data-testid="festa-card-ignoto" className="shrink-0 rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">Orari feste non noti</span>
+                      <span data-testid="festa-card-ignoto" className="shrink-0 rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">Orari delle feste non noti</span>
                     )}
                     {details?.[place.id]?.openNow === true && (
                       <span className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">

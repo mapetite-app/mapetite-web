@@ -3,7 +3,7 @@ import { dedupeSamePlace } from "@/lib/dedupe-places";
 import { CATEGORY_TYPE_MAP } from "@/lib/category-types";
 import { refineCategory } from "@/lib/refine-category";
 import { GOOGLE_ATTRIBUTES, isOpenAt, type GoogleAttribute, type WeekTime } from "@/lib/filter-options";
-import { apertoInFesta, type InfoFeste } from "@/lib/feste-orari";
+import { apertoInFesta, apertoOraInFesta, oggiPerFeste, type InfoFeste } from "@/lib/feste-orari";
 // Costo: la richiesta è già nella fascia più cara ("Text Search Enterprise + Atmosphere", per
 // reviews ed editorialSummary) e Google fattura la fascia più alta tra i campi chiesti, una volta per
 // richiesta. I campi delle caratteristiche (outdoorSeating, allowsDogs…) sono della stessa fascia
@@ -307,6 +307,7 @@ export async function searchGooglePlaces(
 }
 
 function mapGooglePlace(place: GooglePlace): PlaceResult {
+  const festeSpeciali = (place.currentOpeningHours?.specialDays ?? []).map((x) => x.date?.year && x.date.month && x.date.day ? `${x.date.year}-${String(x.date.month).padStart(2, "0")}-${String(x.date.day).padStart(2, "0")}` : null).filter((x): x is string => !!x);
   return ({
     id: place.id,
     name: place.displayName?.text ?? "",
@@ -318,7 +319,8 @@ function mapGooglePlace(place: GooglePlace): PlaceResult {
     userRatingCount: place.userRatingCount ?? null,
     priceLevel:
       place.priceLevel != null ? PRICE_LEVEL_MAP[place.priceLevel] ?? null : null,
-    openNow: place.currentOpeningHours?.openNow ?? null,
+    // Proposta 97: in un giorno di festa "Aperto ora" solo con gli orari delle feste detti a Google.
+    openNow: apertoOraInFesta(place.currentOpeningHours?.openNow ?? null, festeSpeciali, oggiPerFeste()),
     types: place.types ?? null,
     websiteUri: place.websiteUri ?? null,
     editorialSummary: place.editorialSummary?.text ?? null,
@@ -352,7 +354,7 @@ function mapGooglePlace(place: GooglePlace): PlaceResult {
     ) as Partial<Record<GoogleAttribute, boolean>>,
     openingPeriods: place.currentOpeningHours?.periods ?? place.regularOpeningHours?.periods ?? null,
     regularPeriods: place.regularOpeningHours?.periods ?? null,
-    festeSpeciali: (place.currentOpeningHours?.specialDays ?? []).map((x) => x.date?.year && x.date.month && x.date.day ? `${x.date.year}-${String(x.date.month).padStart(2, "0")}-${String(x.date.day).padStart(2, "0")}` : null).filter((x): x is string => !!x),
+    festeSpeciali,
     correntiPeriods: place.currentOpeningHours?.periods?.length ? place.currentOpeningHours.periods : null,
   });
 }

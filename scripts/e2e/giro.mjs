@@ -1036,8 +1036,10 @@ await page.unroute("**/api/search");
   const fo = await import(new URL("../../src/lib/feste-orari.ts", import.meta.url).href);
   ok(fo.oreFeste(oggiVero).length > 0 || !quando.some((t) => /^Il /.test(t)), `filtri, feste (97): fuori stagione nessun giorno di festa (${quando.join(" | ")})`);
   { const sc = [{ id: "stasera" }, { id: "domani-pranzo" }, { id: "domani-cena" }];
-    ok(fo.dataPiuGiorni("2026-12-31", 1) === "2027-01-01" && fo.senzaDomaniDiFesta(sc, "2026-12-24").map((x) => x.id).join() === "stasera" && fo.senzaDomaniDiFesta(sc, "2026-12-20").length === 3,
-      "filtri, feste (97): il giorno prima di una festa 'Domani a pranzo/cena' lasciano il posto al giorno di festa (niente due scelte per lo stesso momento)"); }
+    ok(fo.dataPiuGiorni("2026-12-31", 1) === "2027-01-01" && fo.senzaDomaniDiFesta(sc, "2026-12-24").map((x) => x.id).join() === "stasera,domani-cena" && fo.senzaDomaniDiFesta(sc, "2026-12-23").map((x) => x.id).join() === "stasera,domani-pranzo" && fo.senzaDomaniDiFesta(sc, "2026-12-20").length === 3,
+      "filtri, feste (97): il giorno prima di una festa solo la scelta di domani per lo stesso pasto lascia il posto al giorno di festa (il 23 'Domani a pranzo' resta accanto a 'Il 24 sera')"); }
+  ok(fo.apertoOraInFesta(true, [], "2026-12-25") === null && fo.apertoOraInFesta(false, [], "2026-12-25") === null && fo.apertoOraInFesta(true, ["2026-12-25"], "2026-12-25") === true && fo.apertoOraInFesta(false, [], "2026-12-20") === false,
+    "filtri, feste (97, minore): il giorno di festa 'Aperto ora' di Google conta solo con gli orari delle feste di oggi, sennò non si sa");
   let corpo = null;
   await page.route("**/api/search", (r) => { corpo = r.request().postDataJSON(); return r.fulfill({ json: { risultati: [
     { id: "GF1", name: "Osteria Aperta", category: "restaurant", lat: 41.9, lng: 12.49, rating: 4.6, userRatingCount: 300, priceLevel: 2, address: "Via Uno 1, Roma", openNow: false, festaAperta: true },
@@ -4230,7 +4232,7 @@ else {
       const rigaPrimo = ((await primo.getByTestId("stasera-orario").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
       ok(titolo.endsWith("per il 25 a pranzo") && nomi[0] === "Terrazza Uno" && !nomi.includes("Enoteca Tre") && rigaPrimo === "Aperto il 25 a pranzo · orari delle feste di Google", `feste (97): prima chi è aperto il 25 secondo Google, chi è chiuso quel giorno non c'è (${titolo} / ${nomi.join(" | ")} / ${rigaPrimo})`);
       const altri = op.getByTestId("stasera-proposta").nth(1);
-      ok(nomi.length >= 2 && (await altri.getByTestId("stasera-festa-ignoto").innerText()).trim() === "Orari delle feste non ancora noti" && (await altri.getByTestId("stasera-chiama").getAttribute("href")) === "tel:0612345678" && (await altri.getByTestId("stasera-chiama").innerText()).trim() === "Chiama" && (await altri.getByTestId("stasera-orario").count()) === 0 && (await primo.getByTestId("stasera-chiama").count()) === 0,
+      ok(nomi.length >= 2 && (await altri.getByTestId("stasera-festa-ignoto").innerText()).trim() === "Orari delle feste non noti" && (await altri.getByTestId("stasera-chiama").getAttribute("href")) === "tel:0612345678" && (await altri.getByTestId("stasera-chiama").innerText()).trim() === "Chiama" && (await altri.getByTestId("stasera-orario").count()) === 0 && (await primo.getByTestId("stasera-chiama").count()) === 0,
         `feste (97): senza orari delle feste "non ancora noti" e Chiama, mai "aperto" (${await altri.getByTestId("stasera-chiama").getAttribute("href").catch(() => "")})`);
       { const b = await op.evaluate(() => { const bassi = [...document.querySelectorAll("[data-testid=stasera-proposta] a")].filter((x) => x.getBoundingClientRect().height < 44).length; return { o: document.documentElement.scrollWidth - innerWidth, bassi }; });
         ok(b.o <= 0 && b.bassi === 0 && chieste.flat().length <= 10, `feste (97) a 390 px: niente sbordamenti, tocchi da 44 px, letture entro il tetto del tocco (${b.o} / ${b.bassi} / ${chieste.flat().length})`); }
@@ -4247,7 +4249,7 @@ else {
       await op.waitForTimeout(500);
       { const n = await op.getByTestId("stasera-proposta").count();
         const unica = ((await op.getByTestId("stasera-feste-tutti-ignoti").textContent().catch(() => "")) ?? "").trim();
-        ok(n >= 2 && unica === "Orari delle feste non ancora noti: chiedi prima di andare." && (await op.getByTestId("stasera-festa-ignoto").count()) === 0 && (await op.getByTestId("stasera-chiama").count()) >= 1 && (await op.getByTestId("stasera-menu-feste").count()) === 0,
+        ok(n >= 2 && unica === "Orari delle feste non noti: chiedi prima di andare." && (await op.getByTestId("stasera-festa-ignoto").count()) === 0 && (await op.getByTestId("stasera-chiama").count()) >= 1 && (await op.getByTestId("stasera-menu-feste").count()) === 0,
           `feste (97, minore): tutti "non ancora noti" → una sola spiegazione sopra la lista, Chiama resta su ogni card, niente menu fuori giorno (${n} / ${unica})`);
         await op.screenshot({ path: `${OUT}/97c-feste-tutti-ignoti.png` }); }
       // Il giorno di festa stesso (revisore 29/11): niente doppione "Il 25 a pranzo", e anche "Adesso" segue le regole

@@ -198,7 +198,7 @@ function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: S
           {ignoto && !tuttiIgnoti && (
             <p data-testid="stasera-festa-ignoto" className="mt-1 flex items-start gap-1 text-[13px] text-text-muted">
               <Clock aria-hidden size={14} className="mt-0.5 shrink-0" />
-              Orari delle feste non ancora noti
+              Orari delle feste non noti
             </p>
           )}
           {festa && orario?.ora.data && <MenuFesteRiga id={spot.googlePlaceId ?? spot.id} data={orario.ora.data} />}
@@ -541,7 +541,7 @@ export default function StaseraView({ userId }: { userId: string }) {
             {tuttiIgnoti && (
               <p data-testid="stasera-feste-tutti-ignoti" role="status" className="mt-2 flex items-start gap-1 text-sm text-text-muted">
                 <Clock aria-hidden size={14} className="mt-[3px] shrink-0" />
-                <span className="text-pretty">Orari delle feste non ancora noti: chiedi prima di andare.</span>
+                <span className="text-pretty">Orari delle feste non noti: chiedi prima di andare.</span>
               </p>
             )}
             <ul className="mt-5 space-y-3">
