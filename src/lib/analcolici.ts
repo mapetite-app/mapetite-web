@@ -13,11 +13,13 @@ function normalizza(t: string): string {
 }
 
 // Di che cosa si parla: le bevande senza alcol fatte apposta (non "acqua" o "bibite").
-const MENZIONE = /\b(?:analcolic\w*|mocktail\w*|dealcolat\w*|zero alcol\w*|senza alcol\w*|0[.,]0\b|alcohol.?free|non.?alcoholic|virgin (?:mojito|colada|cocktail\w*|spritz)|low.?(?:and|&|\/).?no|no.?(?:and|&|\/).?low|spritz analcolic\w*|alcol.?free)/;
+const MENZIONE = /\b(?:analcolic\w*|non alcolic\w*|mocktail\w*|dealcolat\w*|zero alcol\w*|senza alcol\w*|0[.,]0\b|alcohol.?free|non.?alcoholic|virgin (?:mojito|colada|cocktail\w*|spritz)|low.?(?:and|&|\/).?no|no.?(?:and|&|\/).?low|spritz analcolic\w*|alcol.?free)/;
 // Un giudizio positivo nella stessa frase.
 const POSITIVO = /\b(?:ottim\w*|buon\w*|buonissim\w*|squisit\w*|gustos\w*|delizios\w*|eccellen\w*|fantastic\w*|spettacolar\w*|incredibil\w*|meraviglios\w*|stupend\w*|sublim\w*|perfett\w*|originali?|creativ\w*|curat\w*|ricercat\w*|interessant\w*|bell\w*|ampi[ao]|ampia scelta|tant\w*|vari[ao]|consigli\w*|top|super|favolos\w*|great|amazing|delicious|excellent|creative|lovely|wonderful|tasty)\b/;
 // Negazioni, dubbi, attese deluse: la frase non si mostra (come per il glutine, più stretto: "ma", "solo", "poca").
 const DUBBIO = /\b(?:non|niente|nessun[oa]?|manca\w*|mai|purtroppo|peccato|poc[oa]|poche|pochi|forse|granche|deludent\w*|delusion\w*|aspett\w*|rispetto|invece|tranne|nonostante|nulla|pero|ma|troppo|pecca|solo|soltanto|unic[oa]|limitat\w*|scars\w*|banal\w*|annacquat\w*|dolciastr\w*|zuccheros\w*|car[oi]|cara|care|costos\w*|neanche|nemmeno|neppure|sarebbe|dovrebbe|meno|not|but|only|however|overpriced|watery|sweet)\b/;
+// "Non" che non è un dubbio: "per chi non beve", "non alcolici" (si tolgono prima del controllo dei dubbi).
+const NON_INNOCUO = /\b(?:a|per) chi non (?:beve|bevono|bevo)\b|\bnon bev(?:e|o|ono|itor\w*)\b|\bnon alcolic\w*|\bnon.?alcoholic/g;
 // "Senza alcol" che non è la bevanda: "senza alcol per me che guidavo, ho preso l'acqua".
 const NON_BEVANDA = /\b(?:acqua|coca|bibit\w*|succo|succhi|aranciata|chinotto|the freddo|te freddo)\b/;
 
@@ -47,7 +49,7 @@ export function analcoliciDalleRecensioni(recensioni: { text: string; rating?: n
     if (sul.length === 0) continue;
     if (r.rating != null && r.rating <= 2) return null;
     // Ogni frase della recensione che ne parla deve parlarne bene: un solo dubbio e la recensione non conta.
-    if (sul.some((y) => DUBBIO.test(y.x) || NON_BEVANDA.test(y.x))) continue;
+    if (sul.some((y) => DUBBIO.test(y.x.replace(NON_INNOCUO, " ")) || NON_BEVANDA.test(y.x))) continue;
     const buona = sul.find((y) => POSITIVO.test(y.x));
     if (!buona) continue;
     n++;
