@@ -70,7 +70,7 @@ export function applyLocalRefine<T extends RefinablePlace>(
     // Minore della 97: il giorno di festa, con almeno uno aperto, quelli di cui non si sa restano in fondo, detto chiaro
     // (non si nascondono: senza orari delle feste "non aperto" non vuol dire chiuso).
     if (kept.length > 0 && ignoti.length > 0 && festaOggi) {
-      return { places: [...kept, ...ignoti], note: `Questi risultano aperti adesso secondo Google; degli ultimi ${ignoti.length === 1 ? "uno non si sanno" : `${ignoti.length} non si sanno`} gli orari di oggi.` };
+      return { places: [...kept, ...ignoti], note: `Questi risultano aperti adesso secondo Google; ${ignoti.length === 1 ? "dell'ultimo" : `degli ultimi ${ignoti.length}`} non si sanno gli orari di oggi.` };
     }
     return { places: kept, note: kept.length > 0 ? "Questi risultano aperti adesso secondo Google." : "Nessuno dei posti di prima risulta aperto adesso secondo Google." };
   }

@@ -308,6 +308,17 @@ export function cardFacts(place: Place, origin: { lat: number; lng: number } | n
   return parts.join(" · ");
 }
 
+// Quinto revisore 30/11: con una categoria lunga si accorcia solo la categoria; voto, prezzo e distanza restano interi.
+function RigaFatti({ testo, cat }: { testo: string; cat: string | null }) {
+  if (!cat || !testo.startsWith(cat) || testo.length === cat.length) return <span className="min-w-0 truncate">{testo}</span>;
+  return (
+    <span className="flex min-w-0 max-w-full">
+      <span className="min-w-0 truncate">{cat}</span>
+      <span className="shrink-0 whitespace-pre">{testo.slice(cat.length)}</span>
+    </span>
+  );
+}
+
 function SkeletonLines({ dark = false }: { dark?: boolean }) {
   const bar = dark ? "bg-white/20" : "bg-border";
   const chip = dark ? "bg-white/15" : "bg-accent-light";
@@ -1270,7 +1281,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                     )}
                     <span className={`mt-auto pt-3 line-clamp-2 font-title font-semibold leading-tight ${place.name.length > 24 ? "text-lg in-data-[titoli=serif]:text-xl" : "text-xl in-data-[titoli=serif]:text-2xl"} ${onSave && !(stato || saved || gem || poco) ? "pr-11" : ""}`}>{nomeLeggibile(place.name)}</span>
                     <span data-testid="riga-fatti" className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-sans text-white/80">
-                      <span className="truncate">{cardFacts(place, distDa(place), showCity)}</span>
+                      <RigaFatti testo={cardFacts(place, distDa(place), showCity)} cat={prettyCategory(place.category, place.name)} />
                       {d?.openNow === true && (
                         <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto ora</span>
                       )}
@@ -1413,7 +1424,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                   </span>
                   {/* Quarto revisore 30/11: con una categoria lunga le pillole vanno a capo, la riga dei fatti resta intera. */}
                   <span data-testid="riga-meta" className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-sans text-text-muted">
-                    <span className="max-w-full truncate">{metaLine(place, details?.[place.id], distDa(place), showCity)}</span>
+                    <RigaFatti testo={metaLine(place, details?.[place.id], distDa(place), showCity)} cat={prettyCategory(place.category, place.name)} />
                     {details?.[place.id]?.openNow === true && (
                       <span className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">
                         Aperto ora
