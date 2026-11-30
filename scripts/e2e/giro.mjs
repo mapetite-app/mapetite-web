@@ -1080,20 +1080,29 @@ await page.unroute("**/api/search");
   // Minore della 97 (30/11): il giorno di festa, con gli orari delle feste detti a Google, la riga "Oggi" della scheda resta
   // (prima spariva e con lei la settimana); senza, "orari delle feste non noti". Mai gli orari di tutti i giorni.
   { const or = [0, 1, 2, 3, 4, 5, 6].map((g) => [g * 1440 + 720, g * 1440 + 1380]);
-    await page.route("**/api/search", (r) => r.fulfill({ json: { risultati: [
+    // Contesto nuovo: il filtro "Il 25 a pranzo" scelto sopra resta nel telefono e toglierebbe questi locali.
+    const fctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await fctx.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });
+    await fctx.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+    const fpg = await fctx.newPage();
+    await fctx.route("**/api/search", (r) => r.fulfill({ json: { risultati: [
       { id: "GF5", name: "Osteria Nota", category: "restaurant", lat: 41.9, lng: 12.49, rating: 4.6, userRatingCount: 300, priceLevel: 2, address: "Via Cinque 5, Roma", openNow: true, orari: or },
       { id: "GF6", name: "Trattoria Muta", category: "restaurant", lat: 41.901, lng: 12.491, rating: 4.5, userRatingCount: 120, priceLevel: 2, address: "Via Sei 6, Roma", openNow: null, orari: or },
     ], filtri_usati: { categoria: "restaurant", parole_chiave: [], vicino_a_me: false, zona: "Roma" }, sintesi_pendente: null } }));
     const rigaOggi = async (nome) => {
-      await page.goto(`${BASE}/mappa?q=${encodeURIComponent("trattoria a Roma")}&at=41.9,12.49&oggi=2026-12-25`, { waitUntil: "networkidle" });
-      const card = page.locator("ul.snap-x li").filter({ hasText: nome }).first();
+      await fpg.goto(`${BASE}/mappa?q=${encodeURIComponent("trattoria a Roma")}&at=41.9,12.49&oggi=2026-12-25`, { waitUntil: "networkidle" });
+      const card = fpg.locator("ul.snap-x li").filter({ hasText: nome }).first();
       await card.click();
-      if (!(await page.locator("h2", { hasText: nome }).isVisible().catch(() => false))) { await page.waitForTimeout(500); await card.click(); }
-      await page.locator("h2", { hasText: nome }).waitFor({ timeout: 6000 });
-      await page.getByTestId("scheda-tab-info").click().catch(() => {});
-      const o = ((await page.getByTestId("orari-oggi").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-      await page.getByTestId("orari-settimana-apri").click().catch(() => {});
-      const primo = ((await page.getByTestId("orari-settimana").locator("li").first().textContent().catch(() => "")) ?? "");
+      if (!(await fpg.locator("h2", { hasText: nome }).isVisible().catch(() => false))) { await fpg.waitForTimeout(500); await card.click(); }
+      await fpg.locator("h2", { hasText: nome }).waitFor({ timeout: 6000 });
+      // La settimana sta nella parte "Orari, contatti, recensioni": prima si apre quella.
+      await fpg.getByText("Orari, contatti, recensioni").first().click().catch(() => {});
+      await fpg.waitForTimeout(400);
+      await fpg.getByTestId("scheda-tab-info").click().catch(() => {});
+      const o = ((await fpg.getByTestId("orari-oggi").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
+      await fpg.getByTestId("orari-settimana-apri").click({ timeout: 5000 }).catch(() => {});
+      await fpg.getByTestId("orari-settimana").waitFor({ timeout: 3000 }).catch(() => {});
+      const primo = ((await fpg.getByTestId("orari-settimana").locator("li").first().textContent().catch(() => "")) ?? "");
       return { o, primo };
     };
     try {
@@ -1102,7 +1111,7 @@ await page.unroute("**/api/search");
       ok(a.o === "Oggi orari speciali per la festa" && a.primo.includes("orari speciali per la festa") && b.o === "Oggi orari delle feste non noti" && b.primo.includes("orari delle feste non noti") && !/\d{2}:\d{2}/.test(a.o + a.primo + b.o + b.primo),
         `feste (97): scheda il giorno di festa, la riga "Oggi" c'è sempre e non ripete gli orari di tutti i giorni (${a.o} / ${a.primo} / ${b.o} / ${b.primo})`);
     } catch (e) { ok(false, `feste (97): scheda il giorno di festa non controllata (${String(e).slice(0, 140)})`); }
-    await page.unroute("**/api/search"); }
+    await fctx.close(); }
 }
 await page.goto(`${BASE}/mappa`, { waitUntil: "networkidle" });
 await page.getByLabel("Cosa cerchi?").fill("aperitivo sul tetto a Monti");
