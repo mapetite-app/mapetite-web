@@ -120,6 +120,8 @@ export default function PropostaGiornoModulo({ placeId, iniziale, verificato, de
         {riga && daMostrare ? (
           scaduta && !cambiato
             ? <>Non più in vista: è di più di 8 settimane fa. Se vale ancora, tocca Riconferma.</>
+            : !valido
+              ? <>Ora in vista, finché non salvi: <strong className="font-display text-text">🍽️ {fraseProposta(daMostrare)}</strong> · dice il locale.</>
             : <>Nella tua scheda e, quel giorno, in Stasera per chi ti ha salvato: <strong className="font-display text-text">🍽️ {fraseProposta(daMostrare)}</strong> · dice il locale. Vale 8 settimane.</>
         ) : (
           "Nessuna proposta: nella tua scheda non compare niente."

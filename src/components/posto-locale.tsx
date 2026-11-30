@@ -107,6 +107,7 @@ export function PrezzoLocale({ info }: { info: InfoLocale | null }) {
   // "Senza glutine" (PROPOSTE.md 92): un pezzo in più dello stesso riquadro, un solo "dice il locale".
   const glutine = glutineDi(info);
   // "Il martedì da noi" (PROPOSTE.md 101): un pezzo in più dello stesso riquadro, un solo "dice il locale".
+  // Terzo revisore 30/11: con la proposta il prezzo di sempre resta nel title (come con le feste), il riquadro non va a 5 righe a 360 px.
   const proposta = propostaDi(info);
   if (!prezzo && !feste && !glutine && !proposta) return null;
   // Con il menu delle feste "c'è posto" resta corto (revisore 26/11 (2): con l'elenco dei giorni il riquadro andava su 5 righe a 360 px).
@@ -114,7 +115,7 @@ export function PrezzoLocale({ info }: { info: InfoLocale | null }) {
   const posto = feste && posto0 ? posto0.replace(/\s*\(anche [^)]*\)$/, "") : posto0;
   // Ogni pezzo porta il suo "·" in fondo, così una riga che va a capo non comincia mai con un punto.
   const pezzi: { id: string; testo: string }[] = [
-    ...(feste ? [{ id: "menu-feste-scheda", testo: `🎄 ${feste.prezzo}, ${feste.dettagli.join("\u00a0· ")}` }] : prezzo ? [{ id: "prezzo-locale", testo: `💶 ${prezzo}` }] : []),
+    ...(feste ? [{ id: "menu-feste-scheda", testo: `🎄 ${feste.prezzo}, ${feste.dettagli.join("\u00a0· ")}` }] : prezzo && !proposta ? [{ id: "prezzo-locale", testo: `💶 ${prezzo}` }] : []),
     ...(proposta ? [{ id: "proposta-scheda", testo: `🍽️ ${fraseProposta(proposta)}` }] : []),
     ...(glutine ? [{ id: "glutine-locale", testo: `🌾 ${glutine}` }] : []),
     ...(posto ? [{ id: "posto-stasera", testo: `🌙 ${posto}` }] : []),
