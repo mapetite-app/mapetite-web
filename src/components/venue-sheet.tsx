@@ -33,7 +33,6 @@ import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, recensioneCitabile, tes
 import { dataPiuGiorni, isGiornoFesta, oggiPerFeste, riaperturaInFesta } from "@/lib/feste-orari";
 import { apertoIl, orariDelGiorno, prossimaApertura, prossimaAperturaData, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
-import { analcoliciDalleRecensioni } from "@/lib/analcolici";
 import { salvatoDa } from "@/lib/ricordo-salvato";
 import { browserClient } from "@/lib/supabase/client-lazy";
 import VisiteMapetite from "@/components/visite-mapetite";
@@ -295,9 +294,6 @@ export default function VenueSheet({
   // finché un revisore nuovo non la approva: si accende con ?beta=celiaco.
   // Seconda versione (28/11): il ✓ solo per le frasi che l'AI ha confermato (glutineConfermato); senza conferma "ne parla".
   const celiacoScheda = useOptIn("celiaco");
-  // Proposta 100 "Senza alcol, ma buono" (30/11): solo se una recensione Google mostrata ne parla bene, con la frase
-  // copiata; sennò niente riga. Spenta finché un revisore non la approva: si accende con ?beta=analcolici.
-  const analcoliciOn = useOptIn("analcolici");
   const glutineScheda = glutineConfermato(celiacoScheda ? venue.glutine ?? null : null, venue.requisiti);
   // Con la riga "🌾 Senza glutine" niente chip "✓ senza glutine" doppione (mai un ✓ e un ⚠️ insieme).
   // Il requisito della conferma (R_GLUTINE) non è mai una chip, nemmeno con la riga spenta.
@@ -837,19 +833,15 @@ export default function VenueSheet({
       return fine >= 60 ? cut.slice(0, fine + 1) : `${cut.replace(/[\s,;:–-]+\S*$/, "")}…`;
     };
     const recensioneInVista = !sintesiGoogle && headline == null && !verdettoInArrivo ? firstReview : null;
-    // Proposta 100: la riga "🍹 Senza alcol", calcolata qui per non ripetere la stessa recensione due volte.
-    const analcolici = analcoliciOn ? analcoliciDalleRecensioni(selectedReviews) : null;
-    const frase100 = analcolici?.frase.replace(/^…|…$/g, "") ?? null;
-    const analcoliciRiga = analcolici && !(recensioneInVista ?? sintesiGoogle ?? "").includes(frase100!) && !(googleLine != null && headline == null && !verdettoInArrivo && googleLine.includes(frase100!)) ? analcolici : null;
     const frasiRecensioni = [...new Set(
       (selectedReviews ?? [])
         .map((r) => r.text?.trim() ?? "")
-        .filter((t) => t.length >= 20 && t !== recensioneInVista && recensioneCitabile(t, celiacoScheda) && !(analcoliciRiga && frase100 && t.includes(frase100)))
+        .filter((t) => t.length >= 20 && t !== recensioneInVista && recensioneCitabile(t, celiacoScheda))
         .map(a140),
     )].slice(0, 2);
     // Nulla tra il verdetto e "Orari, contatti, recensioni": basta il filetto sotto il verdetto.
     const subitoDopoVerdetto = (headline != null || verdettoInArrivo || googleLine != null)
-      && (requisitiScheda?.length ?? 0) === 0 && !glutineScheda && !analcoliciRiga && !perTeLine && !friendsData && !showPersonalBlock && !(!isSaved && onQuickSave && !saveSlot);
+      && (requisitiScheda?.length ?? 0) === 0 && !glutineScheda && !perTeLine && !friendsData && !showPersonalBlock && !(!isSaved && onQuickSave && !saveSlot);
     const hasOverview =
       showSynthesisBelow || matchReasonBelow || hasTags || goForChips.length > 0 || dontExpectChips.length > 0;
     const hasReviewsTab = hasReviews || communitySlot != null;
@@ -1239,20 +1231,6 @@ export default function VenueSheet({
                   )}
                 </p>
               )}
-            </div>
-          )}
-          {analcoliciRiga && (
-            <div data-testid="analcolici-scheda" className="mt-3.5 mb-2 text-[13.5px] font-sans leading-snug text-[#3d4248]">
-              {/* Come la riga 🌾 (revisore 30/11): il titolo con quante recensioni ne parlano bene, in linea. */}
-              <p>
-                <b className="font-display font-semibold text-brand"><span aria-hidden>🍹</span> Analcolici</b>
-                <span aria-hidden className="font-normal text-text-muted"> · </span>
-                {analcoliciRiga.n > 1 ? `${analcoliciRiga.n} recensioni ne parlano bene` : "Una recensione ne parla bene"}
-              </p>
-              <p data-testid="analcolici-frase" className="mt-1">
-                <span className={`${SERIF} italic text-[#141414]`}>«{analcoliciRiga.frase}»</span>
-                <span className="text-text-muted"> · da una recensione su Google</span>
-              </p>
             </div>
           )}
         </div>

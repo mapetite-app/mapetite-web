@@ -13757,50 +13757,9 @@ else {
     ok(falsi3.length === 0, `senza alcol: lodi al passato, condizionate, riportate o ironiche, scelta invece del gusto → niente riga (terzo revisore 30/11) (${falsi3.join(" | ")})`); }
   ok(f([{ text: "Mocktail ottimi.", rating: 5 }, { text: "Gli analcolici fanno schifo.", rating: 3 }]) === null, "senza alcol: una recensione che parla male degli analcolici spegne la riga anche con 3 stelle (terzo revisore 30/11)");
   ok(f([{ text: "Mocktails were amazing and super fresh!", rating: 5 }]) != null && f([{ text: "I mocktail erano buonissimi.", rating: 5 }]) != null, "senza alcol: il racconto al passato di una visita conta ancora (\"erano buonissimi\")");
-  const AN = [
-    mk("A1", "Bar Mocktail", 41.9, 12.49, { category: "bar", types: ["bar"], verdict: "Bar di quartiere con banco lungo e musica bassa.", selectedReviews: [{ text: "Posto accogliente. Mocktail buonissimi e originali, li consiglio a chi non beve." }, { text: "Servizio gentile." }] }),
-    mk("A3", "Bar Doppione", 41.902, 12.494, { category: "bar", types: ["bar"], selectedReviews: [{ text: "Mocktail buonissimi e originali." }] }),
-    mk("A2", "Bar Normale", 41.901, 12.492, { category: "bar", types: ["bar"], selectedReviews: [{ text: "Spritz buono e patatine." }] }),
-  ];
-  const ac = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  await ac.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });
-  await ac.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
-  await ac.route("**/api/places/photo**", (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#c96"/></svg>' }));
-  for (const t of ["saved_places", "place_synthesis", "profiles"]) await ac.route(`**/rest/v1/${t}**`, (r) => r.fulfill({ json: [] }));
-  await ac.route("**/api/search", (r) => r.fulfill({ json: { risultati: AN, filtri_usati: { categoria: "bar", parole_chiave: [], vicino_a_me: false, zona: "Roma" }, sintesi_pendente: null } }));
-  await ac.route("**/api/search/synthesis", (r) => r.fulfill({ json: { dettagli: {}, esclusi: [] } }));
-  const aerr = [];
-  const apriA = async (nome, beta) => {
-    const pg = await ac.newPage(); pg.on("pageerror", (e) => aerr.push(e.message));
-    await pg.goto(`${BASE}/mappa?q=${encodeURIComponent("bar a Roma")}&at=41.9,12.49${beta ? "&beta=analcolici" : ""}`, { waitUntil: "networkidle" });
-    // Senza ?beta: come un telefono nuovo (niente scelta salvata da prima).
-    if (!beta) { await ac.clearCookies(); await pg.evaluate(() => { try { localStorage.removeItem("mapetite.beta"); } catch { /* ignorato */ } }); await pg.reload({ waitUntil: "networkidle" }); }
-    const card = pg.locator("ul.snap-x li").filter({ hasText: nome }).first();
-    await card.click();
-    if (!(await pg.locator("h2", { hasText: nome }).isVisible().catch(() => false))) { await pg.waitForTimeout(500); await card.click(); }
-    await pg.locator("h2", { hasText: nome }).waitFor({ timeout: 6000 });
-    return pg;
-  };
-  try {
-    let pg = await apriA("Bar Mocktail", true);
-    { const t = ((await pg.getByTestId("analcolici-scheda").innerText().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-      ok(t.includes("Analcolici · Una recensione ne parla bene") && t.includes("«Mocktail buonissimi e originali, li consiglio a chi non beve.»") && t.includes("da una recensione su Google"), `senza alcol scheda: la riga con la frase copiata (${t.slice(0, 120)})`); }
-    { const tutto = await pg.locator("body").innerText(); const volte = tutto.split("Mocktail buonissimi").length - 1;
-      ok(volte === 1, `senza alcol scheda: la frase si legge una volta sola (niente doppione con le frasi delle recensioni) (${volte})`); }
-    await pg.screenshot({ path: `${OUT}/100a-senza-alcol.png` });
-    await pg.close();
-    pg = await apriA("Bar Doppione", true);
-    ok((await pg.getByTestId("analcolici-scheda").count()) === 0 && (await pg.getByTestId("verdetto-google").innerText()).includes("Mocktail buonissimi"), "senza alcol scheda: se la frase è già la recensione in vista sotto il nome, niente doppione");
-    await pg.close();
-    pg = await apriA("Bar Normale", true);
-    ok((await pg.getByTestId("analcolici-scheda").count()) === 0, "senza alcol scheda: nessuna recensione ne parla → nessuna riga");
-    await pg.close();
-    pg = await apriA("Bar Mocktail", false);
-    ok((await pg.getByTestId("analcolici-scheda").count()) === 0, "senza alcol: spenta per tutti finché un revisore non la approva (si accende con ?beta=analcolici)");
-    await pg.close();
-    ok(aerr.length === 0, `senza alcol: nessun errore nella pagina (${aerr.join(" | ").slice(0, 200)})`);
-  } catch (e) { ok(false, `senza alcol: il giro non è arrivato in fondo (${String(e).slice(0, 160)})`); }
-  await ac.close();
+  // Bocciata quattro volte (30/11): la riga nella scheda è tolta; la logica resta per una versione con la conferma dell'AI.
+  { const sorgente = (await import("node:fs")).readFileSync(new URL("../../src/components/venue-sheet.tsx", import.meta.url), "utf8");
+    ok(!sorgente.includes("analcolici"), "senza alcol: nessuna riga 'Analcolici' nella scheda finché non c'è la conferma dell'AI"); }
 }
 // CELIACO (proposta 91): "🌾 Senza glutine" in scheda, dalle recensioni Google lette, solo frasi copiate
 {
