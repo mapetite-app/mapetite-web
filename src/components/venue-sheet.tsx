@@ -1239,8 +1239,13 @@ export default function VenueSheet({
             </div>
           )}
           {analcoliciRiga && (
-            <div data-testid="analcolici-scheda" className="mt-3.5 text-[13.5px] font-sans leading-snug text-[#3d4248]">
-              <p><b className="font-display font-semibold text-brand"><span aria-hidden>🍹</span> Senza alcol</b></p>
+            <div data-testid="analcolici-scheda" className="mt-3.5 mb-2 text-[13.5px] font-sans leading-snug text-[#3d4248]">
+              {/* Come la riga 🌾 (revisore 30/11): il titolo con quante recensioni ne parlano bene, in linea. */}
+              <p>
+                <b className="font-display font-semibold text-brand"><span aria-hidden>🍹</span> Senza alcol</b>
+                <span aria-hidden className="font-normal text-text-muted"> · </span>
+                {analcoliciRiga.n > 1 ? `${analcoliciRiga.n} recensioni ne parlano bene` : "Una recensione ne parla bene"}
+              </p>
               <p data-testid="analcolici-frase" className="mt-1">
                 <span className={`${SERIF} italic text-[#141414]`}>«{analcoliciRiga.frase}»</span>
                 <span className="text-text-muted"> · da una recensione su Google</span>
