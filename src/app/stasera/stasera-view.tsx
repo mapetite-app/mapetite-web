@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Clock, Phone } from "lucide-react";
 import { isOpenAt } from "@/lib/filter-options";
 import { oraAlTocco, oreStasera, type OraStasera } from "@/lib/ore-stasera";
-import { apertoInFesta, festaAlTocco, isGiornoFesta, oreFeste, type InfoFeste } from "@/lib/feste-orari";
+import { apertoInFesta, festaAlTocco, isGiornoFesta, oreFeste, type InfoFeste, dataPiuGiorni } from "@/lib/feste-orari";
 import { telHref } from "@/lib/booking";
 import { useInfoLocale } from "@/components/posto-locale";
 import { festaDelMenu, pulisciMenuFeste } from "@/lib/menu-feste";
@@ -178,7 +178,8 @@ function PropostaRiga({ id, giorno }: { id: string; giorno: number }) {
     <p data-testid="stasera-proposta-giorno" className="mt-1 flex items-start gap-1 text-[13px] text-text">
       <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center text-[12px] leading-5">🍽️</span>
       <span className="min-w-0">
-        {fraseProposta(p)} <span className="whitespace-nowrap text-text-muted">· dice il locale</span>
+        {fraseProposta(p)}
+        <span className="block whitespace-nowrap text-text-muted">dice il locale</span>
       </span>
     </p>
   );
@@ -224,7 +225,7 @@ function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: S
             </p>
           )}
           {festa && orario?.ora.data && <MenuFesteRiga id={spot.googlePlaceId ?? spot.id} data={orario.ora.data} />}
-          {!festa && !(!orario?.ora.t && isGiornoFesta(oggiRoma())) && <PropostaRiga id={spot.googlePlaceId ?? spot.id} giorno={orario?.ora.t.day ?? giornoRoma()} />}
+          {!festa && !isGiornoFesta(orario?.ora.id.startsWith("domani") ? dataPiuGiorni(oggiRoma(), 1) : oggiRoma()) && <PropostaRiga id={spot.googlePlaceId ?? spot.id} giorno={orario?.ora.t.day ?? giornoRoma()} />}
           {(planned || want || done) && (
             <span
               data-testid="stasera-stato"

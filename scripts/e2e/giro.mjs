@@ -4223,7 +4223,7 @@ else {
       const ok1 = pgm.pulisciProposta(2, "  pasta   e vino. ", "18", "2026-11-30T10:00:00Z");
       ok(ok1 && ok1.testo === "pasta e vino" && ok1.prezzo === 18 && ok1.giorno === 2 && pgm.fraseProposta(ok1) === "Il\u00a0martedì: pasta e vino, 18\u00a0€" && pgm.fraseProposta({ ...ok1, giorno: 0 }).startsWith("La\u00a0domenica"),
         `proposta del giorno (101): testo pulito, prezzo a parte, "Il martedì: pasta e vino, 18 €" (${ok1 && pgm.fraseProposta(ok1)})`);
-      ok(["-20% sul conto", "pasta e vino 18 euro", "2x1 spritz", "aperitivo gratis", "ok", "x".repeat(41), "€€€ menu", "sconto studenti"].every((t) => pgm.pulisciProposta(2, t, 18, "") === null) && pgm.pulisciProposta(7, "pasta e vino", 18, "") === null && pgm.pulisciProposta(2, "pasta e vino", 0, "") === null && pgm.pulisciProposta(2, "pasta e vino", 201, "") === null && pgm.pulisciProposta(2, "pasta e vino", "18,5", "") === null,
+      ok(["-20% sul conto", "pasta e vino 18 euro", "2x1 spritz", "aperitivo gratis", "ok", "x".repeat(41), "€€€ menu", "sconto studenti", "calice gratuito", "dolce in regalo", "due al prezzo di uno", "meta prezzo sul vino", "dieci eur", "pasta ２ vino", "<b>pasta</b>", "@locale", "www.sito.it"].every((t) => pgm.pulisciProposta(2, t, 18, "") === null) && pgm.pulisciProposta(7, "pasta e vino", 18, "") === null && pgm.pulisciProposta(2, "pasta e vino", 0, "") === null && pgm.pulisciProposta(2, "pasta e vino", 201, "") === null && pgm.pulisciProposta(2, "pasta e vino", "18,5", "") === null && pgm.pulisciProposta(2, "pasta e vino", "1e1", "") === null && pgm.pulisciProposta(2, "pasta e vino", "0x10", "") === null,
         "proposta del giorno (101): niente cifre, euro, sconti o omaggi nel testo; giorno 0–6, prezzo intero 1–200");
       ok(pgm.propostaAttuale({ ...ok1, at: "2026-10-10T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-10-01T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-12-05T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "" }, adesso),
         "proposta del giorno (101): vale 8 settimane dalla riconferma, mai con una data futura o mancante");
@@ -4247,7 +4247,7 @@ else {
         const righe = await op.getByTestId("stasera-proposta-giorno").allInnerTexts();
         const card = op.getByTestId("stasera-proposta").filter({ hasText: "Terrazza Uno" });
         const t = ((await card.getByTestId("stasera-proposta-giorno").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-        ok(righe.length === 1 && /^🍽️ (Il|La) \S+: pasta e vino, 18 € · dice il locale$/.test(t), `proposta del giorno (101): in Stasera la riga del locale verificato solo per oggi, non quella di domani (${righe.length} / ${t})`);
+        ok(righe.length === 1 && /^🍽️ (Il|La) \S+: pasta e vino, 18 € ?dice il locale$/.test(t), `proposta del giorno (101): in Stasera la riga del locale verificato solo per oggi, non quella di domani (${righe.length} / ${t})`);
         { const o = await op.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, `proposta del giorno (101) a 390 px: niente sbordamenti (${o})`); }
         await op.screenshot({ path: `${OUT}/101a-stasera-proposta.png` });
       } catch (e) { ok(false, `proposta del giorno (101): Stasera non controllata (${String(e).slice(0, 160)})`); }
@@ -8679,7 +8679,7 @@ else {
         const jp = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
         const sconto = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, proposta: { giorno: 2, testo: "sconto 20", prezzo: 18 } } });
         const giornoNo = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, proposta: { giorno: 9, testo: "pasta e vino", prezzo: 18 } } });
-        ok(spento && jp.proposta?.giorno === 2 && jp.proposta?.testo === "pasta e vino" && jp.proposta?.prezzo === 18 && JSON.stringify(jp.giorni) === "[5]" && ant.includes("Martedì: Pasta e vino, 18 €") && sconto.status() === 400 && giornoNo.status() === 400,
+        ok(spento && jp.proposta?.giorno === 2 && jp.proposta?.testo === "pasta e vino" && jp.proposta?.prezzo === 18 && JSON.stringify(jp.giorni) === "[5]" && ant.includes("🍽️ Il martedì: pasta e vino, 18 €") && sconto.status() === 400 && giornoNo.status() === 400,
           `pannello: la proposta del giorno si salva e la scheda la rilegge, serate intatte; sconti e giorni sbagliati rifiutati (${JSON.stringify(jp.proposta)} / ${ant.slice(0, 90)} / ${sconto.status()} ${giornoNo.status()})`);
         await pm.getByTestId("proposta-togli").click();
         await pm.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});

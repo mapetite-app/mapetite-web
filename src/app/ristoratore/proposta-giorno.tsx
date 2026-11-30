@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { GIORNI_SETTIMANA, ORDINE_PANNELLO, PROPOSTA_PREZZO_MAX, PROPOSTA_TESTO_MAX, propostaAttuale, pulisciProposta, pulisciTestoProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
+import { GIORNI_SETTIMANA, ORDINE_PANNELLO, fraseProposta, PROPOSTA_PREZZO_MAX, PROPOSTA_TESTO_MAX, propostaAttuale, pulisciProposta, pulisciTestoProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
 
 // "Il martedì da noi" nel pannello del ristoratore (PROPOSTE.md, proposta 101): un giorno, cosa propone, quanto costa.
 // Chi ha salvato il locale la vede in "Stasera dove andiamo?" quel giorno, e chi apre la scheda nel riquadro del
@@ -113,7 +113,7 @@ export default function PropostaGiornoModulo({ placeId, iniziale, verificato, de
         {riga && daMostrare ? (
           scaduta && !cambiato
             ? <>Non più in vista: è di più di 8 settimane fa. Se vale ancora, tocca Riconferma.</>
-            : <>Chi ha salvato il tuo locale, {daMostrare.giorno === 0 ? "la" : "il"} {GIORNI_SETTIMANA[daMostrare.giorno].toLowerCase()} in Stasera: <strong className="font-display text-text">{GIORNI_SETTIMANA[daMostrare.giorno]}: {riga.cosa}, {riga.prezzo}</strong> · dice il locale. Per 8 settimane, poi la riconfermi.</>
+            : <>Nella tua scheda e, quel giorno, in Stasera per chi ti ha salvato: <strong className="font-display text-text">🍽️ {fraseProposta(daMostrare)}</strong> · dice il locale. Vale 8 settimane.</>
         ) : (
           "Nessuna proposta: nella tua scheda non compare niente."
         )}

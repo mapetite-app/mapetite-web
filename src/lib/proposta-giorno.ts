@@ -16,10 +16,12 @@ export const GIORNI_SETTIMANA = ["Domenica", "Lunedì", "Martedì", "Mercoledì"
 export const ORDINE_PANNELLO = [1, 2, 3, 4, 5, 6, 0] as const;
 
 // Il prezzo ha il suo campo: nel testo niente cifre, euro, sconti o percentuali (resta "pasta e vino", non "-20%").
-const VIETATO = /[0-9%€$£]|scont|\beuro\b|gratis|omaggio|per ?cento|metà prezzo|offerta|promo/i;
+// Secondo revisore 30/11: cifre di ogni alfabeto, regali e "due al prezzo di uno", link, @ e HTML.
+const VIETATO = /[\p{Nd}%€$£<>@]|scont|\beur|gratis|gratuit|regal|omagg|prezzo d|met[aà] prezzo|per ?cento|offert|promo|\bfree\b|\b2 ?x ?1\b|www\.|https?:|\.(?:it|com)\b/iu;
 
+// Solo cifre semplici ("18"), mai "1e1" o "0x10" (secondo revisore 30/11).
 const intero = (v: unknown): number | null => {
-  const n = typeof v === "string" && v.trim() !== "" ? Number(v.trim()) : typeof v === "number" ? v : NaN;
+  const n = typeof v === "string" ? (/^\d{1,3}$/.test(v.trim()) ? Number(v.trim()) : NaN) : typeof v === "number" ? v : NaN;
   return Number.isInteger(n) ? n : null;
 };
 
