@@ -9,6 +9,7 @@ import { apertoInFesta, festaAlTocco, isGiornoFesta, oreFeste, type InfoFeste } 
 import { telHref } from "@/lib/booking";
 import { useInfoLocale } from "@/components/posto-locale";
 import { festaDelMenu, pulisciMenuFeste } from "@/lib/menu-feste";
+import { fraseProposta, propostaDelGiorno, pulisciProposta } from "@/lib/proposta-giorno";
 import type { OpeningPeriods } from "@/lib/google-places";
 import { createClient } from "@/lib/supabase/client";
 import { getCategoryEmoji } from "@/lib/emoji";
@@ -162,6 +163,27 @@ function MenuFesteRiga({ id, data }: { id: string; data: string }) {
   );
 }
 
+// "Il martedì da noi" (PROPOSTE.md 101): se il locale verificato ha una proposta per il giorno dell'ora scelta (senza ora:
+// oggi), "🍽️ Il martedì: pasta e vino, 18 € · dice il locale". Stessa risposta della scheda, nessuna chiamata Google.
+// Mai nei giorni di festa: lì vale il menu delle feste.
+const DOW_ROMA: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+function giornoRoma(): number {
+  return DOW_ROMA[new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", weekday: "short" }).format(new Date())] ?? new Date().getDay();
+}
+function PropostaRiga({ id, giorno }: { id: string; giorno: number }) {
+  const info = useInfoLocale(id);
+  const p = info?.verificato && info.proposta ? propostaDelGiorno(pulisciProposta(info.proposta.giorno, info.proposta.testo, info.proposta.prezzo, info.proposta.at), giorno) : null;
+  if (!p) return null;
+  return (
+    <p data-testid="stasera-proposta-giorno" className="mt-1 flex items-start gap-1 text-[13px] text-text">
+      <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center text-[12px] leading-5">🍽️</span>
+      <span className="min-w-0">
+        {fraseProposta(p)} <span className="whitespace-nowrap text-text-muted">· dice il locale</span>
+      </span>
+    </p>
+  );
+}
+
 function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: SavedSpot; verdict: string | null; pos: Pos | null; orario: Orario; tuttiIgnoti?: boolean }) {
   const festa = !!orario?.ora.data;
   const ignoto = festa && orario?.aperto === null;
@@ -202,6 +224,7 @@ function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: S
             </p>
           )}
           {festa && orario?.ora.data && <MenuFesteRiga id={spot.googlePlaceId ?? spot.id} data={orario.ora.data} />}
+          {!festa && !(!orario?.ora.t && isGiornoFesta(oggiRoma())) && <PropostaRiga id={spot.googlePlaceId ?? spot.id} giorno={orario?.ora.t.day ?? giornoRoma()} />}
           {(planned || want || done) && (
             <span
               data-testid="stasera-stato"

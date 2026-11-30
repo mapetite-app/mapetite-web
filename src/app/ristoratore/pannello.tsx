@@ -14,6 +14,8 @@ import GlutineModulo from "./glutine-locale";
 import type { GlutineLocale } from "@/lib/glutine-locale";
 import TavolateModulo, { SoloConTavolate } from "./tavolate-locale";
 import type { Tavolate } from "@/lib/tavolate";
+import PropostaGiornoModulo from "./proposta-giorno";
+import type { PropostaGiorno } from "@/lib/proposta-giorno";
 import { oggiRomaFeste, stagioneMenu, type MenuFeste } from "@/lib/menu-feste";
 import OmaggioRitorno from "./omaggio";
 import type { Omaggio } from "@/lib/omaggio";
@@ -385,7 +387,7 @@ export default function Pannello({
   demo?: boolean;
   avviso?: string | null;
   vista?: string;
-  serate?: { giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: Prezzo | null; feste?: MenuFeste | null; glutine?: GlutineLocale | null; tavolate?: Tavolate | null; omaggio?: Omaggio | null; codiceOggi?: string | null; omaggiMostrati?: number };
+  serate?: { giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: Prezzo | null; feste?: MenuFeste | null; glutine?: GlutineLocale | null; tavolate?: Tavolate | null; proposta?: PropostaGiorno | null; omaggio?: Omaggio | null; codiceOggi?: string | null; omaggiMostrati?: number };
   prenotazioni?: { tavoli: number; diParola: number; persone: number; personeParola: number } | null;
   // Proposta 58: tra chi ti vuole provare, quanti l'hanno salvato su consiglio di un amico. Solo il numero, mai chi.
   passaparola?: number;
@@ -627,6 +629,10 @@ export default function Pannello({
         </Sezione>
         </>
       )}
+      {/* "Il martedì da noi" (PROPOSTE.md, proposta 101): la proposta per il giorno che fa fatica a riempire. */}
+      <Sezione titolo="Il giorno vuoto" nota="Un giorno, cosa proponi, quanto costa. Lo vede chi ha salvato il tuo locale, proprio quel giorno." piano="Verified" testId="pannello-proposta">
+        <PropostaGiornoModulo placeId={locale.id} iniziale={demo ? { giorno: 2, testo: "pasta e vino", prezzo: 18, at: new Date().toISOString() } : serate.proposta ?? null} verificato={verificato} demo={demo} />
+      </Sezione>
       {/* "Il locale dice: senza glutine" (PROPOSTE.md, proposta 92): tre scelte a tocco, nella scheda accanto alle recensioni. */}
       <Sezione titolo="Senza glutine" nota="Tre scelte a tocco. Lo vede chi apre la tua scheda, accanto a quello che dicono le recensioni." piano="Verified" testId="pannello-glutine">
         <GlutineModulo placeId={locale.id} iniziale={demo ? { piatti: "richiesta", separati: true, afc: null, at: new Date().toISOString() } : serate.glutine ?? null} verificato={verificato} demo={demo} />
