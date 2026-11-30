@@ -36,7 +36,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per il ristoratore:** riempie i giorni deboli senza sconti a commissione; è la "domanda qualificata" del piano Growth.
 - **Sforzo:** M (campo nel pannello come il menu delle feste, 90; riga in Stasera come `MenuFesteRiga`).
 - **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA. **30/11 sera: COSTRUITA** (pannello "Il giorno vuoto", riga in Stasera quel giorno, riquadro del titolare nella scheda; vale 8 settimane; migrazione `20261130_proposta_giorno.sql` applicata).
+- **Stato proposto:** PRONTA. **30/11 sera: FATTA, in produzione** (approvata 8,6 al terzo revisore; proposta da un elenco fisso, niente testo libero; riga in Stasera quel giorno, riquadro del titolare nella scheda; vale 8 settimane; migrazione `20261130_proposta_giorno.sql` applicata).
 
 ### 102. "Gennaio leggero": i tuoi salvati mai provati fino a €€
 - **Problema:** `PROBLEMI.md`, 40. Dopo le feste si vuole spendere poco, ma si torna nel solito posto.
