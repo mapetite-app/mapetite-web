@@ -6896,6 +6896,9 @@ else {
     ok(as.applyLocalRefine("economici", pl).places.map((p) => p.id).join() === "y" && as.applyLocalRefine("meno-noti", pl).places[0].id === "y" && as.applyLocalRefine("aperti", pl).places.map((p) => p.id).join() === "x", "assistente: filtri sui risultati già avuti");
     { const ig = as.applyLocalRefine("aperti", [{ ...pl[1] }, { ...pl[0], id: "z", openNow: null }]);
       ok(ig.places.map((p) => p.id).join() === "z" && /non si sanno gli orari/.test(ig.note), "assistente: nessuno aperto ma orari non noti (giorno di festa) → quelli, detto chiaro, mai lista vuota"); }
+    { const tre = [{ ...pl[0] }, { ...pl[1] }, { ...pl[0], id: "z", openNow: null }];
+      const fe = as.applyLocalRefine("aperti", tre, null, true), no = as.applyLocalRefine("aperti", tre, null, false);
+      ok(fe.places.map((p) => p.id).join() === "x,z" && /degli ultimi uno non si sanno/.test(fe.note) && no.places.map((p) => p.id).join() === "x", "assistente: il giorno di festa con almeno un aperto quelli di cui non si sa restano in fondo, detto chiaro (gli altri giorni no)"); }
     ok(as.applyLocalRefine("vicini", pl, null) === null && as.applyLocalRefine("economici", [pl[0]]) === null, "assistente: senza dati (posizione, prezzi) si dice o si cerca di nuovo, niente di inventato");
   }
 

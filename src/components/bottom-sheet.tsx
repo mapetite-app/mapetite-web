@@ -1412,12 +1412,6 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                   </span>
                   <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-sans text-text-muted">
                     <span className="truncate">{metaLine(place, details?.[place.id], distDa(place), showCity)}</span>
-                    {details?.[place.id]?.festa?.aperta === true && (
-                      <span data-testid="festa-card" className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">Aperto {details[place.id]!.festa!.quando}</span>
-                    )}
-                    {details?.[place.id]?.festa && details[place.id]!.festa!.aperta == null && festaNota && (
-                      <span data-testid="festa-card-ignoto" className="shrink-0 rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">Orari delle feste non noti</span>
-                    )}
                     {details?.[place.id]?.openNow === true && (
                       <span className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">
                         Aperto ora
@@ -1434,6 +1428,14 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                       </span>
                     )}
                   </span>
+                  {/* Minore della 97: la pillola delle feste su una riga sua, così con una categoria lunga non schiaccia
+                      la riga di sopra fino a farla sparire. */}
+                  {details?.[place.id]?.festa?.aperta === true && (
+                    <span data-testid="festa-card" className="mt-1 block w-fit rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">Aperto {details[place.id]!.festa!.quando}</span>
+                  )}
+                  {details?.[place.id]?.festa && details[place.id]!.festa!.aperta == null && festaNota && (
+                    <span data-testid="festa-card-ignoto" className="mt-1 block w-fit rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">Orari delle feste non noti</span>
+                  )}
                   {details?.[place.id]?.verdict ? (
                     <span className="mt-1.5 block text-sm font-sans font-medium leading-snug text-brand">
                       {details[place.id]!.verdict}
