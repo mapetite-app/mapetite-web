@@ -16,6 +16,38 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 30/11/2026 (lunedì, CEO che chiude — tema: gennaio, spendere poco e bere senza alcol)
+
+### 100. "Senza alcol, ma buono": la riga sulla scheda quando le recensioni parlano di analcolici veri
+- **Problema:** `PROBLEMI.md`, 40. A gennaio molti escono bevendo meno o niente e non sanno quali dei loro posti hanno mocktail o vini dealcolati seri.
+- **Cosa fa:** sulla scheda, una riga "🍹 Senza alcol: «ottimi i cocktail analcolici» (recensione Google)" solo se una recensione lo dice davvero; sennò niente. Nella ricerca "cocktail analcolici" la riga sale in cima al motivo.
+- **Da dove nasce:** Google ha `servesCocktails` ma niente sugli analcolici; Beli e Mapstr non ne parlano. Noi lo diciamo con la frase vera, come per il glutine (91).
+- **Valore per l'utente:** non entra in un cocktail bar per poi bere acqua tonica.
+- **Valore per il ristoratore:** chi investe in una carta analcolica viene trovato; nel pannello del locale verificato, più avanti, lo può dire lui.
+- **Sforzo:** S (stessa via di `testoSulGlutine`: parole chiave sulle recensioni già scaricate, citazione esatta).
+- **Costo Google/Haiku:** zero.
+- **Stato proposto:** PRONTA.
+
+### 101. "Il martedì da noi": la proposta del giorno vuoto, detta dal locale, a chi l'ha salvato
+- **Problema:** `PROBLEMI.md`, 40. Il sabato si riempie da solo, martedì e mercoledì no; il locale fa un menu fisso nei giorni deboli ma lo sa solo chi lo segue sui social.
+- **Cosa fa:** nel pannello del locale verificato il titolare scrive una proposta per un giorno della settimana ("Martedì: pasta e vino 18 €"); in Stasera quel giorno compare come riga sotto il locale, solo a chi l'ha salvato, con "dice il locale".
+- **Da dove nasce:** TheFork fa sconti in due Festival all'anno (primavera e autunno), non nel giorno vuoto del singolo locale; noi lo portiamo a chi ha già scelto quel posto.
+- **Valore per l'utente:** un motivo concreto per andarci martedì, dai propri salvati.
+- **Valore per il ristoratore:** riempie i giorni deboli senza sconti a commissione; è la "domanda qualificata" del piano Growth.
+- **Sforzo:** M (campo nel pannello come il menu delle feste, 90; riga in Stasera come `MenuFesteRiga`).
+- **Costo Google/Haiku:** zero.
+- **Stato proposto:** PRONTA.
+
+### 102. "Gennaio leggero": i tuoi salvati mai provati fino a €€
+- **Problema:** `PROBLEMI.md`, 40. Dopo le feste si vuole spendere poco, ma si torna nel solito posto.
+- **Cosa fa:** dal 7 al 31 gennaio, in cima ai Salvati, una fila "Da provare, fino a €€" con i posti salvati mai visitati e prezzo Google fino a €€ (senza prezzo noto restano fuori dalla fila, mai indovinati).
+- **Da dove nasce:** Mapstr e Places filtrano per prezzo ma non ricordano cosa non hai ancora provato; noi uniamo le due cose nel momento giusto.
+- **Valore per l'utente:** riscopre i posti salvati nel mese in cui conta il conto.
+- **Valore per il ristoratore:** clienti nuovi nel mese più vuoto.
+- **Sforzo:** S (dati già nei salvati: visitato e prezzo).
+- **Costo Google/Haiku:** zero.
+- **Stato proposto:** PRONTA.
+
 ## 29/11/2026 (domenica, CEO che chiude — tema: i giorni di festa e la cena dell'ufficio)
 
 ### 97. "Aperto a Natale?": i tuoi salvati aperti nei giorni di festa, detto da Google o "non ancora noto"

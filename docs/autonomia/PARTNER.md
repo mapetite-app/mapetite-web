@@ -224,3 +224,6 @@ Regola: dove non c'è un dato con fonte, "dato non trovato". Ultimo aggiornament
 ## Nota del 28/11 (CEO che chiude) — nessun partner nuovo, nessun contatto
 - **Google "Chiedi a Maps"** è arrivato in Italia il 16/11 (prenotazioni ancora solo USA, [SmartWorld](https://smartworld.it/news/google-maps-ask-maps-itinerari-liste-salvate.html)): rende più urgente la richiesta a Quandoo/TheFork (bozze sopra, DA-FARE 10), perché la disponibilità dal vivo nei salvati è la prossima mossa di Google.
 - **TheFork Feed** (social con amici e creator): TheFork resta un possibile partner per le prenotazioni, ma sul consiglio tra amici diventa concorrente diretto (`COMPETITOR.md`, 28/11).
+
+## Nota del 30/11 (CEO che chiude) — nessun partner nuovo, nessun contatto
+Le proposte 100–102 non richiedono partner. I locali milanesi citati per il Dry January 2026 (Linkiesta, Flawless) sono solo esempi da leggere, non da contattare.
