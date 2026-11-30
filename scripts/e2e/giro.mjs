@@ -1040,6 +1040,7 @@ await page.unroute("**/api/search");
       "filtri, feste (97): il giorno prima di una festa solo la scelta di domani per lo stesso pasto lascia il posto al giorno di festa (il 23 'Domani a pranzo' resta accanto a 'Il 24 sera')"); }
   ok(fo.apertoOraInFesta(true, [], "2026-12-25") === null && fo.apertoOraInFesta(false, [], "2026-12-25") === null && fo.apertoOraInFesta(true, ["2026-12-25"], "2026-12-25") === true && fo.apertoOraInFesta(false, [], "2026-12-20") === false,
     "filtri, feste (97, minore): il giorno di festa 'Aperto ora' di Google conta solo con gli orari delle feste di oggi, sennò non si sa");
+    ok(fo.riaperturaInFesta(new Date("2026-12-24T11:00:00Z")) && !fo.riaperturaInFesta(new Date("2026-12-22T11:00:00Z")) && !fo.riaperturaInFesta(null), "feste (97): una riapertura che cade in un giorno di festa non si dice dagli orari di tutti i giorni (sesto revisore 30/11)");
   let corpo = null;
   await page.route("**/api/search", (r) => { corpo = r.request().postDataJSON(); return r.fulfill({ json: { risultati: [
     { id: "GF1", name: "Osteria Aperta", category: "restaurant", lat: 41.9, lng: 12.49, rating: 4.6, userRatingCount: 300, priceLevel: 2, address: "Via Uno 1, Roma", openNow: false, festaAperta: true },

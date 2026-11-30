@@ -30,7 +30,7 @@ import {
   type BookingRequest,
 } from "@/lib/booking";
 import { track, trackFeature } from "@/lib/track";
-import { isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
+import { isGiornoFesta, oggiPerFeste, riaperturaInFesta } from "@/lib/feste-orari";
 import { apertoIl, dataOra, prossimaApertura, prossimaAperturaData, type Orari } from "@/lib/orari";
 import UtileFeedback from "@/components/utile-feedback";
 import { browserClient } from "@/lib/supabase/client-lazy";
@@ -177,7 +177,9 @@ export default function BookingSheet({
   const chiusoScelto = details.time ? chiusoAlle(details.time) : false;
   // Proposta 97: il giorno di festa "riapre alle…" dagli orari di tutti i giorni sarebbe inventato.
   const festaOggi = isGiornoFesta(oggiPerFeste());
-  const riapre = place.openNow === false && !festaOggi ? prossimaApertura(place.orari, today) : null;
+  // Sesto revisore 30/11: nemmeno se la riapertura cade in un giorno di festa (la sera del 23 "apre domani alle 12").
+  const riapreFesta = riaperturaInFesta(prossimaAperturaData(place.orari, today));
+  const riapre = place.openNow === false && !festaOggi && !riapreFesta ? prossimaApertura(place.orari, today) : null;
   const quando = details.date && details.time ? dataOra(details.date, details.time) : null;
   const aperti = chiusoScelto && !festaScelta && quando && onAlternative ? alternative.filter((a) => a.id !== place.id && apertoIl(a.orari, quando) === true).slice(0, 2) : [];
 
@@ -194,7 +196,7 @@ export default function BookingSheet({
       piattaforma,
       ...(dati ? { aNome: dati.nome.trim() || null, telCliente: dati.telefono.trim() || null } : {}),
       // Locale chiuso adesso (dati Google): alla riapertura il promemoria chiede se hanno risposto.
-      riapre: place.openNow === false && !festaOggi && (via === "whatsapp" || via === "copiato") ? prossimaAperturaData(place.orari, new Date())?.getTime() ?? null : null,
+      riapre: place.openNow === false && !festaOggi && !riapreFesta && (via === "whatsapp" || via === "copiato") ? prossimaAperturaData(place.orari, new Date())?.getTime() ?? null : null,
     });
     // Segnali esistenti (src/lib/track.ts): sito e chiama, con "da: prenota" per distinguerli.
     const where = place.lat != null && place.lng != null ? { id: place.id, lat: place.lat, lng: place.lng } : { id: place.id };

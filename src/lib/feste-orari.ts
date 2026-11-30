@@ -122,3 +122,13 @@ export function apertoInFesta(info: InfoFeste | null | undefined, data: string, 
   }
   return false;
 }
+
+/** Il giorno (a Roma, "AAAA-MM-GG") di un momento, per sapere se una riapertura cade in un giorno di festa. */
+export function dataRoma(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+/** Sesto revisore 30/11: "apre domani alle 12" dagli orari di tutti i giorni non vale se domani è una festa. */
+export function riaperturaInFesta(d: Date | null | undefined): boolean {
+  return !!d && isGiornoFesta(dataRoma(d));
+}

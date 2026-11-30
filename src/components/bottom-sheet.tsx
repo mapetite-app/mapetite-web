@@ -1151,11 +1151,10 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                       )}
                     </span>
                     <span className="relative flex flex-col">
-                      <span data-testid="riga-fatti" className={`flex h-[1lh] min-w-0 flex-wrap items-baseline overflow-hidden text-[11px] leading-4 font-sans text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)] ${onSave ? "pr-12" : ""}`}>
-                        <span className="min-w-0 max-w-full truncate">
-                          {cat && <span className="font-semibold uppercase tracking-[0.16em]">{cat}</span>}
-                          {facts && <span>{cat ? " · " : ""}{facts}</span>}
-                        </span>
+                      {/* Sesto revisore 30/11: con una categoria lunga si accorcia solo la categoria; voto, prezzo e distanza interi. */}
+                      <span data-testid="riga-fatti" className={`flex h-[1lh] min-w-0 items-baseline overflow-hidden text-[11px] leading-4 font-sans text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)] ${onSave ? "pr-12" : ""}`}>
+                        {cat && <span className="min-w-0 truncate font-semibold uppercase tracking-[0.16em]">{cat}</span>}
+                        {facts && <span className={`whitespace-pre ${cat ? "shrink-0" : "min-w-0 truncate"}`}>{cat ? " · " : ""}{facts}</span>}
                         {dist && <span data-testid="distanza-card" className="shrink-0 whitespace-pre">{cat || facts ? " · " : ""}{dist}</span>}
                       </span>
                       <span data-testid="nome-card" className={`mt-1 ${d?.perTe ? "line-clamp-1" : "line-clamp-2"} font-title font-semibold leading-[1.08] ${place.name.length > 22 ? "text-[22px] in-data-[titoli=serif]:text-2xl" : "text-[26px] max-[379px]:text-[22px] in-data-[titoli=serif]:text-[28px]"}`}>{nomeLeggibile(place.name)}</span>

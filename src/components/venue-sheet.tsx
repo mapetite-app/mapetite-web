@@ -30,8 +30,8 @@ import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
 import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, recensioneCitabile, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
-import { dataPiuGiorni, isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
-import { apertoIl, orariDelGiorno, prossimaApertura, prossimaChiusura, type Orari } from "@/lib/orari";
+import { dataPiuGiorni, isGiornoFesta, oggiPerFeste, riaperturaInFesta } from "@/lib/feste-orari";
+import { apertoIl, orariDelGiorno, prossimaApertura, prossimaAperturaData, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
 import { salvatoDa } from "@/lib/ricordo-salvato";
 import { browserClient } from "@/lib/supabase/client-lazy";
@@ -858,7 +858,7 @@ export default function VenueSheet({
     // senza, vale quello che Google ha detto alla ricerca.
     // Proposta 97 (revisore 29/11): il giorno di festa gli orari di tutti i giorni non valgono, solo quello che dice Google.
     const aperto = festaOggi ? openNow : apertoIl(venue.orari, adesso) ?? openNow;
-    const riapre = aperto === false && !festaOggi ? prossimaApertura(venue.orari, adesso) : null;
+    const riapre = aperto === false && !festaOggi && !riaperturaInFesta(prossimaAperturaData(venue.orari, adesso)) ? prossimaApertura(venue.orari, adesso) : null;
     const chiude = aperto === true && !festaOggi ? prossimaChiusura(venue.orari, adesso) : null;
     const tabs = [
       ["info", "Info"],
