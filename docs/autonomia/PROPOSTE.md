@@ -26,7 +26,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per il ristoratore:** chi investe in una carta analcolica viene trovato; nel pannello del locale verificato, più avanti, lo può dire lui.
 - **Sforzo:** S (stessa via di `testoSulGlutine`: parole chiave sulle recensioni già scaricate, citazione esatta).
 - **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA.
+- **Stato proposto:** PRONTA. **30/11 sera: BOCCIATA quattro volte** (con le liste di parole restano falsi positivi e si perde metà delle lodi vere): la riga è tolta dalla scheda; si rifà con la conferma dell'AI frase per frase (come `glutineConfermato`) quando torna il credito.
 
 ### 101. "Il martedì da noi": la proposta del giorno vuoto, detta dal locale, a chi l'ha salvato
 - **Problema:** `PROBLEMI.md`, 40. Il sabato si riempie da solo, martedì e mercoledì no; il locale fa un menu fisso nei giorni deboli ma lo sa solo chi lo segue sui social.
@@ -36,7 +36,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per il ristoratore:** riempie i giorni deboli senza sconti a commissione; è la "domanda qualificata" del piano Growth.
 - **Sforzo:** M (campo nel pannello come il menu delle feste, 90; riga in Stasera come `MenuFesteRiga`).
 - **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA.
+- **Stato proposto:** PRONTA. **30/11 sera: COSTRUITA** (pannello "Il giorno vuoto", riga in Stasera quel giorno, riquadro del titolare nella scheda; vale 8 settimane; migrazione `20261130_proposta_giorno.sql` applicata).
 
 ### 102. "Gennaio leggero": i tuoi salvati mai provati fino a €€
 - **Problema:** `PROBLEMI.md`, 40. Dopo le feste si vuole spendere poco, ma si torna nel solito posto.
