@@ -1242,7 +1242,7 @@ export default function VenueSheet({
             <div data-testid="analcolici-scheda" className="mt-3.5 mb-2 text-[13.5px] font-sans leading-snug text-[#3d4248]">
               {/* Come la riga 🌾 (revisore 30/11): il titolo con quante recensioni ne parlano bene, in linea. */}
               <p>
-                <b className="font-display font-semibold text-brand"><span aria-hidden>🍹</span> Senza alcol</b>
+                <b className="font-display font-semibold text-brand"><span aria-hidden>🍹</span> Analcolici</b>
                 <span aria-hidden className="font-normal text-text-muted"> · </span>
                 {analcoliciRiga.n > 1 ? `${analcoliciRiga.n} recensioni ne parlano bene` : "Una recensione ne parla bene"}
               </p>
