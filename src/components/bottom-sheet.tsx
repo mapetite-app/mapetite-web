@@ -1411,8 +1411,9 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                   <span className="block truncate text-[15px] font-title font-semibold leading-snug text-text">
                     {place.name}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-sans text-text-muted">
-                    <span className="truncate">{metaLine(place, details?.[place.id], distDa(place), showCity)}</span>
+                  {/* Quarto revisore 30/11: con una categoria lunga le pillole vanno a capo, la riga dei fatti resta intera. */}
+                  <span data-testid="riga-meta" className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-sans text-text-muted">
+                    <span className="max-w-full truncate">{metaLine(place, details?.[place.id], distDa(place), showCity)}</span>
                     {details?.[place.id]?.openNow === true && (
                       <span className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">
                         Aperto ora
