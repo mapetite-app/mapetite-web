@@ -30,7 +30,8 @@ import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
 import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, recensioneCitabile, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
-import { apertoIl, orariDelGiorno, prossimaApertura, prossimaChiusura, type Orari } from "@/lib/orari";
+import { dataPiuGiorni, isGiornoFesta, oggiPerFeste, riaperturaInFesta } from "@/lib/feste-orari";
+import { apertoIl, orariDelGiorno, prossimaApertura, prossimaAperturaData, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
 import { salvatoDa } from "@/lib/ricordo-salvato";
 import { browserClient } from "@/lib/supabase/client-lazy";
@@ -846,15 +847,19 @@ export default function VenueSheet({
     const hasReviewsTab = hasReviews || communitySlot != null;
     // Orari Google della ricerca (i salvati non li hanno): oggi in Info, "apre alle 19:00" se chiuso.
     const adesso = new Date();
-    const oggi = orariDelGiorno(venue.orari, adesso);
+    // Proposta 97 (revisore 29/11): il giorno di festa gli orari di tutti i giorni non valgono (né "Oggi 12–23", né
+    // "apre alle…"/"fino alle…"): solo l'aperto/chiuso detto da Google, e la riga di oggi dice che non si sanno.
+    const festaOggi = isGiornoFesta(oggiPerFeste());
+    const oggi = festaOggi ? (venue.orari && openNow == null ? "orari delle feste non noti" : null) : orariDelGiorno(venue.orari, adesso);
     // Dopo mezzanotte "oggi" sono gli orari di ieri sera ancora in corso: si chiamano "Stanotte", così non
     // contraddicono la riga di oggi in grassetto nella settimana (collaudo 24/10).
-    const stanotte = oggi != null && oggi !== orariDelGiorno(venue.orari, new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate(), 12));
+    const stanotte = !festaOggi && oggi != null && oggi !== orariDelGiorno(venue.orari, new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate(), 12));
     // Con gli orari, aperto/chiuso si calcola adesso (la scheda può restare aperta a lungo);
     // senza, vale quello che Google ha detto alla ricerca.
-    const aperto = apertoIl(venue.orari, adesso) ?? openNow;
-    const riapre = aperto === false ? prossimaApertura(venue.orari, adesso) : null;
-    const chiude = aperto === true ? prossimaChiusura(venue.orari, adesso) : null;
+    // Proposta 97 (revisore 29/11): il giorno di festa gli orari di tutti i giorni non valgono, solo quello che dice Google.
+    const aperto = festaOggi ? openNow : apertoIl(venue.orari, adesso) ?? openNow;
+    const riapre = aperto === false && !festaOggi && !riaperturaInFesta(prossimaAperturaData(venue.orari, adesso)) ? prossimaApertura(venue.orari, adesso) : null;
+    const chiude = aperto === true && !festaOggi ? prossimaChiusura(venue.orari, adesso) : null;
     const tabs = [
       ["info", "Info"],
       ...(hasReviewsTab ? [["recensioni", "Recensioni"]] : []),
@@ -1416,7 +1421,8 @@ export default function VenueSheet({
                           return (
                             <li key={i} className="flex justify-between gap-3">
                               <span className={i === 0 ? "font-display font-semibold text-text" : ""}>{giorno.charAt(0).toUpperCase() + giorno.slice(1)}</span>
-                              <span className="text-right">{orariDelGiorno(venue.orari, d)}</span>
+                              {/* Terzo revisore 30/11: nei giorni di festa la settimana non ripete gli orari di tutti i giorni. */}
+                              <span className="text-right">{isGiornoFesta(dataPiuGiorni(oggiPerFeste(), i)) ? "orari delle feste non noti" : orariDelGiorno(venue.orari, d)}</span>
                             </li>
                           );
                         })}

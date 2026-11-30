@@ -13,6 +13,7 @@ import SalvatiBrevi from "@/components/salvati-brevi";
 import VoiceButton from "@/components/voice-button";
 import { followUpQuery } from "@/lib/follow-up";
 import { applyLocalRefine, localRefineOf } from "@/lib/assistant";
+import { isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
 import { intentOfTappa, orderCandidates, serataOf, type SerataPlan, type TappaPlan } from "@/lib/serata";
 import { dateKey, dayLabel, missingDetails, parseBooking, type BookingDetails } from "@/lib/booking";
 import { track, trackFeature } from "@/lib/track";
@@ -465,7 +466,7 @@ async function send(raw: string) {
         return;
       }
     }
-    const done = applyLocalRefine(refine, prev.places, pos);
+    const done = applyLocalRefine(refine, prev.places, pos, isGiornoFesta(oggiPerFeste()));
     if (done) {
       trackMsg("seguito");
       trackFeature("assistente_seguito", { contesto: refine });

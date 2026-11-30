@@ -320,6 +320,13 @@ Metro di giudizio (VISIONE): raccogli, organizza, ritrova, scegli. E il differen
 - **Beli:** nessuna novità di novembre; ultima versione trovata 9.9.0 del 31/7/2026 ([iPhoneAddict](https://iphoneaddict.fr/apps/cuisine-boissons/beli-562.html)). **BestieBite:** nessuna notizia di novembre; ultimo finanziamento noto 0,7 milioni di dollari il 3/12/2025 ([CB Insights](https://www.cbinsights.com/company/bestie-bite/financials)). Ultimo controllo: 27/11/2026.
 - **Mapstr, Corner, Albo, TheFork:** non cercati questa volta (ultimo controllo 26/11 per Mapstr, Corner e TheFork, 14/11 per Albo).
 
+### Controllo del 30/11/2026 (lunedì, CEO che chiude — tema gennaio, spendere poco e bere senza alcol, 7 ricerche)
+- **Beli:** prenotazioni Resy dentro l'app (solo USA, data non indicata) e oltre 120 milioni di voti su 2 milioni di locali ([Resy](https://blog.resy.com/newsroom/resy-launches-reservations-in-beli/), [Boston Globe, 4/8/2026](https://www.bostonglobe.com/2026/08/04/lifestyle/beli-restaurant-rating-app/)); nessuna funzione nuova di novembre trovata. Ultimo controllo: 30/11/2026.
+- **Google Maps:** dopo Ask Maps del 16/11 nessuna novità nuova; le liste annuali "Fan-Favorite" di ottobre coprono 10 città, nessuna italiana citata ([NRN](https://www.nrn.com/restaurant-technology/google-maps-releases-its-first-fan-favorite-dining-lists)). Ultimo controllo: 30/11/2026.
+- **TheFork:** il Festival resta due volte l'anno (primavera e autunno, 50% di sconto); a gennaio solo la conversione degli Yums, data da verificare ([TuttoAndroid](https://www.tuttoandroid.net/offerte/torna-thefork-festival-dal-22-febbraio-al-6-aprile-con-sconti-del-50-e-unaltra-novita-nei-ristoranti-aderenti-656033/), [Discoup](https://www.discoup.com/it/offerte-codice-sconto-thefork-it.html)). Nessuna offerta sul giorno vuoto del singolo locale. Ultimo controllo: 30/11/2026.
+- **Mapstr:** nessuna novità di novembre trovata (ricerca senza risultati pertinenti). Ultimo controllo: 30/11/2026.
+- **Places, Albo, BestieBite, Corner:** non cercati questa volta.
+
 ## In sintesi: dove nessuno arriva
 1. **Ricerca su tutta Google + verdetto onesto per ogni posto**: Places e Corner cercano solo tra i propri posti; Google ordina per fama.
 2. **Dal salvato al tavolo**: nessuno tiene insieme social → salvato → "sei vicino" → prenotazione → "com'è andata".

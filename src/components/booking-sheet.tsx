@@ -30,6 +30,7 @@ import {
   type BookingRequest,
 } from "@/lib/booking";
 import { track, trackFeature } from "@/lib/track";
+import { isGiornoFesta, oggiPerFeste, riaperturaInFesta } from "@/lib/feste-orari";
 import { apertoIl, dataOra, prossimaApertura, prossimaAperturaData, type Orari } from "@/lib/orari";
 import UtileFeedback from "@/components/utile-feedback";
 import { browserClient } from "@/lib/supabase/client-lazy";
@@ -169,11 +170,18 @@ export default function BookingSheet({
   const isToday = details.date === dateKey(today);
   // Orari Google (se la ricerca li ha dati): un orario in cui il locale risulta chiuso si segnala, senza
   // bloccare l'invio (gli orari di Google a volte sbagliano). Riapertura: per chi scrive a locale chiuso.
-  const chiusoAlle = (t: string) => (details.date ? apertoIl(place.orari, dataOra(details.date, t) ?? today) === false : false);
+  // Quarto revisore 30/11 (proposta 97): una data di festa scelta non si giudica con gli orari di tutti i giorni
+  // (niente orari barrati, niente "risulta chiuso", niente "aperti a quell'ora"): non si sa.
+  const festaScelta = details.date ? isGiornoFesta(details.date) : false;
+  const chiusoAlle = (t: string) => (details.date && !festaScelta ? apertoIl(place.orari, dataOra(details.date, t) ?? today) === false : false);
   const chiusoScelto = details.time ? chiusoAlle(details.time) : false;
-  const riapre = place.openNow === false ? prossimaApertura(place.orari, today) : null;
+  // Proposta 97: il giorno di festa "riapre alle…" dagli orari di tutti i giorni sarebbe inventato.
+  const festaOggi = isGiornoFesta(oggiPerFeste());
+  // Sesto revisore 30/11: nemmeno se la riapertura cade in un giorno di festa (la sera del 23 "apre domani alle 12").
+  const riapreFesta = riaperturaInFesta(prossimaAperturaData(place.orari, today));
+  const riapre = place.openNow === false && !festaOggi && !riapreFesta ? prossimaApertura(place.orari, today) : null;
   const quando = details.date && details.time ? dataOra(details.date, details.time) : null;
-  const aperti = chiusoScelto && quando && onAlternative ? alternative.filter((a) => a.id !== place.id && apertoIl(a.orari, quando) === true).slice(0, 2) : [];
+  const aperti = chiusoScelto && !festaScelta && quando && onAlternative ? alternative.filter((a) => a.id !== place.id && apertoIl(a.orari, quando) === true).slice(0, 2) : [];
 
   const record = (via: BookingRequest["via"], piattaforma: string | null = null, dettagli: BookingDetails = details) => {
     if (name.trim()) rememberName(name);
@@ -188,7 +196,7 @@ export default function BookingSheet({
       piattaforma,
       ...(dati ? { aNome: dati.nome.trim() || null, telCliente: dati.telefono.trim() || null } : {}),
       // Locale chiuso adesso (dati Google): alla riapertura il promemoria chiede se hanno risposto.
-      riapre: place.openNow === false && (via === "whatsapp" || via === "copiato") ? prossimaAperturaData(place.orari, new Date())?.getTime() ?? null : null,
+      riapre: place.openNow === false && !festaOggi && !riapreFesta && (via === "whatsapp" || via === "copiato") ? prossimaAperturaData(place.orari, new Date())?.getTime() ?? null : null,
     });
     // Segnali esistenti (src/lib/track.ts): sito e chiama, con "da: prenota" per distinguerli.
     const where = place.lat != null && place.lng != null ? { id: place.id, lat: place.lat, lng: place.lng } : { id: place.id };
@@ -431,6 +439,9 @@ export default function BookingSheet({
                 className="min-h-10 shrink-0 rounded-pill border border-border bg-white px-3 text-base font-sans text-text"
               />
             </div>
+            {festaScelta && place.orari && (
+              <p data-testid="prenota-festa-ignoto" className="mt-2 text-xs font-sans text-text-muted">Orari delle feste non noti</p>
+            )}
             {chiusoScelto && (
               <p data-testid="prenota-chiuso" className="mt-2 text-xs font-sans font-semibold text-error">A quell&apos;ora risulta chiuso (orari Google): meglio un altro orario.</p>
             )}

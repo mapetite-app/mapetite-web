@@ -33,10 +33,21 @@ export function dataPiuGiorni(iso: string, n: number): string {
   return Number.isNaN(b) ? iso : isoDa(b + n * 86_400_000);
 }
 
-/** Le scelte del filtro "Aperto quando?" (proposta 97): domani è una festa → "Domani a pranzo/cena" lasciano il posto
- *  al giorno di festa con il suo nome ("Il 25 a pranzo"), niente due scelte per lo stesso momento. */
+/** Le scelte del filtro "Aperto quando?" (proposta 97): domani è una festa → la scelta di domani per lo stesso pasto
+ *  lascia il posto al giorno di festa con il suo nome ("Il 25 a pranzo" al posto di "Domani a pranzo"), niente due
+ *  scelte per lo stesso momento; l'altro pasto resta (il 23 "Domani a pranzo" c'è ancora, accanto a "Il 24 sera"). */
 export function senzaDomaniDiFesta<T extends { id: string }>(scelte: T[], oggi: string): T[] {
-  return isGiornoFesta(dataPiuGiorni(oggi, 1)) ? scelte.filter((s) => !s.id.startsWith("domani-")) : scelte;
+  const f = FESTE.find((x) => x.md === dataPiuGiorni(oggi, 1).slice(5));
+  if (!f) return scelte;
+  const doppione = f.hour >= 18 ? "domani-cena" : "domani-pranzo";
+  return scelte.filter((s) => s.id !== doppione);
+}
+
+/** "Aperto ora" di Google in un giorno di festa: vale solo se il locale ha detto a Google gli orari di oggi
+ *  (specialDays); sennò null ("non si sa"), mai dedotto dagli orari di tutti i giorni (minore della 97: la mappa
+ *  il 25 con "Adesso" o "Qualsiasi" diceva "Aperto ora" dagli orari normali). */
+export function apertoOraInFesta(openNow: boolean | null, speciali: string[], oggi: string): boolean | null {
+  return isGiornoFesta(oggi) && !speciali.includes(oggi) ? null : openNow;
 }
 
 export function isFesta(id: string | null | undefined): boolean {
@@ -110,4 +121,14 @@ export function apertoInFesta(info: InfoFeste | null | undefined, data: string, 
     if (target >= o && target < c) return true;
   }
   return false;
+}
+
+/** Il giorno (a Roma, "AAAA-MM-GG") di un momento, per sapere se una riapertura cade in un giorno di festa. */
+export function dataRoma(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+/** Sesto revisore 30/11: "apre domani alle 12" dagli orari di tutti i giorni non vale se domani è una festa. */
+export function riaperturaInFesta(d: Date | null | undefined): boolean {
+  return !!d && isGiornoFesta(dataRoma(d));
 }
