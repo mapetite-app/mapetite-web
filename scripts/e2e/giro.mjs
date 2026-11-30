@@ -4256,7 +4256,7 @@ else {
         const righe = await op.getByTestId("stasera-proposta-giorno").allInnerTexts();
         const card = op.getByTestId("stasera-proposta").filter({ hasText: "Terrazza Uno" });
         const t = ((await card.getByTestId("stasera-proposta-giorno").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-        ok(righe.length === 1 && /^🍽️ (Il|La) \S+: pasta e vino, 18 € ?dice il locale$/.test(t), `proposta del giorno (101): in Stasera la riga del locale verificato solo per oggi, non quella di domani (${righe.length} / ${t})`);
+        ok(righe.length === 1 && /^🍽️\s?(Il|La)\s\S+: pasta e vino, 18\s€\s?dice il locale$/.test(t), `proposta del giorno (101): in Stasera la riga del locale verificato solo per oggi, non quella di domani (${righe.length} / ${t})`);
         { const o = await op.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, `proposta del giorno (101) a 390 px: niente sbordamenti (${o})`); }
         await op.screenshot({ path: `${OUT}/101a-stasera-proposta.png` });
       } catch (e) { ok(false, `proposta del giorno (101): Stasera non controllata (${String(e).slice(0, 160)})`); }
@@ -8682,14 +8682,15 @@ else {
           ok(o <= 0 && bassi === 0, `pannello a 360 px: il giorno vuoto senza sbordamenti e con tocchi da 44×44 px (${o} / ${bassi})`); }
         await rp.getByTestId("pannello-proposta").screenshot({ path: `${OUT}/101b-pannello-proposta.png` });
         await rp.setViewportSize({ width: 390, height: 844 });
-        await pm.getByTestId("proposta-salva").click();
+        // Si aspetta la risposta del server prima di rileggere (giro del 30/11: la lettura arrivava prima del salvataggio).
+        await Promise.all([rp.waitForResponse((r) => r.url().includes("/api/ristoratore/serate") && r.request().method() === "POST", { timeout: 8000 }).catch(() => {}), pm.getByTestId("proposta-salva").click()]);
         await pm.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});
         const jp = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
         const sconto = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, proposta: { giorno: 2, testo: "paghi uno prendi due", prezzo: 18 } } });
         const giornoNo = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, proposta: { giorno: 9, testo: "pasta e vino", prezzo: 18 } } });
         ok(spento && jp.proposta?.giorno === 2 && jp.proposta?.testo === "pasta e vino" && jp.proposta?.prezzo === 18 && JSON.stringify(jp.giorni) === "[5]" && ant.includes("🍽️ Il martedì: pasta e vino, 18 €") && sconto.status() === 400 && giornoNo.status() === 400,
           `pannello: la proposta del giorno si salva e la scheda la rilegge, serate intatte; sconti e giorni sbagliati rifiutati (${JSON.stringify(jp.proposta)} / ${ant.slice(0, 90)} / ${sconto.status()} ${giornoNo.status()})`);
-        await pm.getByTestId("proposta-togli").click();
+        await Promise.all([rp.waitForResponse((r) => r.url().includes("/api/ristoratore/serate") && r.request().method() === "POST", { timeout: 8000 }).catch(() => {}), pm.getByTestId("proposta-togli").click({ timeout: 5000 })]);
         await pm.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});
         const jt = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
         ok(jt.proposta == null && JSON.stringify(jt.giorni) === "[5]", `pannello: 'Togli' leva la proposta del giorno (${JSON.stringify(jt.proposta)})`);
