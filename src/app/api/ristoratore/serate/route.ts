@@ -11,6 +11,7 @@ import { giorniValidi, oggiRomaFeste, pulisciMenuFeste, stagioneMenu, type MenuF
 import { pulisciGlutineLocale, type GlutineLocale } from "@/lib/glutine-locale";
 import { pulisciTavolate, tavolateValide, type Tavolate } from "@/lib/tavolate";
 import { avvisaChiSegue } from "@/lib/push-server";
+import { pulisciProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
 
 // L'invio degli avvisi "c'è posto" (PROPOSTE.md 72) gira dopo la risposta: gli si lascia il tempo.
 export const maxDuration = 30;
@@ -29,13 +30,15 @@ export const maxDuration = 30;
 // senza la migrazione il resto non cambia.
 // "Per le tavolate" (PROPOSTE.md 95; migrazione 20261128c_tavolate.sql): GET dà anche tavolate ({ max, caparra,
 // disdetta, at } o null); POST accetta tavolate (oggetto valido o null per toglierle). Letto a parte come il glutine.
+// "Il martedì da noi" (PROPOSTE.md 101; migrazione 20261130_proposta_giorno.sql): GET dà anche proposta ({ giorno,
+// testo, prezzo, at } o null); POST accetta proposta (oggetto valido o null per toglierla). Letta a parte come il glutine.
 // GET ?id=<UUID o Place ID Google> → { verificato, giorni, at } per la riga della scheda (pubblico,
 // come places). POST { id: UUID, giorni: [0..6] } → li salva: solo admin o titolare verificato,
 // e solo su un locale verificato. Nessuna chiamata a Google.
 
 const NO_STORE = { headers: { "Cache-Control": "private, no-store" } };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const VUOTO = { verificato: false, giorni: [] as number[], at: null as string | null, apertoDal: null as string | null, omaggio: null as Omaggio | null, prezzo: null as Prezzo | null, feste: null as MenuFeste | null, glutine: null as GlutineLocale | null, tavolate: null as Tavolate | null };
+const VUOTO = { verificato: false, giorni: [] as number[], at: null as string | null, apertoDal: null as string | null, omaggio: null as Omaggio | null, prezzo: null as Prezzo | null, feste: null as MenuFeste | null, glutine: null as GlutineLocale | null, tavolate: null as Tavolate | null, proposta: null as PropostaGiorno | null };
 type Riga = { verified_at: string | null; giorni_tranquilli?: number[] | null; giorni_tranquilli_at?: string | null; aperto_dal?: string | null; omaggio_testo?: string | null; omaggio_soglia?: number | null; prezzo_min?: number | null; prezzo_max?: number | null; prezzo_bevande?: boolean | null; feste_prezzo?: number | null; feste_bevande?: boolean | null; feste_giorni?: string[] | null; feste_gruppi?: number | null; feste_at?: string | null };
 
 // Solo in sviluppo con E2E_FAKE_USER: il giro scrive e rilegge dal cookie "e2e_serate".
@@ -48,7 +51,7 @@ export async function GET(request: Request) {
     const raw = (await cookies()).get("e2e_serate")?.value;
     try {
       const v = raw ? JSON.parse(decodeURIComponent(raw)) : null;
-      return NextResponse.json(v && (v.id === id || v.gid === id) ? { verificato: !!v.verificato, giorni: pulisciGiorni(v.giorni), at: v.at ?? null, apertoDal: pulisciApertoDal(v.apertoDal), omaggio: v.verificato ? pulisciOmaggio(v.omaggio?.testo, v.omaggio?.soglia) : null, prezzo: v.verificato ? pulisciPrezzo(v.prezzo?.min, v.prezzo?.max, v.prezzo?.bevande) : null, feste: v.verificato ? pulisciMenuFeste(v.feste?.prezzo, v.feste?.bevande, v.feste?.giorni, v.feste?.gruppi, v.feste?.at) : null, glutine: v.verificato ? pulisciGlutineLocale(v.glutine?.piatti, v.glutine?.separati, v.glutine?.afc, v.glutine?.at) : null, tavolate: v.verificato ? pulisciTavolate(v.tavolate?.max, v.tavolate?.caparra, v.tavolate?.disdetta, v.tavolate?.at) : null } : VUOTO, NO_STORE);
+      return NextResponse.json(v && (v.id === id || v.gid === id) ? { verificato: !!v.verificato, giorni: pulisciGiorni(v.giorni), at: v.at ?? null, apertoDal: pulisciApertoDal(v.apertoDal), omaggio: v.verificato ? pulisciOmaggio(v.omaggio?.testo, v.omaggio?.soglia) : null, prezzo: v.verificato ? pulisciPrezzo(v.prezzo?.min, v.prezzo?.max, v.prezzo?.bevande) : null, feste: v.verificato ? pulisciMenuFeste(v.feste?.prezzo, v.feste?.bevande, v.feste?.giorni, v.feste?.gruppi, v.feste?.at) : null, glutine: v.verificato ? pulisciGlutineLocale(v.glutine?.piatti, v.glutine?.separati, v.glutine?.afc, v.glutine?.at) : null, tavolate: v.verificato ? pulisciTavolate(v.tavolate?.max, v.tavolate?.caparra, v.tavolate?.disdetta, v.tavolate?.at) : null, proposta: v.verificato ? pulisciProposta(v.proposta?.giorno, v.proposta?.testo, v.proposta?.prezzo, v.proposta?.at) : null } : VUOTO, NO_STORE);
     } catch {
       return NextResponse.json(VUOTO, NO_STORE);
     }
@@ -73,7 +76,10 @@ export async function GET(request: Request) {
     // Per le tavolate (proposta 95): lettura a parte anche questa.
     const { data: tv } = await supabase.from("places").select("tavolate_max, tavolate_caparra, tavolate_disdetta, tavolate_at").eq(col, id).limit(1).maybeSingle<{ tavolate_max: number | null; tavolate_caparra: number | null; tavolate_disdetta: number | null; tavolate_at: string | null }>();
     const tavolate = tv ? pulisciTavolate(tv.tavolate_max, tv.tavolate_caparra, tv.tavolate_disdetta, tv.tavolate_at) : null;
-    return NextResponse.json({ glutine, tavolate, verificato: true, giorni: pulisciGiorni(data.giorni_tranquilli), at: data.giorni_tranquilli_at ?? null, apertoDal: pulisciApertoDal(data.aperto_dal), omaggio: pulisciOmaggio(data.omaggio_testo, data.omaggio_soglia), prezzo: pulisciPrezzo(data.prezzo_min, data.prezzo_max, data.prezzo_bevande), feste: pulisciMenuFeste(data.feste_prezzo, data.feste_bevande, data.feste_giorni, data.feste_gruppi, data.feste_at) }, NO_STORE);
+    // Il martedì da noi (proposta 101): lettura a parte anche questa.
+    const { data: pg } = await supabase.from("places").select("proposta_giorno, proposta_testo, proposta_prezzo, proposta_at").eq(col, id).limit(1).maybeSingle<{ proposta_giorno: number | null; proposta_testo: string | null; proposta_prezzo: number | null; proposta_at: string | null }>();
+    const proposta = pg ? pulisciProposta(pg.proposta_giorno, pg.proposta_testo, pg.proposta_prezzo, pg.proposta_at) : null;
+    return NextResponse.json({ glutine, tavolate, proposta, verificato: true, giorni: pulisciGiorni(data.giorni_tranquilli), at: data.giorni_tranquilli_at ?? null, apertoDal: pulisciApertoDal(data.aperto_dal), omaggio: pulisciOmaggio(data.omaggio_testo, data.omaggio_soglia), prezzo: pulisciPrezzo(data.prezzo_min, data.prezzo_max, data.prezzo_bevande), feste: pulisciMenuFeste(data.feste_prezzo, data.feste_bevande, data.feste_giorni, data.feste_gruppi, data.feste_at) }, NO_STORE);
   } catch (err) {
     console.error("[serate] lettura fallita:", err instanceof Error ? err.message : err);
     return NextResponse.json(VUOTO, NO_STORE);
@@ -112,12 +118,16 @@ export async function POST(request: Request) {
   const conTavolate = body != null && typeof body === "object" && "tavolate" in body;
   if (conTavolate && body.tavolate != null && !tavolateValide(body.tavolate?.max, body.tavolate?.caparra, body.tavolate?.disdetta)) return NextResponse.json({ error: "Persone tra 4 e 60, caparra non oltre il massimo, disdetta 24, 48 o 72 ore." }, { status: 400 });
   const tavolate = conTavolate && body.tavolate != null ? pulisciTavolate(body.tavolate.max, body.tavolate.caparra, body.tavolate.disdetta, at0) : null;
+  // proposta: { giorno: 0..6, testo, prezzo } (proposta 101) oppure null per toglierla.
+  const conProposta = body != null && typeof body === "object" && "proposta" in body;
+  const proposta = conProposta && body.proposta != null ? pulisciProposta(body.proposta?.giorno, body.proposta?.testo, body.proposta?.prezzo, at0) : null;
+  if (conProposta && body.proposta != null && !proposta) return NextResponse.json({ error: "Scegli il giorno, la proposta dall'elenco e il prezzo a persona tra 1 e 200 €." }, { status: 400 });
   // omaggio: { testo, soglia } valido oppure null per spegnerlo; un testo non valido (vuoto, denaro) è un errore.
   const omaggio = conOmaggio ? pulisciOmaggio(body.omaggio?.testo, body.omaggio?.soglia) : null;
   // apertoDal: "AAAA-MM" (non futuro) oppure null per toglierlo.
   const apertoDal = conApertura ? pulisciApertoDal(body.apertoDal) : null;
   if (conOmaggio && body.omaggio != null && !omaggio) return NextResponse.json({ error: "Scrivi un omaggio breve (2–40 lettere), senza sconti né euro." }, { status: 400 });
-  if (!UUID_RE.test(id) || (!conGiorni && !conApertura && !conOmaggio && !conPrezzo && !conFeste && !conGlutine && !conTavolate) || (conApertura && body.apertoDal != null && !apertoDal)) return NextResponse.json({ error: "Richiesta non valida" }, { status: 400 });
+  if (!UUID_RE.test(id) || (!conGiorni && !conApertura && !conOmaggio && !conPrezzo && !conFeste && !conGlutine && !conTavolate && !conProposta) || (conApertura && body.apertoDal != null && !apertoDal)) return NextResponse.json({ error: "Richiesta non valida" }, { status: 400 });
   const giorni = conGiorni ? pulisciGiorni(body.giorni) : [];
   const at = new Date().toISOString();
 
@@ -127,9 +137,9 @@ export async function POST(request: Request) {
     let prev: Record<string, unknown> = {};
     try { prev = raw ? JSON.parse(decodeURIComponent(raw)) : {}; } catch { /* cookie rovinato */ }
     if (prev.id !== id) return NextResponse.json({ error: "Non puoi modificare questo locale" }, { status: 403 });
-    const next = { ...prev, ...(conGiorni ? { giorni, at } : {}), ...(conApertura ? { apertoDal } : {}), ...(conOmaggio ? { omaggio } : {}), ...(conPrezzo ? { prezzo } : {}), ...(conFeste ? { feste } : {}), ...(conGlutine ? { glutine } : {}), ...(conTavolate ? { tavolate } : {}) };
+    const next = { ...prev, ...(conGiorni ? { giorni, at } : {}), ...(conApertura ? { apertoDal } : {}), ...(conOmaggio ? { omaggio } : {}), ...(conPrezzo ? { prezzo } : {}), ...(conFeste ? { feste } : {}), ...(conGlutine ? { glutine } : {}), ...(conTavolate ? { tavolate } : {}), ...(conProposta ? { proposta } : {}) };
     jar.set("e2e_serate", encodeURIComponent(JSON.stringify(next)), { path: "/" });
-    return NextResponse.json({ giorni: pulisciGiorni(next.giorni), at: (next.at as string) ?? null, apertoDal: pulisciApertoDal(next.apertoDal), ...(conOmaggio ? { omaggio } : {}), ...(conPrezzo ? { prezzo } : {}), ...(conFeste ? { feste } : {}), ...(conGlutine ? { glutine } : {}), ...(conTavolate ? { tavolate } : {}) });
+    return NextResponse.json({ giorni: pulisciGiorni(next.giorni), at: (next.at as string) ?? null, apertoDal: pulisciApertoDal(next.apertoDal), ...(conOmaggio ? { omaggio } : {}), ...(conPrezzo ? { prezzo } : {}), ...(conFeste ? { feste } : {}), ...(conGlutine ? { glutine } : {}), ...(conTavolate ? { tavolate } : {}), ...(conProposta ? { proposta } : {}) });
   }
 
   if (!(await puoGestireLocale(id))) return NextResponse.json({ error: "Non puoi modificare questo locale" }, { status: 403 });
@@ -148,12 +158,14 @@ export async function POST(request: Request) {
       ...(conFeste ? { feste_prezzo: feste?.prezzo ?? null, feste_bevande: feste ? feste.bevande : null, feste_giorni: feste?.giorni ?? null, feste_gruppi: feste?.gruppi ?? null, feste_at: feste ? feste.at : null } : {}),
       ...(conGlutine ? { glutine_piatti: glutine?.piatti ?? null, glutine_separati: glutine?.separati ?? null, glutine_afc: glutine?.afc ?? null, glutine_at: glutine ? glutine.at : null } : {}),
       ...(conTavolate ? { tavolate_max: tavolate?.max ?? null, tavolate_caparra: tavolate?.caparra ?? null, tavolate_disdetta: tavolate?.disdetta ?? null, tavolate_at: tavolate ? tavolate.at : null } : {}),
+      ...(conProposta ? { proposta_giorno: proposta?.giorno ?? null, proposta_testo: proposta?.testo ?? null, proposta_prezzo: proposta?.prezzo ?? null, proposta_at: proposta ? proposta.at : null } : {}),
     })
     .eq("id", id)
     .not("verified_at", "is", null)
     .select("id");
   if (error) {
     console.error("[serate] scrittura:", error.code, error.message);
+    if (conProposta && error.code === "42703") return NextResponse.json({ error: "La proposta del giorno non è ancora attiva. Riprova tra poco." }, { status: 503 });
     if (conTavolate && error.code === "42703") return NextResponse.json({ error: "Le regole per le tavolate non sono ancora attive. Riprova tra poco." }, { status: 503 });
     if (conGlutine && error.code === "42703") return NextResponse.json({ error: "Il senza glutine non è ancora attivo. Riprova tra poco." }, { status: 503 });
     if (conFeste && error.code === "42703") return NextResponse.json({ error: "Il menu delle feste non è ancora attivo. Riprova tra poco." }, { status: 503 });
@@ -166,5 +178,5 @@ export async function POST(request: Request) {
     after(() => avvisaChiSegue(id, nome, giorni).catch((e) => console.warn("[avvisi-posto] invio:", e instanceof Error ? e.message : e)));
   }
   // Solo quello che è stato scritto: un POST con il solo mese non dice niente delle serate.
-  return NextResponse.json({ ...(conGiorni ? { giorni, at: giorni.length ? at : null } : {}), ...(conApertura ? { apertoDal } : {}), ...(conOmaggio ? { omaggio } : {}), ...(conPrezzo ? { prezzo } : {}), ...(conFeste ? { feste } : {}), ...(conGlutine ? { glutine } : {}), ...(conTavolate ? { tavolate } : {}) });
+  return NextResponse.json({ ...(conGiorni ? { giorni, at: giorni.length ? at : null } : {}), ...(conApertura ? { apertoDal } : {}), ...(conOmaggio ? { omaggio } : {}), ...(conPrezzo ? { prezzo } : {}), ...(conFeste ? { feste } : {}), ...(conGlutine ? { glutine } : {}), ...(conTavolate ? { tavolate } : {}), ...(conProposta ? { proposta } : {}) });
 }

@@ -1077,6 +1077,41 @@ await page.unroute("**/api/search");
     `filtri, feste (97): nessuno con gli orari delle feste → "Orari delle feste non noti" una volta sola (${await page.getByTestId("feste-ignote").count()} / ${await page.getByTestId("festa-card-ignoto").count()})`);
   await shot("97e-filtri-feste-ignote");
   await page.unroute("**/api/search");
+  // Minore della 97 (30/11): il giorno di festa, con gli orari delle feste detti a Google, la riga "Oggi" della scheda resta
+  // (prima spariva e con lei la settimana); senza, "orari delle feste non noti". Mai gli orari di tutti i giorni.
+  { const or = [0, 1, 2, 3, 4, 5, 6].map((g) => [g * 1440 + 720, g * 1440 + 1380]);
+    // Contesto nuovo: il filtro "Il 25 a pranzo" scelto sopra resta nel telefono e toglierebbe questi locali.
+    const fctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await fctx.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); localStorage.setItem("mapetite.prenota.popup", "[\"*\"]"); } catch { /* ignorato */ } });
+    await fctx.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+    const fpg = await fctx.newPage();
+    await fctx.route("**/api/search", (r) => r.fulfill({ json: { risultati: [
+      { id: "GF5", name: "Osteria Nota", category: "restaurant", lat: 41.9, lng: 12.49, rating: 4.6, userRatingCount: 300, priceLevel: 2, address: "Via Cinque 5, Roma", openNow: true, orari: or },
+      { id: "GF6", name: "Trattoria Muta", category: "restaurant", lat: 41.901, lng: 12.491, rating: 4.5, userRatingCount: 120, priceLevel: 2, address: "Via Sei 6, Roma", openNow: null, orari: or },
+    ], filtri_usati: { categoria: "restaurant", parole_chiave: [], vicino_a_me: false, zona: "Roma" }, sintesi_pendente: null } }));
+    const rigaOggi = async (nome) => {
+      await fpg.goto(`${BASE}/mappa?q=${encodeURIComponent("trattoria a Roma")}&at=41.9,12.49&oggi=2026-12-25`, { waitUntil: "networkidle" });
+      const card = fpg.locator("ul.snap-x li").filter({ hasText: nome }).first();
+      await card.click();
+      if (!(await fpg.locator("h2", { hasText: nome }).isVisible().catch(() => false))) { await fpg.waitForTimeout(500); await card.click(); }
+      await fpg.locator("h2", { hasText: nome }).waitFor({ timeout: 6000 });
+      // La settimana sta nella parte "Orari, contatti, recensioni": prima si apre quella.
+      await fpg.getByText("Orari, contatti, recensioni").first().click().catch(() => {});
+      await fpg.waitForTimeout(400);
+      await fpg.getByTestId("scheda-tab-info").click().catch(() => {});
+      const o = ((await fpg.getByTestId("orari-oggi").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
+      await fpg.getByTestId("orari-settimana-apri").click({ timeout: 5000 }).catch(() => {});
+      await fpg.getByTestId("orari-settimana").waitFor({ timeout: 3000 }).catch(() => {});
+      const primo = ((await fpg.getByTestId("orari-settimana").locator("li").first().textContent().catch(() => "")) ?? "");
+      return { o, primo };
+    };
+    try {
+      const a = await rigaOggi("Osteria Nota");
+      const b = await rigaOggi("Trattoria Muta");
+      ok(a.o === "Oggi orari speciali per la festa" && a.primo.includes("orari speciali per la festa") && b.o === "Oggi orari delle feste non noti" && b.primo.includes("orari delle feste non noti") && !/\d{2}:\d{2}/.test(a.o + a.primo + b.o + b.primo),
+        `feste (97): scheda il giorno di festa, la riga "Oggi" c'è sempre e non ripete gli orari di tutti i giorni (${a.o} / ${a.primo} / ${b.o} / ${b.primo})`);
+    } catch (e) { ok(false, `feste (97): scheda il giorno di festa non controllata (${String(e).slice(0, 140)})`); }
+    await fctx.close(); }
 }
 await page.goto(`${BASE}/mappa`, { waitUntil: "networkidle" });
 await page.getByLabel("Cosa cerchi?").fill("aperitivo sul tetto a Monti");
@@ -4187,6 +4222,44 @@ else {
       await op.getByTestId("stasera-proponi").click();
       await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 }).catch(() => {});
       ok((await op.getByTestId("stasera-proposta").count()) === 3 && await op.getByTestId("stasera-orari-ko").isVisible().catch(() => false), "stasera, a che ora: orari non disponibili → 3 proposte come prima e 'controlla prima di andare'");
+      await oc.close();
+    }
+
+    // Proposta 101 "Il martedì da noi" (30/11): la proposta del giorno detta dal locale verificato, in Stasera solo quel giorno.
+    {
+      const pgm = await import(new URL("../../src/lib/proposta-giorno.ts", import.meta.url).href);
+      const adesso = new Date("2026-12-01T12:00:00Z");
+      const ok1 = pgm.pulisciProposta(2, "pasta e vino", "18", "2026-11-30T10:00:00Z");
+      ok(ok1 && ok1.testo === "pasta e vino" && ok1.prezzo === 18 && ok1.giorno === 2 && pgm.fraseProposta(ok1) === "Il\u00a0martedì: pasta e vino, 18\u00a0€" && pgm.fraseProposta({ ...ok1, giorno: 0 }).startsWith("La\u00a0domenica"),
+        `proposta del giorno (101): una proposta dell'elenco, prezzo a parte, "Il martedì: pasta e vino, 18 €" (${ok1 && pgm.fraseProposta(ok1)})`);
+      ok(["-20% sul conto", "pasta e vino 18 euro", "2x1 spritz", "aperitivo gratis", "ok", "x".repeat(41), "€€€ menu", "sconto studenti", "paghi uno prendi due", "bit.ly/abc", "ｓｃｏｎｔｏ", "pasta\u200be vino", "Pasta e vino", " pasta e vino", "pasta e vino "].every((t) => pgm.pulisciProposta(2, t, 18, "") === null) && pgm.pulisciProposta(7, "pasta e vino", 18, "") === null && pgm.pulisciProposta(2, "pasta e vino", 0, "") === null && pgm.pulisciProposta(2, "pasta e vino", 201, "") === null && pgm.pulisciProposta(2, "pasta e vino", "18,5", "") === null && pgm.pulisciProposta(2, "pasta e vino", "1e1", "") === null && pgm.pulisciProposta(2, "pasta e vino", "0x10", "") === null,
+        "proposta del giorno (101): solo le proposte dell'elenco fisso, niente testo libero (secondo revisore 30/11); giorno 0–6, prezzo intero 1–200");
+      ok(pgm.propostaAttuale({ ...ok1, at: "2026-10-10T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-10-01T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-12-05T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "" }, adesso),
+        "proposta del giorno (101): vale 8 settimane dalla riconferma, mai con una data futura o mancante");
+      ok(pgm.propostaDelGiorno(ok1, 2, adesso) && !pgm.propostaDelGiorno(ok1, 3, adesso), "proposta del giorno (101): in Stasera solo nel giorno detto");
+      const oggiDow = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", weekday: "short" }).format(new Date())];
+      const oc = await stCtx();
+      await oc.route("**/api/stasera/orari", (r) => { const ids = r.request().postDataJSON().ids; return r.fulfill({ json: { orari: Object.fromEntries(ids.map((g) => [g, [{ open: { day: 0, hour: 0, minute: 0 } }]])) } }); });
+      const fresca = new Date(Date.now() - 86_400_000).toISOString();
+      await oc.route("**/api/ristoratore/serate?*", (r) => { const id = new URL(r.request().url()).searchParams.get("id");
+        const p = id === "G1" ? { giorno: oggiDow, testo: "pasta e vino", prezzo: 18, at: fresca } : id === "GS03" ? { giorno: (oggiDow + 1) % 7, testo: "menu fisso", prezzo: 25, at: fresca } : null;
+        return r.fulfill({ json: p ? { verificato: true, giorni: [], at: null, proposta: p } : { verificato: false, giorni: [], at: null } }); });
+      const op = await oc.newPage();
+      op.on("pageerror", (e) => errors.push(e.message));
+      try {
+        await op.goto(`${BASE}/stasera`, { waitUntil: "networkidle" });
+        await op.getByTestId("stasera-proponi").waitFor({ timeout: 6000 });
+        await op.getByTestId("stasera-ora").getByRole("button", { name: "Adesso" }).click();
+        await op.getByTestId("stasera-proponi").click();
+        await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 });
+        await op.getByTestId("stasera-proposta-giorno").first().waitFor({ timeout: 4000 }).catch(() => {});
+        const righe = await op.getByTestId("stasera-proposta-giorno").allInnerTexts();
+        const card = op.getByTestId("stasera-proposta").filter({ hasText: "Terrazza Uno" });
+        const t = ((await card.getByTestId("stasera-proposta-giorno").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
+        ok(righe.length === 1 && /^🍽️\s?(Il|La)\s\S+: pasta e vino, 18\s€\s?dice il locale$/.test(t), `proposta del giorno (101): in Stasera la riga del locale verificato solo per oggi, non quella di domani (${righe.length} / ${t})`);
+        { const o = await op.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, `proposta del giorno (101) a 390 px: niente sbordamenti (${o})`); }
+        await op.screenshot({ path: `${OUT}/101a-stasera-proposta.png` });
+      } catch (e) { ok(false, `proposta del giorno (101): Stasera non controllata (${String(e).slice(0, 160)})`); }
       await oc.close();
     }
 
@@ -8423,6 +8496,27 @@ else {
       await setCookie("e2e_serate", { id: LOC, gid: "GOSTERIA", verificato: false, giorni: [], glutine: { piatti: "si", separati: true, afc: true, at: new Date().toISOString() } });
       const j = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
       ok(j.glutine == null, `senza glutine: locale non verificato → la scheda non riceve niente (${JSON.stringify(j.glutine)})`); }
+    // "Il martedì da noi" (proposta 101): nello stesso riquadro del titolare; dopo 8 settimane non si mostra più.
+    { await setCookie("e2e_serate", { id: LOC, gid: "GOSTERIA", verificato: true, giorni: [g], at: new Date().toISOString(), prezzo: { min: 25, max: 35, bevande: false }, proposta: { giorno: 2, testo: "pasta e vino", prezzo: 18, at: new Date().toISOString() } });
+      await setCookie("e2e_locale", { ...locR, place: { ...locR.place, verified_at: "2026-10-14T10:00:00Z", prezzo_min: 25, prezzo_max: 35 } });
+      for (const w of [390, 360]) {
+        await rp.setViewportSize({ width: w, height: w === 390 ? 844 : 640 });
+        await rp.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
+        await rp.getByTestId("proposta-scheda").waitFor({ timeout: 5000 }).catch(() => {});
+        const t = ((await rp.getByTestId("proposta-scheda").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+        const pl = ((await rp.getByTestId("posto-locale").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+        const o = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        ok(t === "🍽️ Il martedì: pasta e vino, 18 €" && (pl.match(/dice il locale/g) ?? []).length === 1 && o <= 0, `pagina del locale a ${w} px: '🍽️ Il martedì: pasta e vino, 18 €' nel riquadro del titolare, un solo 'dice il locale' (${pl} / ${o})`);
+        await rp.getByTestId("posto-locale").screenshot({ path: `${OUT}/101c-locale-proposta-${w}.png` }).catch(() => {});
+      }
+      await rp.setViewportSize({ width: 390, height: 844 });
+      await setCookie("e2e_serate", { id: LOC, gid: "GOSTERIA", verificato: true, giorni: [], proposta: { giorno: 2, testo: "pasta e vino", prezzo: 18, at: new Date(Date.now() - 60 * 86_400_000).toISOString() } });
+      await rp.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
+      await rp.waitForTimeout(800);
+      ok((await rp.getByTestId("proposta-scheda").count()) === 0, "proposta del giorno: più vecchia di 8 settimane → non si mostra");
+      await setCookie("e2e_serate", { id: LOC, gid: "GOSTERIA", verificato: false, giorni: [], proposta: { giorno: 2, testo: "pasta e vino", prezzo: 18, at: new Date().toISOString() } });
+      const j = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
+      ok(j.proposta == null, `proposta del giorno: locale non verificato → la scheda non riceve niente (${JSON.stringify(j.proposta)})`); }
     await setCookie("e2e_locale", { ...locR, place: { ...locR.place, verified_at: "2026-10-14T10:00:00Z" } });
     await rctx.clearCookies({ name: "e2e_serate" }); }
   await rp.screenshot({ path: `${OUT}/70-locale-verificato.png`, caret: "initial" });
@@ -8571,6 +8665,36 @@ else {
         const jt = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
         ok(jt.feste == null && JSON.stringify(jt.giorni) === "[5]" && ((await mfs.getByTestId("feste-anteprima").textContent()) ?? "").includes("non compare niente"), `pannello: 'Togli' leva il menu delle feste dalla scheda (${JSON.stringify(jt.feste)})`);
       } }
+    // "Il martedì da noi" (proposta 101): giorno, cosa, prezzo; si salva, la risposta della scheda la rilegge, niente sconti, "Togli" svuota.
+    { await rp.goto(`${BASE}/ristoratore/${LOC}?vista=promozione`, { waitUntil: "networkidle" });
+      const pm = rp.getByTestId("proposta-giorno");
+      try {
+        ok((await rp.getByTestId("pannello-proposta").count()) === 1 && await pm.getByTestId("proposta-salva").isDisabled(), "pannello: 'Il giorno vuoto' c'è, Salva spento finché non c'è niente");
+        await pm.getByRole("button", { name: "Martedì" }).click();
+        await pm.getByTestId("proposta-prezzo").fill("18");
+        await pm.getByTestId("proposta-prezzo").blur();
+        const spento = await pm.getByTestId("proposta-salva").isDisabled() && ((await pm.getByRole("alert").textContent().catch(() => "")) ?? "").includes("Scegli cosa proponi");
+        await pm.getByTestId("proposta-cosa").filter({ hasText: "Pasta e vino" }).click();
+        const ant = ((await pm.getByTestId("proposta-anteprima").textContent()) ?? "").replace(/\s+/g, " ");
+        await rp.setViewportSize({ width: 360, height: 640 });
+        { const o = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          const bassi = await pm.locator("button, input").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 44 || (e.tagName === "BUTTON" && e.getBoundingClientRect().width < 44)).length);
+          ok(o <= 0 && bassi === 0, `pannello a 360 px: il giorno vuoto senza sbordamenti e con tocchi da 44×44 px (${o} / ${bassi})`); }
+        await rp.getByTestId("pannello-proposta").screenshot({ path: `${OUT}/101b-pannello-proposta.png` });
+        await rp.setViewportSize({ width: 390, height: 844 });
+        // Si aspetta la risposta del server prima di rileggere (giro del 30/11: la lettura arrivava prima del salvataggio).
+        await Promise.all([rp.waitForResponse((r) => r.url().includes("/api/ristoratore/serate") && r.request().method() === "POST", { timeout: 8000 }).catch(() => {}), pm.getByTestId("proposta-salva").click()]);
+        await pm.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});
+        const jp = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
+        const sconto = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, proposta: { giorno: 2, testo: "paghi uno prendi due", prezzo: 18 } } });
+        const giornoNo = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, proposta: { giorno: 9, testo: "pasta e vino", prezzo: 18 } } });
+        ok(spento && jp.proposta?.giorno === 2 && jp.proposta?.testo === "pasta e vino" && jp.proposta?.prezzo === 18 && JSON.stringify(jp.giorni) === "[5]" && ant.includes("🍽️ Il martedì: pasta e vino, 18 €") && sconto.status() === 400 && giornoNo.status() === 400,
+          `pannello: la proposta del giorno si salva e la scheda la rilegge, serate intatte; sconti e giorni sbagliati rifiutati (${JSON.stringify(jp.proposta)} / ${ant.slice(0, 90)} / ${sconto.status()} ${giornoNo.status()})`);
+        await Promise.all([rp.waitForResponse((r) => r.url().includes("/api/ristoratore/serate") && r.request().method() === "POST", { timeout: 8000 }).catch(() => {}), pm.getByTestId("proposta-togli").click({ timeout: 5000 })]);
+        await pm.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});
+        const jt = await (await rp.request.get(`${BASE}/api/ristoratore/serate?id=GOSTERIA`)).json();
+        ok(jt.proposta == null && JSON.stringify(jt.giorni) === "[5]", `pannello: 'Togli' leva la proposta del giorno (${JSON.stringify(jt.proposta)})`);
+      } catch (e) { ok(false, `pannello: proposta del giorno non controllata (${String(e).slice(0, 160)})`); } }
     // "Il locale dice: senza glutine" (proposta 92): tre scelte a tocco, si salva, la scheda rilegge, "Togli" svuota.
     { await rp.goto(`${BASE}/ristoratore/${LOC}?vista=promozione`, { waitUntil: "networkidle" });
       const gm = rp.getByTestId("glutine-modulo");
@@ -13625,6 +13749,26 @@ else {
   ok(f("no", true, true) === "Niente senza glutine" && gx.pulisciGlutineLocale("no", true, true, "")?.separati === null, "glutine locale: con 'no' niente altro, e lo si dice (evita un viaggio a vuoto)");
   ok(gx.pulisciGlutineLocale("forse", true, true, "") === null && gx.pulisciGlutineLocale(null, null, null, "") === null && gx.pulisciGlutineLocale("si", "true", 1, "")?.separati === null, "glutine locale: valori sconosciuti scartati");
   ok(!/sicur|adatt|certificat|garant/i.test([f("si", true, true), f("richiesta", false, null), f("no")].join(" ")), "glutine locale: mai 'sicuro', 'adatto' o 'certificato'");
+}
+// SENZA ALCOL (proposta 100): "🍹 Senza alcol" in scheda solo se una recensione Google mostrata ne parla bene
+{
+  console.log("\n— Senza alcol, ma buono (proposta 100) —");
+  const an = await import(new URL("../../src/lib/analcolici.ts", import.meta.url).href);
+  const f = (rs) => an.analcoliciDalleRecensioni(rs);
+  ok(f([{ text: "Locale carino. Ottimi anche i cocktail analcolici, molto creativi!", rating: 5 }])?.frase === "Ottimi anche i cocktail analcolici, molto creativi!" && f([{ text: "Great alcohol-free cocktails!" }])?.n === 1 && f([{ text: "Buona la birra 0.0 alla spina." }]) != null && f([{ text: "Cocktail non alcolici ottimi, perfetti per chi non beve." }]) != null,
+    "senza alcol: una frase che parla bene di analcolici veri → la riga con la frase copiata");
+  ok(f([{ text: "Peccato che non abbiano analcolici buoni.", rating: 4 }]) === null && f([{ text: "Mocktail annacquati e cari." }]) === null && f([{ text: "Io ero senza alcol perché guidavo, ho preso un'acqua buona." }]) === null && f([{ text: "Pizza buona." }]) === null && f(null) === null,
+    "senza alcol: negazioni, dubbi, acqua e bibite, nessuna menzione → niente riga (mai 'non hanno analcolici')");
+  ok(f([{ text: "Vino dealcolato sorprendentemente buono", rating: 5 }, { text: "Mocktail pessimi, mai più", rating: 1 }]) === null, "senza alcol: una recensione da 1-2 stelle che ne parla spegne la riga");
+  { const falsi = ["Ottimo vino, analcolici inesistenti", "Amazing cocktails, no mocktails though", "Mocktail ottimi? Assolutamente no.", "Bella atmosfera, buona musica, analcolici da dimenticare", "Super cena, la birra analcolica costava 8 euro", "Ottimi i cocktail, anche se l'analcolico era insapore", "Ottima pizza e birra analcolica Peroni in bottiglia", "Great mocktails, they forgot one", "Mocktail ottimi... se ti piace lo zucchero", "Great cocktails, the mocktails were disappointing", "L'analcolico consigliato dal cameriere era imbevibile.", "Mocktails looked great, tasted awful.", "Pizza ottima accompagnata da una birra analcolica", "Locale bellissimo per un aperitivo analcolico", "Ottimo il tiramisù senza alcol", "Delizioso ristorante halal senza alcol", "Mocktail super dolci"].filter((t) => f([{ text: t, rating: 4 }]) != null);
+    ok(falsi.length === 0, `senza alcol: il giudizio deve riguardare la bevanda, nessun dubbio in tutta la recensione, niente domande (primo revisore 30/11) (${falsi.join(" | ")})`); }
+  { const falsi3 = ["Un tempo i mocktail erano ottimi, da quando è cambiata gestione sono peggiorati.", "Gli analcolici erano buoni l'anno scorso, adesso hanno cambiato barman e sono peggiorati.", "Il vecchio barman faceva mocktail ottimi. Adesso è cambiato tutto.", "Tutti parlano dei loro mocktail buonissimi, io sinceramente sono rimasto deluso.", "Ottima scelta di analcolici, gusto mediocre.", "Great selection of mocktails, mediocre in taste.", "Gli analcolici sono ottimi per i bambini, per gli adulti un po' noiosi.", "Mocktails great for kids, adults will find them boring.", "Avevano un ottimo analcolico in carta, l'hanno tolto.", "Mocktail buonissimo, l'ho rimandato indietro.", "Sulla carta i mocktail sono ottimi, nel bicchiere un'altra storia.", "Delicious mocktails, said the waiter. I disagree.", "Ottima idea quella dei mocktail per i bambini.", "Ottimo il cocktail analcolico... a vedersi.", "Mocktail super buoni (scherzo).", "Analcolici ottimi per Instagram."].filter((t) => f([{ text: t, rating: 4 }]) != null);
+    ok(falsi3.length === 0, `senza alcol: lodi al passato, condizionate, riportate o ironiche, scelta invece del gusto → niente riga (terzo revisore 30/11) (${falsi3.join(" | ")})`); }
+  ok(f([{ text: "Mocktail ottimi.", rating: 5 }, { text: "Gli analcolici fanno schifo.", rating: 3 }]) === null, "senza alcol: una recensione che parla male degli analcolici spegne la riga anche con 3 stelle (terzo revisore 30/11)");
+  ok(f([{ text: "Mocktails were amazing and super fresh!", rating: 5 }]) != null && f([{ text: "I mocktail erano buonissimi.", rating: 5 }]) != null, "senza alcol: il racconto al passato di una visita conta ancora (\"erano buonissimi\")");
+  // Bocciata quattro volte (30/11): la riga nella scheda è tolta; la logica resta per una versione con la conferma dell'AI.
+  { const sorgente = (await import("node:fs")).readFileSync(new URL("../../src/components/venue-sheet.tsx", import.meta.url), "utf8");
+    ok(!sorgente.includes("analcolici"), "senza alcol: nessuna riga 'Analcolici' nella scheda finché non c'è la conferma dell'AI"); }
 }
 // CELIACO (proposta 91): "🌾 Senza glutine" in scheda, dalle recensioni Google lette, solo frasi copiate
 {

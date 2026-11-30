@@ -16,7 +16,7 @@ import { nomeLeggibile } from "@/lib/nome-leggibile";
 import { vuoleConsiglio } from "@/lib/consiglio";
 import FiltersSheet, { type Filters, EMPTY_FILTERS, CATEGORIES, countActive, withDefaults } from "@/components/filters-sheet";
 import { CUISINES, OCCASIONS, FEATURES, OPEN_AT, filterQueryWords, openAtSlot } from "@/lib/filter-options";
-import { festaAlTocco, isFesta, oggiPerFeste } from "@/lib/feste-orari";
+import { festaAlTocco, isFesta, isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
 import VenueSheet, { ACTION_TILE } from "@/components/venue-sheet";
 import AnswerArticle from "@/components/answer-article";
 import { vernicaMappaCalda, type MappaVernice } from "@/lib/mappa-calda";
@@ -107,7 +107,8 @@ function filtersSummary(f: Filters): string {
   if (f.minReviews != null) parts.push(`${f.minReviews}+ recensioni`);
   // Un giorno di festa ormai fuori dai 7 giorni coperti da Google non filtra niente: l'intestazione non lo dice.
   if (f.openAt && !(isFesta(f.openAt) && !festaAlTocco(f.openAt, oggiPerFeste()))) parts.push(OPEN_AT.find((x) => x.id === f.openAt)?.summary ?? (isFesta(f.openAt) ? festaAlTocco(f.openAt, oggiPerFeste())?.riepilogo : null) ?? "aperti all'ora scelta");
-  else if (f.openNowOnly) parts.push("aperti ora");
+  // Minore della 97 (settimo revisore 30/11): il giorno di festa i risultati includono quelli di cui non si sa: non "aperti ora".
+  else if (f.openNowOnly) parts.push(isGiornoFesta(oggiPerFeste()) ? "aperti ora o orari delle feste non noti" : "aperti ora");
   return parts.join(" · ");
 }
 

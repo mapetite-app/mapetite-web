@@ -9,6 +9,7 @@ import { pulisciGiorni } from "@/lib/serate";
 import { pulisciApertoDal } from "@/lib/aperto-dal";
 import { pulisciPrezzo, type Prezzo } from "@/lib/prezzo-locale";
 import { pulisciMenuFeste, type MenuFeste } from "@/lib/menu-feste";
+import { pulisciProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
 import { pulisciGlutineLocale, type GlutineLocale } from "@/lib/glutine-locale";
 import { pulisciTavolate, type Tavolate } from "@/lib/tavolate";
 import { giornoItalia, pulisciOmaggio, OMAGGIO_OGNI_GIORNI, type Omaggio } from "@/lib/omaggio";
@@ -30,7 +31,7 @@ const TIPI = ["ricerca", "apri_scheda", "salva", "ci_sono_stato", "percorso", "c
 const PAGE = 1000;
 const MAX_ROWS = 50_000;
 
-type Serate = { giorni: number[]; at: string | null; apertoDal: string | null; prezzo?: Prezzo | null; feste?: MenuFeste | null; glutine?: GlutineLocale | null; tavolate?: Tavolate | null; omaggio?: Omaggio | null; codiceOggi?: string | null; omaggiMostrati?: number };
+type Serate = { giorni: number[]; at: string | null; apertoDal: string | null; prezzo?: Prezzo | null; feste?: MenuFeste | null; glutine?: GlutineLocale | null; tavolate?: Tavolate | null; proposta?: PropostaGiorno | null; omaggio?: Omaggio | null; codiceOggi?: string | null; omaggiMostrati?: number };
 type Prenotazioni = { tavoli: number; diParola: number; persone: number; personeParola: number };
 // Riga di saved_places letta col lucchetto del posto (solo_per_me, 20261115f): la pagina ne ricava "privato".
 type RigaLucchetto = RistSalvataggio & { solo_per_me?: boolean | null };
@@ -58,7 +59,7 @@ async function e2eDati(id: string): Promise<Dati | null> {
     let finte: unknown = null;
     try { finte = JSON.parse(decodeURIComponent((await cookies()).get("e2e_prenotazioni")?.value ?? "null")); } catch { /* niente */ }
     const prenotazioni = Array.isArray(finte) ? contaPrenotazioni(finte, v.locale, giorni) : null;
-    return { prenotazioni, locale: v.locale, citta: cityFromAddress(v.locale.address), simili: v.simili ?? [], eventi: v.eventi ?? [], salvati: v.salvati ?? [], attesa: v.attesa ?? [], verificato: !!v.verificato, avviso: null, passaparola: Number(v.passaparola) || 0, reel: Array.isArray(v.reel) ? v.reel : [], serate: { giorni: pulisciGiorni(v.serate?.giorni), at: v.serate?.at ?? null, apertoDal: pulisciApertoDal(v.serate?.apertoDal), prezzo: pulisciPrezzo(v.serate?.prezzo?.min, v.serate?.prezzo?.max, v.serate?.prezzo?.bevande), feste: pulisciMenuFeste(v.serate?.feste?.prezzo, v.serate?.feste?.bevande, v.serate?.feste?.giorni, v.serate?.feste?.gruppi, v.serate?.feste?.at), glutine: pulisciGlutineLocale(v.serate?.glutine?.piatti, v.serate?.glutine?.separati, v.serate?.glutine?.afc, v.serate?.glutine?.at), tavolate: pulisciTavolate(v.serate?.tavolate?.max, v.serate?.tavolate?.caparra, v.serate?.tavolate?.disdetta, v.serate?.tavolate?.at), omaggio: pulisciOmaggio(v.serate?.omaggio?.testo, v.serate?.omaggio?.soglia), codiceOggi: codiceDelGiorno(id, giornoItalia()), omaggiMostrati: Number(v.serate?.omaggiMostrati) || 0 } };
+    return { prenotazioni, locale: v.locale, citta: cityFromAddress(v.locale.address), simili: v.simili ?? [], eventi: v.eventi ?? [], salvati: v.salvati ?? [], attesa: v.attesa ?? [], verificato: !!v.verificato, avviso: null, passaparola: Number(v.passaparola) || 0, reel: Array.isArray(v.reel) ? v.reel : [], serate: { giorni: pulisciGiorni(v.serate?.giorni), at: v.serate?.at ?? null, apertoDal: pulisciApertoDal(v.serate?.apertoDal), prezzo: pulisciPrezzo(v.serate?.prezzo?.min, v.serate?.prezzo?.max, v.serate?.prezzo?.bevande), feste: pulisciMenuFeste(v.serate?.feste?.prezzo, v.serate?.feste?.bevande, v.serate?.feste?.giorni, v.serate?.feste?.gruppi, v.serate?.feste?.at), glutine: pulisciGlutineLocale(v.serate?.glutine?.piatti, v.serate?.glutine?.separati, v.serate?.glutine?.afc, v.serate?.glutine?.at), tavolate: pulisciTavolate(v.serate?.tavolate?.max, v.serate?.tavolate?.caparra, v.serate?.tavolate?.disdetta, v.serate?.tavolate?.at), proposta: pulisciProposta(v.serate?.proposta?.giorno, v.serate?.proposta?.testo, v.serate?.proposta?.prezzo, v.serate?.proposta?.at), omaggio: pulisciOmaggio(v.serate?.omaggio?.testo, v.serate?.omaggio?.soglia), codiceOggi: codiceDelGiorno(id, giornoItalia()), omaggiMostrati: Number(v.serate?.omaggiMostrati) || 0 } };
   } catch {
     return null;
   }
@@ -173,10 +174,12 @@ async function carica(id: string, giorni: number): Promise<Dati | null> {
   const { data: gl } = await db.from("places").select("glutine_piatti, glutine_separati, glutine_afc, glutine_at").eq("id", id).maybeSingle<{ glutine_piatti: string | null; glutine_separati: boolean | null; glutine_afc: boolean | null; glutine_at: string | null }>();
   // "Per le tavolate" (20261128c_tavolate.sql): lettura a parte, senza colonne resta vuoto.
   const { data: tv } = await db.from("places").select("tavolate_max, tavolate_caparra, tavolate_disdetta, tavolate_at").eq("id", id).maybeSingle<{ tavolate_max: number | null; tavolate_caparra: number | null; tavolate_disdetta: number | null; tavolate_at: string | null }>();
+  // "Il martedì da noi" (20261130_proposta_giorno.sql): lettura a parte, senza colonne resta vuoto.
+  const { data: pg } = await db.from("places").select("proposta_giorno, proposta_testo, proposta_prezzo, proposta_at").eq("id", id).maybeSingle<{ proposta_giorno: number | null; proposta_testo: string | null; proposta_prezzo: number | null; proposta_at: string | null }>();
   // Omaggi mostrati negli ultimi 30 giorni: la fedeltà misurata (senza tabella: 0).
   const daOmaggi = new Date(Date.now() - OMAGGIO_OGNI_GIORNI * 86_400_000).toISOString().slice(0, 10);
   const { count: omaggiMostrati } = await db.from("omaggi_usati").select("user_id", { count: "exact", head: true }).eq("place_id", id).gte("giorno", daOmaggi);
-  const serate = { giorni: pulisciGiorni(sr?.giorni_tranquilli), at: sr?.giorni_tranquilli_at ?? null, apertoDal: pulisciApertoDal(sr?.aperto_dal), prezzo: pulisciPrezzo(sr?.prezzo_min, sr?.prezzo_max, sr?.prezzo_bevande), feste: pulisciMenuFeste(sr?.feste_prezzo, sr?.feste_bevande, sr?.feste_giorni, sr?.feste_gruppi, sr?.feste_at), glutine: gl ? pulisciGlutineLocale(gl.glutine_piatti, gl.glutine_separati, gl.glutine_afc, gl.glutine_at) : null, tavolate: tv ? pulisciTavolate(tv.tavolate_max, tv.tavolate_caparra, tv.tavolate_disdetta, tv.tavolate_at) : null, omaggio: pulisciOmaggio(sr?.omaggio_testo, sr?.omaggio_soglia), codiceOggi: codiceDelGiorno(id, giornoItalia()), omaggiMostrati: omaggiMostrati ?? 0 };
+  const serate = { giorni: pulisciGiorni(sr?.giorni_tranquilli), at: sr?.giorni_tranquilli_at ?? null, apertoDal: pulisciApertoDal(sr?.aperto_dal), prezzo: pulisciPrezzo(sr?.prezzo_min, sr?.prezzo_max, sr?.prezzo_bevande), feste: pulisciMenuFeste(sr?.feste_prezzo, sr?.feste_bevande, sr?.feste_giorni, sr?.feste_gruppi, sr?.feste_at), glutine: gl ? pulisciGlutineLocale(gl.glutine_piatti, gl.glutine_separati, gl.glutine_afc, gl.glutine_at) : null, tavolate: tv ? pulisciTavolate(tv.tavolate_max, tv.tavolate_caparra, tv.tavolate_disdetta, tv.tavolate_at) : null, proposta: pg ? pulisciProposta(pg.proposta_giorno, pg.proposta_testo, pg.proposta_prezzo, pg.proposta_at) : null, omaggio: pulisciOmaggio(sr?.omaggio_testo, sr?.omaggio_soglia), codiceOggi: codiceDelGiorno(id, giornoItalia()), omaggiMostrati: omaggiMostrati ?? 0 };
   // "Cliente di parola", passo 3 (PROPOSTE.md 3): tavoli chiesti da Mapetite, solo dalle prenotazioni
   // che le persone tengono sull'account (con il loro consenso: senza, le righe non esistono). Poi tutte
   // le prenotazioni di quelle persone, per sapere se sono di parola. Al telefono arrivano solo numeri.

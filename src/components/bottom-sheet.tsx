@@ -1421,33 +1421,28 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                   <span className="block truncate text-[15px] font-title font-semibold leading-snug text-text">
                     {place.name}
                   </span>
-                  {/* Quarto revisore 30/11: con una categoria lunga le pillole vanno a capo, la riga dei fatti resta intera. */}
-                  <span data-testid="riga-meta" className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-sans text-text-muted">
+                  {/* Minore della 97 (30/11): la riga dei fatti da sola, le pillole (aperto/chiuso, gemma, feste) sempre sulla
+                      riga sotto. Prima andavano a capo solo a volte, e le card avevano altezze diverse a caso. */}
+                  <span data-testid="riga-meta" className="mt-0.5 flex text-xs font-sans text-text-muted">
                     <RigaFatti testo={metaLine(place, details?.[place.id], distDa(place), showCity)} cat={prettyCategory(place.category, place.name)} />
-                    {details?.[place.id]?.openNow === true && (
-                      <span className="shrink-0 rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">
-                        Aperto ora
-                      </span>
-                    )}
-                    {details?.[place.id]?.openNow === false && (
-                      <span data-testid="chiuso-ora" className="shrink-0 rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">
-                        Chiuso ora
-                      </span>
-                    )}
-                    {gemsOn && isGem(place.rating, details?.[place.id]?.userRatingCount, place.name) && (
-                      <span data-testid="gemma" className="shrink-0 rounded-pill bg-accent-light px-1.5 py-0.5 text-[10px] font-display font-semibold text-accent">
-                        💎 Poco conosciuto
-                      </span>
-                    )}
                   </span>
-                  {/* Minore della 97: la pillola delle feste su una riga sua, così con una categoria lunga non schiaccia
-                      la riga di sopra fino a farla sparire. */}
-                  {details?.[place.id]?.festa?.aperta === true && (
-                    <span data-testid="festa-card" className="mt-1 block w-fit rounded-pill bg-brand/10 px-1.5 py-0.5 text-[10px] font-display font-medium text-brand">Aperto {details[place.id]!.festa!.quando}</span>
-                  )}
-                  {details?.[place.id]?.festa && details[place.id]!.festa!.aperta == null && festaNota && (
-                    <span data-testid="festa-card-ignoto" className="mt-1 block w-fit rounded-pill bg-border/60 px-1.5 py-0.5 text-[10px] font-display font-medium text-text-muted">Orari delle feste non noti</span>
-                  )}
+                  {(() => {
+                    const d = details?.[place.id];
+                    const gemma = gemsOn && isGem(place.rating, d?.userRatingCount, place.name);
+                    const festaSi = d?.festa?.aperta === true;
+                    const festaIgnota = !!d?.festa && d.festa.aperta == null && festaNota;
+                    if (d?.openNow == null && !gemma && !festaSi && !festaIgnota) return null;
+                    const pill = "shrink-0 whitespace-nowrap rounded-pill px-1.5 py-0.5 text-[10px] font-display";
+                    return (
+                      <span data-testid="pillole-lista" className="mt-1 flex flex-wrap gap-1">
+                        {d?.openNow === true && <span className={`${pill} bg-brand/10 font-medium text-brand`}>Aperto ora</span>}
+                        {d?.openNow === false && <span data-testid="chiuso-ora" className={`${pill} bg-border/60 font-medium text-text-muted`}>Chiuso ora</span>}
+                        {gemma && <span data-testid="gemma" className={`${pill} bg-accent-light font-semibold text-accent`}>💎 Poco conosciuto</span>}
+                        {festaSi && <span data-testid="festa-card" className={`${pill} bg-brand/10 font-medium text-brand`}>Aperto {d!.festa!.quando}</span>}
+                        {festaIgnota && <span data-testid="festa-card-ignoto" className={`${pill} bg-border/60 font-medium text-text-muted`}>Orari delle feste non noti</span>}
+                      </span>
+                    );
+                  })()}
                   {details?.[place.id]?.verdict ? (
                     <span className="mt-1.5 block text-sm font-sans font-medium leading-snug text-brand">
                       {details[place.id]!.verdict}
