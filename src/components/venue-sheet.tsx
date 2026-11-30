@@ -858,7 +858,10 @@ export default function VenueSheet({
     // Proposta 97 (revisore 29/11): il giorno di festa gli orari di tutti i giorni non valgono (né "Oggi 12–23", né
     // "apre alle…"/"fino alle…"): solo l'aperto/chiuso detto da Google, e la riga di oggi dice che non si sanno.
     const festaOggi = isGiornoFesta(oggiPerFeste());
-    const oggi = festaOggi ? (venue.orari && openNow == null ? "orari delle feste non noti" : null) : orariDelGiorno(venue.orari, adesso);
+    // Minore della 97 (30/11): se il locale ha detto a Google gli orari di oggi (openNow noto), la riga "Oggi" resta, così
+    // la settimana si apre ancora; l'aperto/chiuso è già sotto il nome, qui solo che gli orari sono quelli della festa.
+    const oggiFesta = venue.orari ? (openNow == null ? "orari delle feste non noti" : "orari speciali per la festa") : null;
+    const oggi = festaOggi ? oggiFesta : orariDelGiorno(venue.orari, adesso);
     // Dopo mezzanotte "oggi" sono gli orari di ieri sera ancora in corso: si chiamano "Stanotte", così non
     // contraddicono la riga di oggi in grassetto nella settimana (collaudo 24/10).
     const stanotte = !festaOggi && oggi != null && oggi !== orariDelGiorno(venue.orari, new Date(adesso.getFullYear(), adesso.getMonth(), adesso.getDate(), 12));
@@ -1444,7 +1447,7 @@ export default function VenueSheet({
                             <li key={i} className="flex justify-between gap-3">
                               <span className={i === 0 ? "font-display font-semibold text-text" : ""}>{giorno.charAt(0).toUpperCase() + giorno.slice(1)}</span>
                               {/* Terzo revisore 30/11: nei giorni di festa la settimana non ripete gli orari di tutti i giorni. */}
-                              <span className="text-right">{isGiornoFesta(dataPiuGiorni(oggiPerFeste(), i)) ? "orari delle feste non noti" : orariDelGiorno(venue.orari, d)}</span>
+                              <span className="text-right">{i === 0 && festaOggi ? oggiFesta : isGiornoFesta(dataPiuGiorni(oggiPerFeste(), i)) ? "orari delle feste non noti" : orariDelGiorno(venue.orari, d)}</span>
                             </li>
                           );
                         })}
