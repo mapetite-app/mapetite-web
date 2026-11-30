@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { GIORNI_SETTIMANA, ORDINE_PANNELLO, fraseProposta, PROPOSTA_PREZZO_MAX, PROPOSTA_TESTO_MAX, propostaAttuale, pulisciProposta, pulisciTestoProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
+import { GIORNI_SETTIMANA, ORDINE_PANNELLO, PROPOSTE_FISSE, fraseProposta, PROPOSTA_PREZZO_MAX, propostaAttuale, pulisciProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
 
 // "Il martedì da noi" nel pannello del ristoratore (PROPOSTE.md, proposta 101): un giorno, cosa propone, quanto costa.
 // Chi ha salvato il locale la vede in "Stasera dove andiamo?" quel giorno, e chi apre la scheda nel riquadro del
@@ -30,7 +30,7 @@ export default function PropostaGiornoModulo({ placeId, iniziale, verificato, de
   const scaduta = !!salvato && !propostaAttuale(salvato);
   const avviso = !valido && uscito
     ? giorno == null ? "Scegli il giorno."
-      : !pulisciTestoProposta(testo) ? `Scrivi cosa proponi in parole (3–${PROPOSTA_TESTO_MAX} lettere), senza cifre né sconti: il prezzo va nel suo campo.`
+      : !testo ? "Scegli cosa proponi."
         : `Prezzo a persona tra 1 e ${PROPOSTA_PREZZO_MAX} €.`
     : null;
 
@@ -66,24 +66,31 @@ export default function PropostaGiornoModulo({ placeId, iniziale, verificato, de
   const riga = daMostrare ? testoProposta(daMostrare) : null;
   return (
     <div data-testid="proposta-giorno">
-      <div className="grid grid-cols-7 gap-1" role="group" aria-label="Giorno della proposta">
+      <div className="grid grid-cols-4 gap-1" role="group" aria-label="Giorno della proposta">
         {ORDINE_PANNELLO.map((g) => {
           const on = giorno === g;
           return (
             <button key={g} type="button" aria-pressed={on} aria-label={GIORNI_SETTIMANA[g]} data-testid="proposta-giorno-tasto"
               onClick={() => { setGiorno(on ? null : g); setStato("fermo"); }}
-              className={`min-h-11 min-w-0 rounded-btn border text-sm font-display font-semibold active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-brand"}`}>
+              className={`min-h-11 min-w-11 rounded-btn border px-1 text-sm font-display font-semibold active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-brand"}`}>
               {ABBR[g]}
             </button>
           );
         })}
       </div>
+      {/* Niente testo libero (secondo revisore 30/11): una scelta dall'elenco, come gli altri moduli del pannello. */}
+      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Cosa proponi quel giorno">
+        {PROPOSTE_FISSE.map((x) => {
+          const on = testo === x;
+          return (
+            <button key={x} type="button" aria-pressed={on} data-testid="proposta-cosa" onClick={() => { setTesto(on ? "" : x); setStato("fermo"); }}
+              className={`min-h-11 rounded-pill border px-3 text-sm font-sans active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-text"}`}>
+              {x.charAt(0).toUpperCase() + x.slice(1)}
+            </button>
+          );
+        })}
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <label className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-sm font-sans text-text">
-          Cosa
-          <input type="text" data-testid="proposta-testo" aria-label="Cosa proponi quel giorno" placeholder="pasta e vino" maxLength={PROPOSTA_TESTO_MAX} value={testo}
-            onChange={(e) => { setTesto(e.target.value); setStato("fermo"); setUscito(false); }} onBlur={() => setUscito(true)} className={`${campo} min-w-0 flex-1`} />
-        </label>
         <label className="flex items-center gap-2 text-sm font-sans text-text">
           A persona
           <input type="text" inputMode="numeric" pattern="[0-9]*" data-testid="proposta-prezzo" aria-label="Prezzo a persona della proposta (euro)" value={prezzo}

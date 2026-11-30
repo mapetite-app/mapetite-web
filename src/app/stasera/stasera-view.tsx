@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Clock, Phone } from "lucide-react";
 import { isOpenAt } from "@/lib/filter-options";
 import { oraAlTocco, oreStasera, type OraStasera } from "@/lib/ore-stasera";
-import { apertoInFesta, festaAlTocco, isGiornoFesta, oreFeste, type InfoFeste, dataPiuGiorni } from "@/lib/feste-orari";
+import { apertoInFesta, festaAlTocco, isGiornoFesta, oreFeste, type InfoFeste } from "@/lib/feste-orari";
 import { telHref } from "@/lib/booking";
 import { useInfoLocale } from "@/components/posto-locale";
 import { festaDelMenu, pulisciMenuFeste } from "@/lib/menu-feste";
@@ -225,7 +225,7 @@ function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: S
             </p>
           )}
           {festa && orario?.ora.data && <MenuFesteRiga id={spot.googlePlaceId ?? spot.id} data={orario.ora.data} />}
-          {!festa && !isGiornoFesta(orario?.ora.id.startsWith("domani") ? dataPiuGiorni(oggiRoma(), 1) : oggiRoma()) && <PropostaRiga id={spot.googlePlaceId ?? spot.id} giorno={orario?.ora.t.day ?? giornoRoma()} />}
+          {!festa && !isGiornoFesta(oggiDiProva()) && <PropostaRiga id={spot.googlePlaceId ?? spot.id} giorno={orario?.ora.t.day ?? giornoRoma()} />}
           {(planned || want || done) && (
             <span
               data-testid="stasera-stato"
