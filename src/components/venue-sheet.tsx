@@ -30,7 +30,7 @@ import AvvisoPosto from "@/components/avviso-posto";
 import { frasePrezzo } from "@/lib/prezzo-locale";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
 import { glutineConfermato, PARLA_DI_GLUTINE, R_GLUTINE, recensioneCitabile, testoSulGlutine, titoloGlutine, type Glutine } from "@/lib/glutine";
-import { isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
+import { dataPiuGiorni, isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
 import { apertoIl, orariDelGiorno, prossimaApertura, prossimaChiusura, type Orari } from "@/lib/orari";
 import BuoniPastoRiga from "@/components/buoni-pasto-riga";
 import { salvatoDa } from "@/lib/ricordo-salvato";
@@ -1421,7 +1421,8 @@ export default function VenueSheet({
                           return (
                             <li key={i} className="flex justify-between gap-3">
                               <span className={i === 0 ? "font-display font-semibold text-text" : ""}>{giorno.charAt(0).toUpperCase() + giorno.slice(1)}</span>
-                              <span className="text-right">{orariDelGiorno(venue.orari, d)}</span>
+                              {/* Terzo revisore 30/11: nei giorni di festa la settimana non ripete gli orari di tutti i giorni. */}
+                              <span className="text-right">{isGiornoFesta(dataPiuGiorni(oggiPerFeste(), i)) ? "orari delle feste non noti" : orariDelGiorno(venue.orari, d)}</span>
                             </li>
                           );
                         })}

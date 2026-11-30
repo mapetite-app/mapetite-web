@@ -61,10 +61,10 @@ export function applyLocalRefine<T extends RefinablePlace>(
   }
   if (kind === "aperti") {
     const kept = places.filter((p) => p.openNow === true);
-    // Revisore 29/11: il giorno di festa "aperto ora" è null senza orari delle feste. Se nessuno risulta aperto ma per
+    // Revisore 29/11 (solo il giorno di festa, terzo revisore 30/11): "aperto ora" è null senza orari delle feste. Se nessuno risulta aperto ma per
     // alcuni non si sa, si mostrano quelli, detto chiaro (mai "aperti"), invece di una lista vuota.
     const ignoti = places.filter((p) => p.openNow == null);
-    if (kept.length === 0 && ignoti.length > 0) {
+    if (kept.length === 0 && ignoti.length > 0 && festaOggi) {
       return { places: ignoti, note: "Nessuno risulta aperto secondo Google; di questi non si sanno gli orari di oggi: chiedi prima di andare." };
     }
     // Minore della 97: il giorno di festa, con almeno uno aperto, quelli di cui non si sa restano in fondo, detto chiaro

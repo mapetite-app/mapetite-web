@@ -1059,6 +1059,8 @@ await page.unroute("**/api/search");
   const fi = ((await page.getByTestId("festa-card-ignoto").first().textContent().catch(() => "")) ?? "").replace(/^[\s·]+/, "").trim();
   ok(testa.includes("il 25 a pranzo") && fa === "Aperto il 25 a pranzo" && fi === "Orari delle feste non noti" && (await page.getByTestId("aperto-card").count()) === 0 && (await page.getByTestId("chiuso-ora").count()) === 0 && !(await page.getByTestId("riga-fatti").allInnerTexts()).some((t) => /Aperto ora|Chiuso ora/.test(t)) && (await page.getByRole("button", { name: "Aperto ora", exact: true }).count()) === 0,
     `filtri, feste (97): sulle card "Aperto il 25 a pranzo" o "Orari delle feste non noti", mai "Aperto ora" (${testa} / ${fa} / ${fi})`);
+  ok((await page.locator("[data-testid=riga-fatti] [data-testid=festa-card], [data-testid=riga-fatti] [data-testid=festa-card-ignoto]").count()) === 0,
+    "filtri, feste (97): la riga delle feste su una riga sua, mai dentro la riga di categoria, voto e distanza (terzo revisore 30/11)");
   await shot("97d-filtri-feste");
   // Nessuno con gli orari delle feste: una sola riga sopra le card, niente ripetuta su ogni card (revisore 29/11).
   await page.unroute("**/api/search");
@@ -6894,8 +6896,9 @@ else {
     ok(as.localRefineOf("solo con terrazza") === null && as.localRefineOf("più economici ma a Monti") === null && as.localRefineOf("e dopo un cocktail bar economico in centro storico") === null, "assistente: i seguiti con nuovi requisiti o zone sono ricerche nuove");
     const pl = [{ id: "x", lat: 0, lng: 0, priceLevel: 3, openNow: true, rating: 4.6, userRatingCount: 5000 }, { id: "y", lat: 0, lng: 0, priceLevel: 2, openNow: false, rating: 4.5, userRatingCount: 90 }];
     ok(as.applyLocalRefine("economici", pl).places.map((p) => p.id).join() === "y" && as.applyLocalRefine("meno-noti", pl).places[0].id === "y" && as.applyLocalRefine("aperti", pl).places.map((p) => p.id).join() === "x", "assistente: filtri sui risultati già avuti");
-    { const ig = as.applyLocalRefine("aperti", [{ ...pl[1] }, { ...pl[0], id: "z", openNow: null }]);
-      ok(ig.places.map((p) => p.id).join() === "z" && /non si sanno gli orari/.test(ig.note), "assistente: nessuno aperto ma orari non noti (giorno di festa) → quelli, detto chiaro, mai lista vuota"); }
+    { const ig = as.applyLocalRefine("aperti", [{ ...pl[1] }, { ...pl[0], id: "z", openNow: null }], null, true);
+      const ig2 = as.applyLocalRefine("aperti", [{ ...pl[1] }, { ...pl[0], id: "z", openNow: null }]);
+      ok(ig.places.map((p) => p.id).join() === "z" && /non si sanno gli orari/.test(ig.note) && ig2.places.length === 0, "assistente: nessuno aperto ma orari non noti (giorno di festa) → quelli, detto chiaro, mai lista vuota"); }
     { const tre = [{ ...pl[0] }, { ...pl[1] }, { ...pl[0], id: "z", openNow: null }];
       const fe = as.applyLocalRefine("aperti", tre, null, true), no = as.applyLocalRefine("aperti", tre, null, false);
       ok(fe.places.map((p) => p.id).join() === "x,z" && /degli ultimi uno non si sanno/.test(fe.note) && no.places.map((p) => p.id).join() === "x", "assistente: il giorno di festa con almeno un aperto quelli di cui non si sa restano in fondo, detto chiaro (gli altri giorni no)"); }

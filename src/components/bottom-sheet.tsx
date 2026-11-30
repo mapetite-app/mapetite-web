@@ -1271,13 +1271,6 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                     <span className={`mt-auto pt-3 line-clamp-2 font-title font-semibold leading-tight ${place.name.length > 24 ? "text-lg in-data-[titoli=serif]:text-xl" : "text-xl in-data-[titoli=serif]:text-2xl"} ${onSave && !(stato || saved || gem || poco) ? "pr-11" : ""}`}>{nomeLeggibile(place.name)}</span>
                     <span data-testid="riga-fatti" className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-sans text-white/80">
                       <span className="truncate">{cardFacts(place, distDa(place), showCity)}</span>
-                      {/* Proposta 97: col filtro su un giorno di festa, quel giorno al posto di "adesso". */}
-                      {d?.festa?.aperta === true && (
-                        <span data-testid="festa-card" className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto {d.festa.quando}</span>
-                      )}
-                      {d?.festa && d.festa.aperta == null && festaNota && (
-                        <span data-testid="festa-card-ignoto" className="shrink-0 text-white/60">· Orari delle feste non noti</span>
-                      )}
                       {d?.openNow === true && (
                         <span className="flex shrink-0 items-center gap-1"><span aria-hidden>·</span><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-white" />Aperto ora</span>
                       )}
@@ -1286,6 +1279,14 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                         <span data-testid="chiuso-ora" className="shrink-0 text-white/60">· Chiuso ora</span>
                       )}
                     </span>
+                    {/* Proposta 97: col filtro su un giorno di festa, quel giorno al posto di "adesso", su una riga sua
+                        (terzo revisore 30/11: nella riga dei fatti una categoria lunga spariva con voto, prezzo e distanza). */}
+                    {d?.festa?.aperta === true && (
+                      <span data-testid="festa-card" className="mt-0.5 flex items-center gap-1 text-xs font-display font-semibold text-white/90"><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />Aperto {d.festa.quando}</span>
+                    )}
+                    {d?.festa && d.festa.aperta == null && festaNota && (
+                      <span data-testid="festa-card-ignoto" className="mt-0.5 flex items-center gap-1 text-xs font-display font-semibold text-white/60"><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full border border-white/60" />Orari delle feste non noti</span>
+                    )}
                     {similarTo?.(place.id) && (
                       <span data-testid="simile-a" title={`Come ${similarTo(place.id)}, che hai salvato`} className="mt-1 truncate text-xs font-sans font-semibold text-white/75">✨ Come un tuo salvato<span className="sr-only">: {similarTo(place.id)}</span></span>
                     )}
