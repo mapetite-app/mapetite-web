@@ -44,7 +44,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Da dove nasce:** Mapstr e Places filtrano per prezzo ma non ricordano cosa non hai ancora provato; noi uniamo le due cose nel momento giusto.
 - **Valore per l'utente:** riscopre i posti salvati nel mese in cui conta il conto.
 - **Valore per il ristoratore:** clienti nuovi nel mese più vuoto.
-- **Sforzo:** S (dati già nei salvati: visitato e prezzo).
+- **Sforzo:** M. Controllato il 30/11: i salvati hanno "visitato" ma non il prezzo Google (non si può tenere sui nostri server, termini Google 3.2.3(b)); si parte dal prezzo detto dal locale verificato (`prezzo-locale`) e dal prezzo letto nell'ultima ricerca nel telefono, mai indovinato.
 - **Costo Google/Haiku:** zero.
 - **Stato proposto:** PRONTA.
 
