@@ -3397,6 +3397,63 @@ else {
     ok((await pf.getByTestId("feste-card").count()) === 0, "feste: chiusa resta chiusa anche ricaricando");
     await fctx.close(); }
 
+  // Proposta 102 "Gennaio leggero" (1/12): dal 7 al 31 gennaio, in cima a Salvati, i "Da provare" con prezzo Google
+  // fino a €€, dal salvato più vecchio; mai visitati, 👎, chiusi o senza prezzo. "Non quest'anno" la chiude.
+  { const ge = await import(new URL("../../src/lib/gennaio.ts", import.meta.url).href);
+    ok(ge.stagioneGennaio("2027-01-07") && ge.stagioneGennaio("2027-01-31") && !ge.stagioneGennaio("2027-01-06") && !ge.stagioneGennaio("2027-02-01") && !ge.stagioneGennaio("2026-12-20") && !ge.stagioneGennaio("x"), "gennaio (102): finestra dal 7 al 31 gennaio");
+    const P = (id, tags, priceLevel, extra = {}) => ({ id, tags, priceLevel, ...extra });
+    const r = ge.postiGennaio([P("vecchio", ["Da provare"], 2), P("caro", ["Da provare"], 3), P("visto", ["Già visitato", "Mi è piaciuto"], 1), P("no", ["Da provare", "Non fa per me"], 1), P("chiuso", ["Da provare"], 1, { businessStatus: "CLOSED_TEMPORARILY" }), P("ignoto", ["Da provare"], null), P("gratis", ["Da provare"], 0), P("medio", ["Da provare", "Amici"], 1), P("nuovo", ["Da provare"], 2), P("quarto", ["Da provare"], 1)]);
+    ok(r.map((x) => x.id).join(",") === "vecchio,medio,nuovo", `gennaio (102): solo da provare fino a €€, dal più vecchio; fuori cari, visitati, 👎, chiusi e senza prezzo (${r.map((x) => x.id).join(",")})`);
+    ok(ge.postiGennaio([P("a", ["Da provare"], 1), P("b", ["Da provare"], 4)]).length === 0, "gennaio (102): con un posto solo la card non compare");
+    const c = ge.postiGennaio([P("r1", ["Da provare"], 1, { citta: "Roma" }), P("m1", ["Da provare"], 1, { citta: "Milano" }), P("m2", ["Da provare"], 2, { citta: "Milano" }), P("m3", ["Da provare"], 2, { citta: "Milano" }), P("r2", ["Da provare"], 2, { citta: "Roma" })], (p) => p.citta);
+    ok(c.map((x) => x.id).join(",") === "m1,m2,m3", `gennaio (102): una città sola, quella con più posti adatti (${c.map((x) => x.id).join(",")})`);
+    ok(ge.etichettaGennaio({ priceLevel: 2, savedAt: "2026-03-10T10:00:00Z" }, "2027-01-12") === "€€ · da provare da marzo" && ge.etichettaGennaio({ priceLevel: 1, savedAt: "2026-12-10T10:00:00Z" }, "2027-01-12") === "€ · da provare" && ge.etichettaGennaio({ priceLevel: 1, savedAt: "2025-05-10T10:00:00Z" }, "2027-01-12") === "€ · da provare da maggio 2025" && ge.etichettaGennaio({ priceLevel: 2 }, "2027-01-12") === "€€ · da provare",
+      `gennaio (102): "€€ · da provare da marzo" solo se aspetta da almeno 2 mesi (${ge.etichettaGennaio({ priceLevel: 2, savedAt: "2026-03-10T10:00:00Z" }, "2027-01-12")})`);
+    const gctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await gctx.route("**/api/events", (r2) => r2.fulfill({ status: 204, body: "" }));
+    const sav = (i, name, tags, pl, mese = 2) => ({ created_at: new Date(Date.UTC(2026, mese, 1) + i * 3_600_000).toISOString(), tags, note: null, places: { id: `00000000-0000-4000-8000-0000001020${String(i).padStart(2, "0")}`, name, category: "restaurant", address: `Via di Prova ${i}, 00153 Roma RM, Italy`, lat: 41.889 + i * 0.001, lng: 12.469, google_place_id: `GJ${i}`, rating: 4.4, price_level: pl } });
+    const rowsG = [sav(1, "Trattoria Attesa", ["Da provare"], 2), sav(2, "Ristorante Caro", ["Da provare"], 4), sav(3, "Osteria Vista", ["Già visitato", "Mi è piaciuto"], 1), sav(4, "Pizzeria Senza Prezzo", ["Da provare"], null), sav(5, "Bottega Leggera", ["Da provare"], 1, 11), sav(6, "Caffè Sei", ["Già visitato"], 2), sav(7, "Bar Sette", ["Già visitato"], 3), sav(8, "Enoteca Otto", ["Già visitato"], 3)];
+    await gctx.route("**/rest/v1/saved_places**", (r2) => r2.request().url().includes("select=place_id") ? r2.fulfill({ json: rowsG.map((x) => ({ place_id: x.places.id })) }) : r2.fulfill({ json: rowsG }));
+    for (const t of ["place_synthesis", "profiles", "contenuti_locali", "foto_locali"]) await gctx.route(`**/rest/v1/${t}**`, (r2) => r2.fulfill({ json: [] }));
+    const pg = await gctx.newPage();
+    pg.on("pageerror", (e) => errors.push(e.message));
+    await pg.goto(`${BASE}/mappa?vista=salvati&oggi=2026-12-05`, { waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    ok((await pg.getByTestId("gennaio-card").count()) === 0, "gennaio (102): a dicembre in Salvati nessuna card");
+    await pg.goto(`${BASE}/mappa?vista=salvati&oggi=2027-01-12`, { waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    const card = pg.getByTestId("gennaio-card");
+    { const h = (await card.boundingBox({ timeout: 3000 }).catch(() => null))?.height ?? 999; const yl = (await pg.getByTestId("salvati-lista-posti").boundingBox({ timeout: 3000 }).catch(() => null))?.y ?? 9999;
+      const sotto = (await card.getByTestId("gennaio-sotto").innerText({ timeout: 3000 }).catch(() => "")).trim();
+      ok(await card.isVisible().catch(() => false) && h <= 72 && yl < 620 && (await card.getByTestId("gennaio-posto").count()) === 0 && sotto === "2 dei tuoi da provare, fino a €€" && (await pg.getByTestId("feste-card").count()) === 0, `gennaio (102): il 12 gennaio una riga sola sopra la lista (${Math.round(h)} px, lista a ${Math.round(yl)} px, "${sotto}")`); }
+    await card.getByTestId("gennaio-apri").click().catch(() => {});
+    await pg.waitForTimeout(300);
+    const nomiG = (await card.getByTestId("gennaio-posto").locator("span.font-semibold").allTextContents().catch(() => [])).map((t) => t.trim());
+    const motiviG = (await card.getByTestId("gennaio-motivo").allTextContents().catch(() => [])).map((t) => t.trim());
+    ok(nomiG.join("|") === "Trattoria Attesa|Bottega Leggera" && motiviG[0]?.startsWith("€€ · da provare da marzo") && motiviG[1]?.startsWith("€ · da provare") && !motiviG[1]?.includes(" da dicembre"), `gennaio (102): aperta, prima quello che aspetta da marzo, poi il più nuovo; niente caro, visitato o senza prezzo (${nomiG.join(" | ")} / ${motiviG.join(" | ")})`);
+    { const yc = (await card.boundingBox({ timeout: 3000 }).catch(() => null))?.y ?? 9999, hc = (await card.boundingBox({ timeout: 3000 }).catch(() => null))?.height ?? 999;
+      const o = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const hT = await card.locator("button").evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
+      ok(yc + hc < 844 && o <= 0 && hT >= 44, `gennaio (102): aperta resta nella prima schermata, niente sbordamenti, tocchi da 44 px (${Math.round(yc + hc)}, ${o}, ${hT})`); }
+    await pg.screenshot({ path: `${OUT}/102-gennaio-salvati.png` });
+    await card.getByTestId("gennaio-posto").first().click().catch(() => {});
+    await pg.waitForTimeout(800);
+    ok(((await pg.locator("body").innerText().catch(() => "")) ?? "").includes("Trattoria Attesa") && (await pg.getByTestId("gennaio-card").isVisible().catch(() => false)) === false, "gennaio (102): un tocco su un posto apre la sua scheda");
+    await pg.goto(`${BASE}/mappa?vista=salvati&oggi=2027-01-12`, { waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    await pg.getByTestId("gennaio-apri").click().catch(() => {});
+    await pg.getByTestId("gennaio-non-quest-anno").click().catch(() => {});
+    await pg.waitForTimeout(300);
+    ok((await pg.getByTestId("gennaio-card").count()) === 0, "gennaio (102): 'Non quest'anno' chiude la card");
+    await pg.reload({ waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    ok((await pg.getByTestId("gennaio-card").count()) === 0, "gennaio (102): chiusa resta chiusa anche ricaricando");
+    await gctx.close(); }
+
   // Proposta 45 "Ha chiuso?" (4/11): un salvato che Google dà chiuso per sempre va in fondo, con "Ha chiuso",
   // fuori da "aspettano da mesi"; chiuso per ora ha la sua pillola; la scheda lo dice. Mai tolto.
   { const cctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ["geolocation"], geolocation: { latitude: 41.8935, longitude: 12.472 } });

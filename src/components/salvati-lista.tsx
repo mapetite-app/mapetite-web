@@ -19,6 +19,7 @@ import { fotoUrl } from "@/lib/foto-utenti";
 import { distanzaQuartiere, quartiereDi, raggioVicino, tipoPlurale } from "@/lib/scaffali-salvati";
 import { mappaStatica } from "@/lib/mappa-statica";
 import FesteCard from "@/components/feste-card";
+import GennaioCard from "@/components/gennaio-card";
 
 // Schermata "Salvati" (mockup C "Card bianche" vestito in stile A "Editoriale", scelto da Lorenzo
 // nella PR #87; rifatta dopo il giro del 1/11 come Places/Albo): fondo carta, titolo in serif, filtri
@@ -997,6 +998,8 @@ export default function SalvatiLista({
             Revisore 8/11: un riquadro solo, tre schede e una fila di copertine; sotto, subito la lista. */}
         {/* Proposta 89: dal 1 al 20 dicembre, la cena delle feste dai tuoi posti. Solo a lista intera (senza filtri). */}
         {!filtrando && !rispostaAI && <FesteCard posti={baseZona} totale={all.length} verdicts={verdicts} onOpen={apriRiga} />}
+        {/* Proposta 102: dal 7 al 31 gennaio, i tuoi "Da provare" fino a €€. Mai insieme alla 89 (finestre diverse). */}
+        {!filtrando && !rispostaAI && <GennaioCard posti={baseZona} totale={all.length} onOpen={apriRiga} />}
         {schedaOn && (
           <section data-testid="scaffali" aria-label="Scaffali" className="mt-1">
             <div className="flex items-center">
