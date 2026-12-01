@@ -115,6 +115,8 @@ A novembre i test automatici hanno superato la soglia gratuita "Map Loads for We
 - Mai togliere il blocco per far passare un controllo. Mappa vera (`E2E_MAPBOX_VERO=1`) solo con il permesso scritto di Lorenzo per quella sessione.
 - Il collaudo su produzione con gstack browse, se non può bloccare Mapbox, apre al massimo 20 pagine con la mappa per sessione e le conta in PR.
 - Nessun servizio Mapbox nuovo (geocoding, ricerca, direzioni, immagini statiche in più) senza "DA DECIDERE LORENZO" con la stima di costo.
+- **Tetto mensile: 45.000 aperture** (Lorenzo, 1/12). Ogni mappa dell'app passa da `/api/mapbox/apertura` (`src/lib/mapbox-tetto.ts`, tabella `mapbox_uso`): al tetto la mappa va in pausa fino al 1° del mese dopo (mese UTC). Ogni nuova mappa Mapbox nel codice deve usare `useAperturaMapbox()`. **Tetto fisso (Lorenzo, 1/12: "non si tocca, si modifica solo se lo dico io")**: un trigger nel database rifiuta ogni cambio. Si alza solo su richiesta scritta di Lorenzo in chat, solo per il mese che indica, con `begin; set local mapetite.tetto_lorenzo = 'si'; update public.mapbox_uso set tetto = … where mese = 'AAAA-MM'; commit;`. Mai usare quel permesso per altro, mai togliere il trigger, mai cambiare il default o il codice del tetto senza la sua richiesta.
+- **In ogni messaggio finale a Lorenzo e in ogni PR**, subito prima di "Ti ricordo", la riga stampata da `node scripts/admin/mapbox-uso.mjs` (aperture del mese, tetto, percentuale, quante ne mancano). Se lo script non va, scriverlo. Sopra l'80%: in cima al messaggio.
 
 ## Come comunicare con Lorenzo
 

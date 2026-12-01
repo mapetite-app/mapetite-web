@@ -8,6 +8,8 @@ import { personeDallaRicerca } from "@/lib/tavolate";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Map, { Layer, Marker, Source } from "react-map-gl/mapbox";
+import { useAperturaMapbox } from "@/lib/mapbox-tetto";
+import MappaInPausa from "@/components/mappa-in-pausa";
 import "mapbox-gl/dist/mapbox-gl.css";
 import Supercluster from "supercluster";
 import { browserClient } from "@/lib/supabase/client-lazy";
@@ -1090,6 +1092,8 @@ export default function MapView({
   places: Place[];
   userId: string | null;
 }) {
+  // Tetto mensile Mapbox (src/lib/mapbox-tetto.ts): la mappa si apre solo col via libera.
+  const mapboxStato = useAperturaMapbox();
   const [places, setPlaces] = useState<Place[]>(initialPlaces);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [view, setView] = useState<ViewMode>("all");
@@ -4173,6 +4177,9 @@ export default function MapView({
         </div>
       )}
 
+      {mapboxStato !== "ok" ? (
+        <MappaInPausa stato={mapboxStato} style={{ width: "100%", height: "100%", gridColumn: 1, gridRow: "1 / span 2" }} />
+      ) : (
       <Map
         mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
         {...viewState}
@@ -4437,6 +4444,7 @@ export default function MapView({
           </Marker>
         )}
       </Map>
+      )}
 
       {selected && (
         // Da computer la scheda si apre nel pannello a destra, al posto della lista (niente velo scuro).
