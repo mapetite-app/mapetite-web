@@ -38,18 +38,21 @@ export function prezzoLeggero(level: number | null | undefined): boolean {
 }
 
 /**
- * I posti della card. `posti` arriva dal più vecchio al più nuovo (come i salvati) e si tiene quell'ordine: prima
+ * I posti della card, dal salvato più vecchio al più nuovo (riordinati qui su savedAt): prima
  * quelli che aspettano da più tempo. Solo "Da provare" (mai visitati), niente 👎, niente chiusi, prezzo fino a €€.
- * Tutti della stessa città (quella con più posti adatti; senza città per ultimi). Meno di MIN_GENNAIO: lista vuota.
+ * Tutti della stessa città (quella con più posti adatti; a parità, quella col salvato più vecchio; senza città per ultimi). Meno di MIN_GENNAIO: lista vuota.
  */
 export function postiGennaio<T extends PostoGennaio>(posti: readonly T[], cittaDi: (p: T) => string | null = () => null): T[] {
+  // Dal salvato più vecchio anche se la lista arriva in un altro ordine (senza data: in fondo, nell'ordine dato).
+  const quando = (p: T) => { const t = p.savedAt ? Date.parse(p.savedAt) : NaN; return Number.isFinite(t) ? t : Infinity; };
   const ok = posti.filter((p) => {
     const t = p.tags ?? [];
     return !t.includes(GIA_VISITATO) && !t.includes(OPINION_DISLIKE) && (p.businessStatus == null || p.businessStatus === "OPERATIONAL") && prezzoLeggero(p.priceLevel);
-  });
-  const conta = new Map<string | null, number>();
-  for (const p of ok) { const c = cittaDi(p); conta.set(c, (conta.get(c) ?? 0) + 1); }
-  const citta = [...conta.entries()].sort((a, b) => (a[0] === null ? 1 : 0) - (b[0] === null ? 1 : 0) || b[1] - a[1]).map(([c]) => c);
+  }).map((p, i) => ({ p, i })).sort((a, b) => quando(a.p) - quando(b.p) || a.i - b.i).map(({ p }) => p);
+  // Per città: quanti posti adatti e il primo (il più vecchio). A parità di posti vince la città che aspetta da più tempo.
+  const conta = new Map<string | null, { n: number; primo: number }>();
+  ok.forEach((p, i) => { const c = cittaDi(p); const v = conta.get(c); conta.set(c, { n: (v?.n ?? 0) + 1, primo: v?.primo ?? i }); });
+  const citta = [...conta.entries()].sort((a, b) => (a[0] === null ? 1 : 0) - (b[0] === null ? 1 : 0) || b[1].n - a[1].n || a[1].primo - b[1].primo).map(([c]) => c);
   for (const c of citta) {
     const qui = ok.filter((p) => cittaDi(p) === c).slice(0, MAX_GENNAIO);
     if (qui.length >= MIN_GENNAIO) return qui;
