@@ -3,6 +3,8 @@
 import Link from "next/link";
 import Map, { Marker } from "react-map-gl/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { useAperturaMapbox } from "@/lib/mapbox-tetto";
+import MappaInPausa from "@/components/mappa-in-pausa";
 import { getCategoryEmoji } from "@/lib/emoji";
 import { vernicaMappaCalda, type MappaVernice } from "@/lib/mappa-calda";
 
@@ -23,9 +25,11 @@ function bounds(spots: MapSpot[]): [[number, number], [number, number]] {
 }
 
 export default function MappaPersona({ spots, className = "" }: { spots: MapSpot[]; className?: string }) {
+  const mapbox = useAperturaMapbox();
   if (spots.length === 0) return null;
   return (
     <div data-testid="mappa-persona" className={`relative overflow-hidden rounded-card border border-border bg-surface ${className}`}>
+      {mapbox !== "ok" ? <MappaInPausa stato={mapbox} className="h-full w-full" /> : (
       <Map
         mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
         initialViewState={{ bounds: bounds(spots), fitBoundsOptions: { padding: 36, maxZoom: 15 } }}
@@ -50,6 +54,7 @@ export default function MappaPersona({ spots, className = "" }: { spots: MapSpot
           </Marker>
         ))}
       </Map>
+      )}
     </div>
   );
 }

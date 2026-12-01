@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import Map, { Layer, Marker, Source, type MapRef } from "react-map-gl/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { useAperturaMapbox } from "@/lib/mapbox-tetto";
+import MappaInPausa from "@/components/mappa-in-pausa";
 import { vernicaMappaCalda, type MappaVernice } from "@/lib/mappa-calda";
 
 // Mini mappa della serata a tappe (piano 1.2): pin numerati nell'ordine delle tappe e la linea
@@ -23,6 +25,7 @@ function bounds(stops: SerataStop[]): [[number, number], [number, number]] {
 
 export default function SerataMappa({ stops, className = "" }: { stops: SerataStop[]; className?: string }) {
   const mapRef = useRef<MapRef>(null);
+  const mapbox = useAperturaMapbox();
   const ids = stops.map((s) => s.id).join();
   // Tappe cambiate (un'alternativa scelta): la stessa mappa si ricentra (senza ricrearla).
   const first = useRef(true);
@@ -39,6 +42,7 @@ export default function SerataMappa({ stops, className = "" }: { stops: SerataSt
   };
   return (
     <div data-testid="serata-mappa" className={`relative overflow-hidden rounded-card border border-border bg-surface ${className}`}>
+      {mapbox !== "ok" ? <MappaInPausa stato={mapbox} className="h-full w-full" /> : (
       <Map
         ref={mapRef}
         mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -68,6 +72,7 @@ export default function SerataMappa({ stops, className = "" }: { stops: SerataSt
           </Marker>
         ))}
       </Map>
+      )}
     </div>
   );
 }

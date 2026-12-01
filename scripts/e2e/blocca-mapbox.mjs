@@ -12,7 +12,7 @@ const STILE = JSON.stringify({
   version: 8,
   name: "mapetite-test",
   sources: {},
-  layers: [{ id: "sfondo", type: "background", paint: { "background-color": "#e8e8e4" } }],
+  layers: [{ id: "land", type: "background", paint: { "background-color": "#e8e8e4" } }],
 });
 // PNG 1×1 grigio
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPo6OgAAAMIAYHvQ9W0AAAAAElFTkSuQmCC", "base64");
@@ -28,6 +28,8 @@ export async function bloccaMapboxContesto(ctx) {
     if (/^\/styles\/v1\/[^/]+\/[^/]+\/?$/.test(u.pathname)) return r.fulfill({ contentType: "application/json", body: STILE });
     return r.fulfill({ status: 204, body: "" });
   });
+  // Tetto mensile (src/app/api/mapbox/apertura): le mappe finte dei test non si contano.
+  await ctx.route("**/api/mapbox/apertura", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ pausa: false, simulato: true }) }));
 }
 
 export function bloccaMapbox(browser) {
