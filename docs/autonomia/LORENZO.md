@@ -109,6 +109,13 @@ Valgono **in modo permanente**, per tutte le sessioni notturne e per ogni altro 
 - Ogni Text Search con il FIELD_MASK attuale (include reviews ed editorialSummary) è fatturata nella fascia più cara. Una chiamata Text Search restituisce fino a 20 locali per un solo addebito: spostare le recensioni su Place Details per singolo locale costerebbe di più, non di meno.
 - Ogni modifica che aumenta le chiamate per ricerca va segnalata in PR con la stima dell'impatto.
 
+## Mapbox: zero aperture di mappa dai test (Lorenzo, 1/12/2026) — prevale
+A novembre i test automatici hanno superato la soglia gratuita "Map Loads for Web" e Mapbox ha addebitato 91,50 $ senza che Lorenzo lo sapesse. Mapbox non ha tetto di spesa: ogni apertura della mappa oltre la soglia si paga.
+- **Ogni browser automatico** (giro, mappa-foto, salvati-500, script dei revisori in `/tmp`, gstack browse, collaudo su produzione) deve bloccare `*.mapbox.com`: `bloccaMapbox(await chromium.launch(...))` da `scripts/e2e/blocca-mapbox.mjs`, oppure `context.route(/mapbox\.com/, ...)` con risposta finta prima di aprire qualsiasi pagina. Gli script nuovi partono da lì.
+- Mai togliere il blocco per far passare un controllo. Mappa vera (`E2E_MAPBOX_VERO=1`) solo con il permesso scritto di Lorenzo per quella sessione.
+- Il collaudo su produzione con gstack browse, se non può bloccare Mapbox, apre al massimo 20 pagine con la mappa per sessione e le conta in PR.
+- Nessun servizio Mapbox nuovo (geocoding, ricerca, direzioni, immagini statiche in più) senza "DA DECIDERE LORENZO" con la stima di costo.
+
 ## Come comunicare con Lorenzo
 
 - Italiano, frasi brevi, niente recap di cose che già sa. Domande dirette, una per volta.

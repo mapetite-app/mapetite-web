@@ -2,6 +2,7 @@
 // ricerca mentre scrivi, filtri rapidi e prova di fluidità con 500 salvati finti. Dati simulati, nessuna chiamata
 // Google/Haiku. Serve il dev server con E2E_FAKE_USER.
 //   BASE_URL=http://localhost:3200 PW_MODULE=$(npm root -g)/playwright node scripts/e2e/salvati-500.mjs cartella
+import { bloccaMapbox } from "./blocca-mapbox.mjs"; // nessuna richiesta a Mapbox dai test (addebito di novembre 2026)
 import { createRequire } from "module";
 import { mkdirSync } from "fs";
 const require = createRequire(import.meta.url);
@@ -49,7 +50,7 @@ const tanti = Array.from({ length: 500 }, (_, i) => {
   return riga([`${nome} ${["del Corso", "di Monti", "al Pigneto", "Testaccio", "Isola", "Navigli", "Brera", "Prati"][i % 8]} ${i + 1}`, cat, lat, lng, tags, roma ? `Via di Prova ${i}, 00153 Roma RM, Italy` : `Via di Prova ${i}, 20122 Milano MI, Italy`], i, i % 29 === 0 ? "Da provare con Giulia" : null);
 });
 
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--no-sandbox"] });
+const browser = bloccaMapbox(await chromium.launch({ executablePath: process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--no-sandbox"] }));
 async function apri(rows) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   await ctx.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));

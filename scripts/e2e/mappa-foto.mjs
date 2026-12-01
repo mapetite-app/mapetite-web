@@ -1,6 +1,7 @@
 // Screenshot della mappa (area 4 del piano, 4/11): salvati con stati misti e risultati di una ricerca.
 // Dati simulati, nessuna chiamata Google/Haiku. Serve il dev server con E2E_FAKE_USER.
 //   PW_MODULE=$(npm root -g)/playwright node scripts/e2e/mappa-foto.mjs cartella
+import { bloccaMapbox } from "./blocca-mapbox.mjs"; // nessuna richiesta a Mapbox dai test (addebito di novembre 2026)
 import { createRequire } from "module";
 import { mkdirSync } from "fs";
 const require = createRequire(import.meta.url);
@@ -49,7 +50,7 @@ const RIS = [
 ];
 const SEARCH = { risultati: RIS, filtri_usati: { categoria: "restaurant", parole_chiave: ["trattoria"], vicino_a_me: false, zona: "Trastevere" }, sintesi_pendente: null };
 
-const browser = await chromium.launch();
+const browser = bloccaMapbox(await chromium.launch());
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, geolocation: { latitude: 41.889, longitude: 12.474 }, permissions: ["geolocation"] });
 await ctx.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
 await ctx.route("**/rest/v1/saved_places**", (r) => r.request().url().includes("select=place_id") ? r.fulfill({ json: rows.map((x) => ({ place_id: x.places.id })) }) : r.fulfill({ json: rows }));

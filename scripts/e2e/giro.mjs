@@ -4,6 +4,7 @@
 //   E2E_FAKE_USER=00000000-0000-0000-0000-000000000001 npm run dev   (in un altro terminale)
 //   (senza E2E_FAKE_USER il blocco "salvati" viene saltato)
 //   PW_MODULE=$(npm root -g)/playwright node scripts/e2e/giro.mjs [cartella-screenshot]
+import { bloccaMapbox } from "./blocca-mapbox.mjs"; // nessuna richiesta a Mapbox dai test (addebito di novembre 2026)
 import { createRequire } from "module";
 import { mkdirSync, readFileSync } from "fs";
 const require = createRequire(import.meta.url);
@@ -172,7 +173,7 @@ const droppedKeys = (evs) => evs.flatMap((e) => Object.keys(e.props ?? {}).filte
   }
 }
 
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--no-sandbox"] });
+const browser = bloccaMapbox(await chromium.launch({ executablePath: process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--no-sandbox"] }));
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, permissions: [] });
 let searchMode = "ok";
 let photoMode = "ok";
