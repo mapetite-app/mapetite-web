@@ -3196,7 +3196,9 @@ else {
       await sc.route("https://api.mapbox.com/styles/v1/mapbox/light-v11/static/**", (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="248" height="144"><rect width="248" height="144" fill="#eeeeee"/><path d="M0 70H248M120 0V144" stroke="#fff" stroke-width="6"/></svg>' }));
       for (const t of ["place_synthesis", "profiles", "contenuti_locali", "foto_locali"]) await sc.route(`**/rest/v1/${t}**`, (r) => r.fulfill({ json: [] }));
       const ps = await sc.newPage();
-      await ps.goto(`${BASE}/mappa?vista=salvati`, { waitUntil: "networkidle" }).catch(() => {});
+      // Data fissa fuori dalle stagioni (1/12: dal 1 al 20 dicembre "Cena delle feste?" sta sopra la lista e il conto dei
+      // posti in vista dipendeva dal giorno del giro; le card di stagione hanno i loro controlli).
+      await ps.goto(`${BASE}/mappa?vista=salvati&oggi=2026-11-15`, { waitUntil: "networkidle" }).catch(() => {});
       const S = ps.getByTestId("salvati-lista");
       await S.waitFor({ timeout: 8000 }).catch(() => {});
       await ps.waitForTimeout(1200);
@@ -3445,7 +3447,8 @@ else {
     await pg.screenshot({ path: `${OUT}/102-gennaio-salvati.png` });
     await card.getByTestId("gennaio-posto").first().click().catch(() => {});
     await pg.waitForTimeout(800);
-    ok(((await pg.locator("body").innerText().catch(() => "")) ?? "").includes("Trattoria Attesa") && (await pg.getByTestId("gennaio-card").isVisible().catch(() => false)) === false, "gennaio (102): un tocco su un posto apre la sua scheda");
+    { const cat = await pg.getByTestId("scheda-categoria").first().isVisible().catch(() => false);
+      ok(cat && ((await pg.locator("body").innerText().catch(() => "")) ?? "").includes("Trattoria Attesa"), `gennaio (102): un tocco su un posto apre la sua scheda (${cat})`); }
     await pg.goto(`${BASE}/mappa?vista=salvati&oggi=2027-01-12`, { waitUntil: "networkidle" }).catch(() => {});
     await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
     await pg.waitForTimeout(800);
