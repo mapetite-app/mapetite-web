@@ -156,9 +156,9 @@ function MenuFesteRiga({ id, data }: { id: string; data: string }) {
       <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center text-[12px] leading-5">🎄</span>
       <span className="min-w-0">
         <span className="whitespace-nowrap">Menu feste {m.prezzo}{"\u00a0"}€{"\u00a0"}·</span>{" "}
-        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}{m.carta ? "\u00a0·" : ""}</span>{" "}
-        {m.carta && <><span data-testid="stasera-feste-carta" className="whitespace-nowrap">anche alla carta</span>{" "}</>}
-        <span className="block whitespace-nowrap text-text-muted">dice il locale</span>
+        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}</span>{" "}
+        {/* Revisore 1/12: "anche alla carta" sulla riga di "dice il locale", così a 360 px non diventa una colonnina. */}
+        <span className="block whitespace-nowrap text-text-muted">{m.carta && <><span data-testid="stasera-feste-carta" className="text-text">anche alla carta</span>{"\u00a0·\u00a0"}</>}dice il locale</span>
       </span>
     </p>
   );

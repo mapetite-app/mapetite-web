@@ -57,7 +57,7 @@ export default function MenuFesteModulo({ placeId, iniziale, verificato, demo }:
     setStato("salvo");
     setErrore(null);
     try {
-      const r = await fetch("/api/ristoratore/serate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: placeId, feste: m ? { prezzo: m.prezzo, bevande: m.bevande, giorni: m.giorni, carta: m.carta === true } : null }) });
+      const r = await fetch("/api/ristoratore/serate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: placeId, feste: m ? { prezzo: m.prezzo, bevande: m.bevande, giorni: m.giorni, carta: m.carta === true ? true : null } : null }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof j.error === "string" ? j.error : "Non sono riuscito a salvare.");
       const f = j.feste ? pulisciMenuFeste(j.feste.prezzo, j.feste.bevande, j.feste.giorni, j.feste.gruppi, j.feste.at, j.feste.carta) : null;
