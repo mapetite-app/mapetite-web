@@ -16,15 +16,15 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
-## 1/12/2026 (martedì, CEO che chiude — tema: le cene delle feste, chi non si presenta e com'è andata)
+## 1/12/2026 (martedì, CEO che chiude — tema: le cene delle feste, chi non si presenta e il menu fisso)
 
-### 103. "Com'era il cenone?": dal 2 al 10 gennaio, un 👍/👎 sui posti delle feste
-- **Problema:** `PROBLEMI.md`, 41. Le cene più importanti dell'anno non lasciano traccia: il gusto non impara da lì.
-- **Cosa fa:** dal 2 al 10 gennaio, in cima a Salvati, una riga chiusa "Com'erano le feste?" con i salvati dove hai prenotato (dalle tue prenotazioni) o che hai segnato "Ci sono stato" tra il 24/12 e il 6/1. Un tocco: "Ci sono stato 👍 / 👎" come nella scheda. Mai chiesto due volte; "Non ora" la chiude.
-- **Da dove nasce:** Beli chiede il voto dopo ogni visita, Mapstr permette più visite, nessuno lo lega al momento giusto (`COMPETITOR.md` 1/12). Per noi è il segnale implicito più ricco dell'anno (VISIONE: comportamenti, non voti).
-- **Valore per l'utente:** l'anno dopo "Cena delle feste?" (89) propone i posti dove è andata bene. **Per il ristoratore:** più tardi, nel pannello, quanti 👍 dalle feste (solo da 3 in su).
-- **Sforzo:** S (stessa forma di "Gennaio leggero", 102; tag già esistenti). **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA, da fare prima del 2/1.
+### 103. "Anche alla carta": il locale verificato dice se nei giorni di festa si può ordinare alla carta
+- **Problema:** `PROBLEMI.md`, 41: a Natale il 72,4% dei locali fa solo il menu fisso (FIPE 2025, 82 € a persona); chi vuole spendere meno o mangia poco telefona a tutti per chiedere se si può ordinare alla carta.
+- **Cosa fa:** nel modulo "Menu delle feste" del pannello (90) una scelta in più: "Solo menu" / "Anche alla carta". In Stasera, nella riga del giorno di festa, e nella scheda: "🎄 Menu feste 65 € · anche alla carta · dice il locale". Senza risposta del locale non si dice niente (mai dedotto).
+- **Da dove nasce:** guide e app di prenotazione mostrano il prezzo del menu delle feste, non se c'è un'alternativa (`COMPETITOR.md` 1/12).
+- **Valore per l'utente:** il pranzo del 26 coi parenti senza 80 € a testa obbligati. **Per il ristoratore:** tavoli in più da chi il menu fisso non lo prenderebbe.
+- **Sforzo:** S (una colonna in più accanto al menu delle feste, una parola nella riga). **Costo Google/Haiku:** zero.
+- **Stato proposto:** PRONTA, da fare prima del 18/12 (controllato il 1/12: "Com'è andata?" dopo ogni prenotazione esiste già, quindi non serve una domanda nuova dopo le feste).
 
 ### 104. "La caparra del 31": il locale verificato la chiede, l'utente la paga nell'app
 - **Problema:** `PROBLEMI.md`, 41: chi non si presenta al cenone costa una sera intera; la carta "a garanzia" in Italia è poco usata.
