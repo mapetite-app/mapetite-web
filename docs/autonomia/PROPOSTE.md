@@ -24,7 +24,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Da dove nasce:** guide e app di prenotazione mostrano il prezzo del menu delle feste, non se c'è un'alternativa (`COMPETITOR.md` 1/12).
 - **Valore per l'utente:** il pranzo del 26 coi parenti senza 80 € a testa obbligati. **Per il ristoratore:** tavoli in più da chi il menu fisso non lo prenderebbe.
 - **Sforzo:** S (una colonna in più accanto al menu delle feste, una parola nella riga). **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA, da fare prima del 18/12 (controllato il 1/12: "Com'è andata?" dopo ogni prenotazione esiste già, quindi non serve una domanda nuova dopo le feste).
+- **Stato proposto:** **1/12 notte: COSTRUITA, APPROVATA 8,5 al primo revisore.** PRONTA, da fare prima del 18/12 (controllato il 1/12: "Com'è andata?" dopo ogni prenotazione esiste già, quindi non serve una domanda nuova dopo le feste).
 
 ### 104. "La caparra del 31": il locale verificato la chiede, l'utente la paga nell'app
 - **Problema:** `PROBLEMI.md`, 41: chi non si presenta al cenone costa una sera intera; la carta "a garanzia" in Italia è poco usata.
@@ -63,7 +63,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per il ristoratore:** clienti nuovi nel mese più vuoto.
 - **Sforzo:** M. Controllato il 30/11: i salvati hanno "visitato" ma non il prezzo Google (non si può tenere sui nostri server, termini Google 3.2.3(b)); si parte dal prezzo detto dal locale verificato (`prezzo-locale`) e dal prezzo letto nell'ultima ricerca nel telefono, mai indovinato.
 - **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA.
+- **Stato proposto:** PRONTA. **1/12 notte: COSTRUITA in Salvati, APPROVATA 8,5 al primo revisore** (prezzo: il livello Google già mostrato nell'app, senza prezzo resta fuori).
 
 ## 29/11/2026 (domenica, CEO che chiude — tema: i giorni di festa e la cena dell'ufficio)
 
