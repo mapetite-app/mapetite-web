@@ -4233,7 +4233,10 @@ else {
       ok(ok1 && ok1.testo === "pasta e vino" && ok1.prezzo === 18 && ok1.giorno === 2 && pgm.fraseProposta(ok1) === "Il\u00a0martedì: pasta e vino, 18\u00a0€" && pgm.fraseProposta({ ...ok1, giorno: 0 }).startsWith("La\u00a0domenica"),
         `proposta del giorno (101): una proposta dell'elenco, prezzo a parte, "Il martedì: pasta e vino, 18 €" (${ok1 && pgm.fraseProposta(ok1)})`);
       ok(["-20% sul conto", "pasta e vino 18 euro", "2x1 spritz", "aperitivo gratis", "ok", "x".repeat(41), "€€€ menu", "sconto studenti", "paghi uno prendi due", "bit.ly/abc", "ｓｃｏｎｔｏ", "pasta\u200be vino", "Pasta e vino", " pasta e vino", "pasta e vino "].every((t) => pgm.pulisciProposta(2, t, 18, "") === null) && pgm.pulisciProposta(7, "pasta e vino", 18, "") === null && pgm.pulisciProposta(2, "pasta e vino", 0, "") === null && pgm.pulisciProposta(2, "pasta e vino", 201, "") === null && pgm.pulisciProposta(2, "pasta e vino", "18,5", "") === null && pgm.pulisciProposta(2, "pasta e vino", "1e1", "") === null && pgm.pulisciProposta(2, "pasta e vino", "0x10", "") === null,
-        "proposta del giorno (101): solo le proposte dell'elenco fisso, niente testo libero (secondo revisore 30/11); giorno 0–6, prezzo intero 1–200");
+        "proposta del giorno (101): solo le proposte dell'elenco fisso, niente testo libero (secondo revisore 30/11); giorno 0–6, prezzo intero");
+      // Minori della 101 (1/12): un tetto per voce, da 5 €; un "pizza e birra" da 150 € è un errore, il degustazione no.
+      ok(pgm.pulisciProposta(2, "pizza e birra", 30, "") && !pgm.pulisciProposta(2, "pizza e birra", 31, "") && !pgm.pulisciProposta(2, "pasta e vino", 41, "") && pgm.pulisciProposta(2, "menu degustazione", 150, "") && !pgm.pulisciProposta(2, "menu degustazione", 4, "") && !pgm.pulisciProposta(2, "brunch", 4, "") && pgm.prezzoMaxProposta("toString") === 200 && pgm.prezzoMaxProposta("cena a tema") === 120,
+        "proposta del giorno (101, minori): prezzo da 5 € al tetto di ogni voce (pizza e birra 30, pasta e vino 40, degustazione 200)");
       ok(pgm.propostaAttuale({ ...ok1, at: "2026-10-10T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-10-01T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-12-05T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "" }, adesso),
         "proposta del giorno (101): vale 8 settimane dalla riconferma, mai con una data futura o mancante");
       ok(pgm.propostaDelGiorno(ok1, 2, adesso) && !pgm.propostaDelGiorno(ok1, 3, adesso), "proposta del giorno (101): in Stasera solo nel giorno detto");
@@ -8680,6 +8683,10 @@ else {
         { const o = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
           const bassi = await pm.locator("button, input").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 44 || (e.tagName === "BUTTON" && e.getBoundingClientRect().width < 44)).length);
           ok(o <= 0 && bassi === 0, `pannello a 360 px: il giorno vuoto senza sbordamenti e con tocchi da 44×44 px (${o} / ${bassi})`); }
+        // Minori della 101 (1/12): le 8 proposte in due colonne, mai una da sola in una riga ("Menu degustazione").
+        { const tops = await pm.getByTestId("proposta-cosa").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+          const righe = new Map(); for (const t of tops) righe.set(t, (righe.get(t) ?? 0) + 1);
+          ok(tops.length === 8 && [...righe.values()].every((n) => n === 2), `pannello a 360 px: le proposte del giorno due per riga (${[...righe.values()].join(",")})`); }
         await rp.getByTestId("pannello-proposta").screenshot({ path: `${OUT}/101b-pannello-proposta.png` });
         await rp.setViewportSize({ width: 390, height: 844 });
         // Si aspetta la risposta del server prima di rileggere (giro del 30/11: la lettura arrivava prima del salvataggio).

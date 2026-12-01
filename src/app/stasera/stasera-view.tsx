@@ -166,9 +166,12 @@ function MenuFesteRiga({ id, data }: { id: string; data: string }) {
 // "Il martedì da noi" (PROPOSTE.md 101): se il locale verificato ha una proposta per il giorno dell'ora scelta (senza ora:
 // oggi), "🍽️ Il martedì: pasta e vino, 18 € · dice il locale". Stessa risposta della scheda, nessuna chiamata Google.
 // Mai nei giorni di festa: lì vale il menu delle feste.
-const DOW_ROMA: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-function giornoRoma(): number {
-  return DOW_ROMA[new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", weekday: "short" }).format(new Date())] ?? new Date().getDay();
+// Minori della 101 (1/12): il giorno si guarda sull'ora scelta. Un'ora con la data è un giorno di festa (niente proposta);
+// le altre ore sono di oggi, e "oggi" è la stessa data usata per le feste (anche con `?oggi=` della demo).
+function giornoProposta(ora: OraStasera | undefined, oggi: string): number | null {
+  if (ora?.data || isGiornoFesta(oggi)) return null;
+  const d = new Date(`${oggi}T12:00:00Z`).getUTCDay();
+  return Number.isNaN(d) ? null : d;
 }
 function PropostaRiga({ id, giorno }: { id: string; giorno: number }) {
   const info = useInfoLocale(id);
@@ -225,7 +228,7 @@ function SpotCard({ spot, verdict, pos, orario, tuttiIgnoti = false }: { spot: S
             </p>
           )}
           {festa && orario?.ora.data && <MenuFesteRiga id={spot.googlePlaceId ?? spot.id} data={orario.ora.data} />}
-          {!festa && !isGiornoFesta(oggiDiProva()) && <PropostaRiga id={spot.googlePlaceId ?? spot.id} giorno={orario?.ora.t.day ?? giornoRoma()} />}
+          {(() => { const g = giornoProposta(orario?.ora, oggiDiProva()); return g == null ? null : <PropostaRiga id={spot.googlePlaceId ?? spot.id} giorno={g} />; })()}
           {(planned || want || done) && (
             <span
               data-testid="stasera-stato"

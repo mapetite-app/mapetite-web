@@ -121,7 +121,7 @@ export async function POST(request: Request) {
   // proposta: { giorno: 0..6, testo, prezzo } (proposta 101) oppure null per toglierla.
   const conProposta = body != null && typeof body === "object" && "proposta" in body;
   const proposta = conProposta && body.proposta != null ? pulisciProposta(body.proposta?.giorno, body.proposta?.testo, body.proposta?.prezzo, at0) : null;
-  if (conProposta && body.proposta != null && !proposta) return NextResponse.json({ error: "Scegli il giorno, la proposta dall'elenco e il prezzo a persona tra 1 e 200 €." }, { status: 400 });
+  if (conProposta && body.proposta != null && !proposta) return NextResponse.json({ error: "Scegli il giorno, la proposta dall'elenco e un prezzo a persona giusto per quella proposta." }, { status: 400 });
   // omaggio: { testo, soglia } valido oppure null per spegnerlo; un testo non valido (vuoto, denaro) è un errore.
   const omaggio = conOmaggio ? pulisciOmaggio(body.omaggio?.testo, body.omaggio?.soglia) : null;
   // apertoDal: "AAAA-MM" (non futuro) oppure null per toglierlo.
