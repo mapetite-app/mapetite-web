@@ -15,7 +15,7 @@ import { TAVOLATA_DA, pezziSenzaDoppione, pezziTavolate, pulisciTavolate, troppi
 // non compare niente (nemmeno uno spazio vuoto). Dati da /api/ristoratore/serate.
 // Il badge "Verificato" non sta qui: la scheda lo mette come spunta accanto al nome (Semplificare,
 // 20/10), la pagina pubblica del locale ha il suo.
-export type InfoLocale = { verificato: boolean; giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: { min?: unknown; max?: unknown; bevande?: unknown } | null; omaggio?: { testo?: unknown; soglia?: unknown } | null; feste?: { prezzo?: unknown; bevande?: unknown; giorni?: unknown; gruppi?: unknown; at?: unknown } | null; glutine?: { piatti?: unknown; separati?: unknown; afc?: unknown; at?: unknown } | null; tavolate?: { max?: unknown; caparra?: unknown; disdetta?: unknown; at?: unknown } | null; proposta?: { giorno?: unknown; testo?: unknown; prezzo?: unknown; at?: unknown } | null };
+export type InfoLocale = { verificato: boolean; giorni: number[]; at: string | null; apertoDal?: string | null; prezzo?: { min?: unknown; max?: unknown; bevande?: unknown } | null; omaggio?: { testo?: unknown; soglia?: unknown } | null; feste?: { prezzo?: unknown; bevande?: unknown; giorni?: unknown; gruppi?: unknown; at?: unknown; carta?: unknown } | null; glutine?: { piatti?: unknown; separati?: unknown; afc?: unknown; at?: unknown } | null; tavolate?: { max?: unknown; caparra?: unknown; disdetta?: unknown; at?: unknown } | null; proposta?: { giorno?: unknown; testo?: unknown; prezzo?: unknown; at?: unknown } | null };
 
 // Una sola richiesta per locale anche se la scheda la chiede da più punti (pillole e omaggio):
 // la risposta resta in memoria 60 secondi, poi si rilegge (il titolare può averla cambiata).
@@ -56,7 +56,7 @@ export function useInfoLocaleStato(venueId: string): { info: InfoLocale | null; 
 
 /** Il menu delle feste del titolare verificato, se oggi c'è ancora qualcosa da dire (PROPOSTE.md 90). */
 function festeDi(info: InfoLocale | null) {
-  const f = info?.verificato && info.feste ? pulisciMenuFeste(info.feste.prezzo, info.feste.bevande, info.feste.giorni, info.feste.gruppi, info.feste.at) : null;
+  const f = info?.verificato && info.feste ? pulisciMenuFeste(info.feste.prezzo, info.feste.bevande, info.feste.giorni, info.feste.gruppi, info.feste.at, info.feste.carta) : null;
   return rigaMenuFeste(f, oggiRomaFeste());
 }
 

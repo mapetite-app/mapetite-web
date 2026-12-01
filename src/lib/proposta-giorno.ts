@@ -19,6 +19,12 @@ const PREZZO_MAX_PER: Record<(typeof PROPOSTE_FISSE)[number], number> = {
   "menu fisso": 60, "pasta e vino": 40, "pizza e birra": 30, "aperitivo con tagliere": 40,
   "menu degustazione": PROPOSTA_PREZZO_MAX, "piatto del giorno e calice": 40, "cena a tema": 120, "brunch": 60,
 };
+// Revisore 1/12: anche verso il basso, un "menu degustazione" da 5 € è un errore di battitura.
+const PREZZO_MIN_PER: Partial<Record<(typeof PROPOSTE_FISSE)[number], number>> = { "menu degustazione": 20, "cena a tema": 15 };
+/** Il prezzo minimo a persona per quella proposta (5 € se non ha un minimo suo). */
+export function prezzoMinProposta(testo: unknown): number {
+  return typeof testo === "string" && Object.hasOwn(PREZZO_MIN_PER, testo) ? PREZZO_MIN_PER[testo as keyof typeof PREZZO_MIN_PER] ?? PROPOSTA_PREZZO_MIN : PROPOSTA_PREZZO_MIN;
+}
 /** Il prezzo massimo a persona per quella proposta (200 € se non è dell'elenco). */
 export function prezzoMaxProposta(testo: unknown): number {
   return typeof testo === "string" && Object.hasOwn(PREZZO_MAX_PER, testo) ? PREZZO_MAX_PER[testo as keyof typeof PREZZO_MAX_PER] : PROPOSTA_PREZZO_MAX;
@@ -39,14 +45,14 @@ export function pulisciTestoProposta(testo: unknown): string | null {
   return typeof testo === "string" && (PROPOSTE_FISSE as readonly string[]).includes(testo) ? testo : null;
 }
 
-/** Proposta valida (giorno 0–6, una delle proposte fisse, prezzo intero da 5 € al tetto di quella proposta), altrimenti null. */
+/** Proposta valida (giorno 0–6, una delle proposte fisse, prezzo intero tra il minimo e il tetto di quella proposta), altrimenti null. */
 export function pulisciProposta(giorno: unknown, testo: unknown, prezzo: unknown, at: unknown): PropostaGiorno | null {
   const g = intero(giorno);
   if (g == null || g < 0 || g > 6) return null;
   const t = pulisciTestoProposta(testo);
   if (!t) return null;
   const p = intero(prezzo);
-  if (p == null || p < PROPOSTA_PREZZO_MIN || p > prezzoMaxProposta(t)) return null;
+  if (p == null || p < prezzoMinProposta(t) || p > prezzoMaxProposta(t)) return null;
   const quando = typeof at === "string" && !Number.isNaN(Date.parse(at)) ? at : "";
   return { giorno: g, testo: t, prezzo: p, at: quando };
 }

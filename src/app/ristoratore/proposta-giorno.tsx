@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { GIORNI_SETTIMANA, ORDINE_PANNELLO, PROPOSTE_FISSE, fraseProposta, PROPOSTA_PREZZO_MIN, prezzoMaxProposta, propostaAttuale, pulisciProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
+import { GIORNI_SETTIMANA, ORDINE_PANNELLO, PROPOSTE_FISSE, fraseProposta, prezzoMinProposta, prezzoMaxProposta, propostaAttuale, pulisciProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
 
 // "Il martedì da noi" nel pannello del ristoratore (PROPOSTE.md, proposta 101): un giorno, cosa propone, quanto costa.
 // Chi ha salvato il locale la vede in "Stasera dove andiamo?" quel giorno, e chi apre la scheda nel riquadro del
@@ -31,7 +31,7 @@ export default function PropostaGiornoModulo({ placeId, iniziale, verificato, de
   const avviso = !valido && uscito
     ? giorno == null ? "Scegli il giorno."
       : !testo ? "Scegli cosa proponi."
-        : `Prezzo a persona tra ${PROPOSTA_PREZZO_MIN} e ${prezzoMaxProposta(testo)} €.`
+        : `Prezzo a persona tra ${prezzoMinProposta(testo)} e ${prezzoMaxProposta(testo)} €.`
     : null;
 
   const salva = async (p: PropostaGiorno | null) => {

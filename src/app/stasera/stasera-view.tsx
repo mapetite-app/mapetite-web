@@ -148,7 +148,7 @@ type Orario = { ora: OraStasera; aperto: boolean | null | undefined; tel?: strin
 // (Supabase, nessuna chiamata Google); per gli altri locali non compare niente.
 function MenuFesteRiga({ id, data }: { id: string; data: string }) {
   const info = useInfoLocale(id);
-  const f = info?.verificato && info.feste ? pulisciMenuFeste(info.feste.prezzo, info.feste.bevande, info.feste.giorni, info.feste.gruppi, info.feste.at) : null;
+  const f = info?.verificato && info.feste ? pulisciMenuFeste(info.feste.prezzo, info.feste.bevande, info.feste.giorni, info.feste.gruppi, info.feste.at, info.feste.carta) : null;
   const m = festaDelMenu(f, data);
   if (!m) return null;
   return (
@@ -156,7 +156,8 @@ function MenuFesteRiga({ id, data }: { id: string; data: string }) {
       <span aria-hidden className="inline-flex w-3.5 shrink-0 justify-center text-[12px] leading-5">🎄</span>
       <span className="min-w-0">
         <span className="whitespace-nowrap">Menu feste {m.prezzo}{"\u00a0"}€{"\u00a0"}·</span>{" "}
-        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}</span>{" "}
+        <span className="whitespace-nowrap">bevande {m.bevande ? "incl." : "escluse"}{m.carta ? "\u00a0·" : ""}</span>{" "}
+        {m.carta && <><span data-testid="stasera-feste-carta" className="whitespace-nowrap">anche alla carta</span>{" "}</>}
         <span className="block whitespace-nowrap text-text-muted">dice il locale</span>
       </span>
     </p>
