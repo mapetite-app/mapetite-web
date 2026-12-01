@@ -16,6 +16,23 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 1/12/2026 (martedì, CEO che chiude — tema: le cene delle feste, chi non si presenta e com'è andata)
+
+### 103. "Com'era il cenone?": dal 2 al 10 gennaio, un 👍/👎 sui posti delle feste
+- **Problema:** `PROBLEMI.md`, 41. Le cene più importanti dell'anno non lasciano traccia: il gusto non impara da lì.
+- **Cosa fa:** dal 2 al 10 gennaio, in cima a Salvati, una riga chiusa "Com'erano le feste?" con i salvati dove hai prenotato (dalle tue prenotazioni) o che hai segnato "Ci sono stato" tra il 24/12 e il 6/1. Un tocco: "Ci sono stato 👍 / 👎" come nella scheda. Mai chiesto due volte; "Non ora" la chiude.
+- **Da dove nasce:** Beli chiede il voto dopo ogni visita, Mapstr permette più visite, nessuno lo lega al momento giusto (`COMPETITOR.md` 1/12). Per noi è il segnale implicito più ricco dell'anno (VISIONE: comportamenti, non voti).
+- **Valore per l'utente:** l'anno dopo "Cena delle feste?" (89) propone i posti dove è andata bene. **Per il ristoratore:** più tardi, nel pannello, quanti 👍 dalle feste (solo da 3 in su).
+- **Sforzo:** S (stessa forma di "Gennaio leggero", 102; tag già esistenti). **Costo Google/Haiku:** zero.
+- **Stato proposto:** PRONTA, da fare prima del 2/1.
+
+### 104. "La caparra del 31": il locale verificato la chiede, l'utente la paga nell'app
+- **Problema:** `PROBLEMI.md`, 41: chi non si presenta al cenone costa una sera intera; la carta "a garanzia" in Italia è poco usata.
+- **Cosa fa:** nel pannello, solo per i giorni di festa, il locale verificato chiede una caparra (per esempio 20 € a persona, scalata dal conto). Chi prenota da Mapetite la paga con un partner di pagamento (Satispay è già in `PARTNER.md`) e vede le regole di disdetta prima di pagare.
+- **Valore:** il locale riduce i tavoli vuoti; chi prenota ha la conferma scritta del posto.
+- **Sforzo:** L (pagamenti, rimborsi, regole di disdetta, contratti). **Costo:** commissioni del partner, da capire.
+- **Stato proposto:** **DA DECIDERE LORENZO** — "Studiamo la caparra per le feste 2027 coi locali verificati, tramite un partner di pagamento?"
+
 ## 30/11/2026 (lunedì, CEO che chiude — tema: gennaio, spendere poco e bere senza alcol)
 
 ### 100. "Senza alcol, ma buono": la riga sulla scheda quando le recensioni parlano di analcolici veri
