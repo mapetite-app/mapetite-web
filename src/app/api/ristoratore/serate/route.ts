@@ -40,6 +40,10 @@ const NO_STORE = { headers: { "Cache-Control": "private, no-store" } };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VUOTO = { verificato: false, giorni: [] as number[], at: null as string | null, apertoDal: null as string | null, omaggio: null as Omaggio | null, prezzo: null as Prezzo | null, feste: null as MenuFeste | null, glutine: null as GlutineLocale | null, tavolate: null as Tavolate | null, proposta: null as PropostaGiorno | null };
 type Riga = { verified_at: string | null; giorni_tranquilli?: number[] | null; giorni_tranquilli_at?: string | null; aperto_dal?: string | null; omaggio_testo?: string | null; omaggio_soglia?: number | null; prezzo_min?: number | null; prezzo_max?: number | null; prezzo_bevande?: boolean | null; feste_prezzo?: number | null; feste_bevande?: boolean | null; feste_giorni?: string[] | null; feste_gruppi?: number | null; feste_at?: string | null };
+// Le colonne lette a parte (glutine, tavolate, proposta, carta): con tutte le migrazioni applicate arrivano nella prima lettura.
+type Extra = { glutine_piatti: string | null; glutine_separati: boolean | null; glutine_afc: boolean | null; glutine_at: string | null; tavolate_max: number | null; tavolate_caparra: number | null; tavolate_disdetta: number | null; tavolate_at: string | null; proposta_giorno: number | null; proposta_testo: string | null; proposta_prezzo: number | null; proposta_at: string | null; feste_carta: boolean | null };
+const BASE = "verified_at, giorni_tranquilli, giorni_tranquilli_at, aperto_dal, omaggio_testo, omaggio_soglia, prezzo_min, prezzo_max, prezzo_bevande, feste_prezzo, feste_bevande, feste_giorni, feste_gruppi, feste_at";
+const EXTRA = "glutine_piatti, glutine_separati, glutine_afc, glutine_at, tavolate_max, tavolate_caparra, tavolate_disdetta, tavolate_at, proposta_giorno, proposta_testo, proposta_prezzo, proposta_at, feste_carta";
 
 // Solo in sviluppo con E2E_FAKE_USER: il giro scrive e rilegge dal cookie "e2e_serate".
 const dev = () => process.env.NODE_ENV === "development" && !!process.env.E2E_FAKE_USER;
@@ -59,7 +63,10 @@ export async function GET(request: Request) {
   try {
     const supabase = await createClient();
     const col = UUID_RE.test(id) ? "id" : "google_place_id";
-    let { data, error } = await supabase.from("places").select("verified_at, giorni_tranquilli, giorni_tranquilli_at, aperto_dal, omaggio_testo, omaggio_soglia, prezzo_min, prezzo_max, prezzo_bevande, feste_prezzo, feste_bevande, feste_giorni, feste_gruppi, feste_at").eq(col, id).limit(1).maybeSingle<Riga>();
+    // Una sola lettura con tutte le colonne (minore della 103): le letture a parte qui sotto servono solo se manca una migrazione.
+    const tutto = await supabase.from("places").select(`${BASE}, ${EXTRA}`).eq(col, id).limit(1).maybeSingle<Riga & Extra>();
+    const ex: Extra | null = tutto.error ? null : tutto.data;
+    let { data, error } = tutto.error?.code === "42703" ? await supabase.from("places").select(BASE).eq(col, id).limit(1).maybeSingle<Riga>() : tutto;
     // 42703 = colonna assente (migrazione del menu delle feste non applicata): si rilegge senza.
     if (error?.code === "42703") ({ data, error } = await supabase.from("places").select("verified_at, giorni_tranquilli, giorni_tranquilli_at, aperto_dal, omaggio_testo, omaggio_soglia, prezzo_min, prezzo_max, prezzo_bevande").eq(col, id).limit(1).maybeSingle<Riga>());
     // 42703 = colonna assente (migrazione prezzo, omaggio o aperto_dal non applicata): si rilegge senza.
@@ -71,16 +78,16 @@ export async function GET(request: Request) {
     if (error) console.error("[serate] lettura:", error.message);
     if (!data?.verified_at) return NextResponse.json(VUOTO, NO_STORE);
     // Senza glutine (proposta 92): lettura a parte, così senza la migrazione (42703) tutto il resto resta com'era.
-    const { data: gl } = await supabase.from("places").select("glutine_piatti, glutine_separati, glutine_afc, glutine_at").eq(col, id).limit(1).maybeSingle<{ glutine_piatti: string | null; glutine_separati: boolean | null; glutine_afc: boolean | null; glutine_at: string | null }>();
+    const gl = ex ?? (await supabase.from("places").select("glutine_piatti, glutine_separati, glutine_afc, glutine_at").eq(col, id).limit(1).maybeSingle<{ glutine_piatti: string | null; glutine_separati: boolean | null; glutine_afc: boolean | null; glutine_at: string | null }>()).data;
     const glutine = gl ? pulisciGlutineLocale(gl.glutine_piatti, gl.glutine_separati, gl.glutine_afc, gl.glutine_at) : null;
     // Per le tavolate (proposta 95): lettura a parte anche questa.
-    const { data: tv } = await supabase.from("places").select("tavolate_max, tavolate_caparra, tavolate_disdetta, tavolate_at").eq(col, id).limit(1).maybeSingle<{ tavolate_max: number | null; tavolate_caparra: number | null; tavolate_disdetta: number | null; tavolate_at: string | null }>();
+    const tv = ex ?? (await supabase.from("places").select("tavolate_max, tavolate_caparra, tavolate_disdetta, tavolate_at").eq(col, id).limit(1).maybeSingle<{ tavolate_max: number | null; tavolate_caparra: number | null; tavolate_disdetta: number | null; tavolate_at: string | null }>()).data;
     const tavolate = tv ? pulisciTavolate(tv.tavolate_max, tv.tavolate_caparra, tv.tavolate_disdetta, tv.tavolate_at) : null;
     // Il martedì da noi (proposta 101): lettura a parte anche questa.
-    const { data: pg } = await supabase.from("places").select("proposta_giorno, proposta_testo, proposta_prezzo, proposta_at").eq(col, id).limit(1).maybeSingle<{ proposta_giorno: number | null; proposta_testo: string | null; proposta_prezzo: number | null; proposta_at: string | null }>();
+    const pg = ex ?? (await supabase.from("places").select("proposta_giorno, proposta_testo, proposta_prezzo, proposta_at").eq(col, id).limit(1).maybeSingle<{ proposta_giorno: number | null; proposta_testo: string | null; proposta_prezzo: number | null; proposta_at: string | null }>()).data;
     const proposta = pg ? pulisciProposta(pg.proposta_giorno, pg.proposta_testo, pg.proposta_prezzo, pg.proposta_at) : null;
     // Anche alla carta (proposta 103): lettura a parte, senza la migrazione resta "non detto".
-    const { data: fc } = await supabase.from("places").select("feste_carta").eq(col, id).limit(1).maybeSingle<{ feste_carta: boolean | null }>();
+    const fc = ex ?? (await supabase.from("places").select("feste_carta").eq(col, id).limit(1).maybeSingle<{ feste_carta: boolean | null }>()).data;
     return NextResponse.json({ glutine, tavolate, proposta, verificato: true, giorni: pulisciGiorni(data.giorni_tranquilli), at: data.giorni_tranquilli_at ?? null, apertoDal: pulisciApertoDal(data.aperto_dal), omaggio: pulisciOmaggio(data.omaggio_testo, data.omaggio_soglia), prezzo: pulisciPrezzo(data.prezzo_min, data.prezzo_max, data.prezzo_bevande), feste: pulisciMenuFeste(data.feste_prezzo, data.feste_bevande, data.feste_giorni, data.feste_gruppi, data.feste_at, fc?.feste_carta ?? null) }, NO_STORE);
   } catch (err) {
     console.error("[serate] lettura fallita:", err instanceof Error ? err.message : err);
