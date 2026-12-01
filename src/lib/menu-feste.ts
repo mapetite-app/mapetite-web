@@ -15,7 +15,8 @@ export const GIORNI_FESTE = [
   { k: "01-01", n: 1, mese: "gen", nome: "Capodanno" },
 ] as const;
 export type GiornoFeste = (typeof GIORNI_FESTE)[number]["k"];
-export type MenuFeste = { prezzo: number; bevande: boolean; giorni: GiornoFeste[]; gruppi: number | null; at: string };
+// carta (proposta 103, 1/12): nei giorni del menu si ordina anche alla carta? null = non detto, mai dedotto.
+export type MenuFeste = { prezzo: number; bevande: boolean; giorni: GiornoFeste[]; gruppi: number | null; at: string; carta: boolean | null };
 
 export const FESTE_PREZZO_MAX = 500;
 export const FESTE_GRUPPI_MAX = 99;
@@ -47,7 +48,7 @@ const intero = (v: unknown): number | null => {
 };
 
 /** Menu valido (prezzo 1..500, almeno un giorno noto, gruppi 2..99 o null), giorni nell'ordine del calendario; altrimenti null. */
-export function pulisciMenuFeste(prezzo: unknown, bevande: unknown, giorni: unknown, gruppi: unknown, at: unknown): MenuFeste | null {
+export function pulisciMenuFeste(prezzo: unknown, bevande: unknown, giorni: unknown, gruppi: unknown, at: unknown, carta: unknown = null): MenuFeste | null {
   const p = intero(prezzo);
   if (p == null || p < 1 || p > FESTE_PREZZO_MAX) return null;
   if (!Array.isArray(giorni)) return null;
@@ -59,7 +60,7 @@ export function pulisciMenuFeste(prezzo: unknown, bevande: unknown, giorni: unkn
     if (gr == null || gr < 2 || gr > FESTE_GRUPPI_MAX) return null;
   }
   const quando = typeof at === "string" && !Number.isNaN(Date.parse(at)) ? at : "";
-  return { prezzo: p, bevande: bevande === true, giorni: g, gruppi: gr, at: quando };
+  return { prezzo: p, bevande: bevande === true, giorni: g, gruppi: gr, at: quando, carta: carta === true ? true : carta === false ? false : null };
 }
 
 /** I giorni del menu ancora da venire (oggi compreso), solo se il menu è stato scritto in questa stagione. */
@@ -88,14 +89,15 @@ export function rigaMenuFeste(menu: MenuFeste | null | undefined, oggi: string):
   return {
     prezzo: `Menu feste ${menu.prezzo}\u00a0€`,
     // Revisore 26/11: riga corta (i gruppi restano nel dato, non sulla scheda).
-    dettagli: [`bevande\u00a0${menu.bevande ? "incluse" : "escluse"}`, fraseGiorni(g)],
+    // Proposta 103: "anche alla carta" solo se il titolare l'ha detto; "solo menu" non si scrive (è il caso comune, riga corta).
+    dettagli: [`bevande\u00a0${menu.bevande ? "incluse" : "escluse"}`, ...(menu.carta ? ["anche\u00a0alla\u00a0carta"] : []), fraseGiorni(g)],
   };
 }
 
 /** Per "Stasera dove andiamo?" (proposta 97): il menu del titolare vale per quel giorno di festa ("AAAA-MM-GG")?
  *  Solo se il menu è di questa stagione e quel giorno è tra quelli detti; altrimenti null. */
-export function festaDelMenu(menu: MenuFeste | null | undefined, data: string): { prezzo: number; bevande: boolean } | null {
+export function festaDelMenu(menu: MenuFeste | null | undefined, data: string): { prezzo: number; bevande: boolean; carta: boolean | null } | null {
   if (!menu) return null;
   const g = giorniValidi(menu, data);
-  return g.some((k) => k === data.slice(5)) ? { prezzo: menu.prezzo, bevande: menu.bevande } : null;
+  return g.some((k) => k === data.slice(5)) ? { prezzo: menu.prezzo, bevande: menu.bevande, carta: menu.carta } : null;
 }

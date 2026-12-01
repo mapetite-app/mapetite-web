@@ -227,3 +227,6 @@ Regola: dove non c'è un dato con fonte, "dato non trovato". Ultimo aggiornament
 
 ## Nota del 30/11 (CEO che chiude) — nessun partner nuovo, nessun contatto
 Le proposte 100–102 non richiedono partner. I locali milanesi citati per il Dry January 2026 (Linkiesta, Flawless) sono solo esempi da leggere, non da contattare.
+
+## Nota del 1/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
+- La caparra delle feste (proposta 104, DA DECIDERE LORENZO) passerebbe dal partner di pagamento già in elenco (Satispay); nessun contatto preso.

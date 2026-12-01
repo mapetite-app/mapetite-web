@@ -8,7 +8,7 @@ import { FESTE_PREZZO_MAX, GIORNI_FESTE, dataFeste, oggiRomaFeste, pulisciMenuFe
 // (revisore 26/11: i gruppi tolti, la riga della scheda resta corta). Chi apre la scheda vede "🎄 Menu feste 65 €, bevande incluse · … · dice il locale",
 // solo fino all'ultimo giorno indicato. Niente testo libero. Nell'esempio dimostrativo si prova ma non si salva.
 const cifre = (v: string, n: number) => v.replace(/[^0-9]/g, "").slice(0, n);
-const chiave = (m: Pick<MenuFeste, "prezzo" | "bevande" | "giorni"> | null) => (m ? `${m.prezzo}|${m.bevande}|${m.giorni.join()}` : "");
+const chiave = (m: Pick<MenuFeste, "prezzo" | "bevande" | "giorni" | "carta"> | null) => (m ? `${m.prezzo}|${m.bevande}|${m.giorni.join()}|${m.carta === true}` : "");
 
 export default function MenuFesteModulo({ placeId, iniziale, verificato, demo }: { placeId: string; iniziale: MenuFeste | null; verificato: boolean; demo: boolean }) {
   const oggi = oggiRomaFeste();
@@ -17,6 +17,8 @@ export default function MenuFesteModulo({ placeId, iniziale, verificato, demo }:
   const [giorni, setGiorni] = useState<GiornoFeste[]>(valido0?.giorni ?? []);
   const [prezzo, setPrezzo] = useState(valido0 ? String(valido0.prezzo) : "");
   const [bevande, setBevande] = useState(valido0?.bevande ?? false);
+  // Proposta 103: "Anche alla carta" (spento = non detto, la scheda non scrive niente).
+  const [carta, setCarta] = useState(valido0?.carta === true);
   const [salvato, setSalvato] = useState<MenuFeste | null>(valido0);
   const [stato, setStato] = useState<"fermo" | "salvo" | "fatto" | "errore">("fermo");
   const [errore, setErrore] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export default function MenuFesteModulo({ placeId, iniziale, verificato, demo }:
   const s0 = stagioneMenu(oggi);
   const passato = (k: GiornoFeste) => s0 != null && dataFeste(k, s0) < oggi;
   const vuoto = giorni.length === 0 && prezzo === "";
-  const pulito = vuoto ? null : pulisciMenuFeste(prezzo, bevande, giorni.filter((k) => !passato(k)), null, new Date().toISOString());
+  const pulito = vuoto ? null : pulisciMenuFeste(prezzo, bevande, giorni.filter((k) => !passato(k)), null, new Date().toISOString(), carta);
   const valido = vuoto || pulito != null;
   // Il salvato si confronta senza i giorni già passati, come il modulo (revisore 26/11 (2): il 25/12 "Salva" si accendeva da solo).
   const salvatoOggi = salvato ? { ...salvato, giorni: salvato.giorni.filter((k) => !passato(k)) } : null;
@@ -48,20 +50,22 @@ export default function MenuFesteModulo({ placeId, iniziale, verificato, demo }:
       setGiorni(m?.giorni ?? []);
       setPrezzo(m ? String(m.prezzo) : "");
       setBevande(m?.bevande ?? false);
+      setCarta(m?.carta === true);
       setStato("fatto");
       return;
     }
     setStato("salvo");
     setErrore(null);
     try {
-      const r = await fetch("/api/ristoratore/serate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: placeId, feste: m ? { prezzo: m.prezzo, bevande: m.bevande, giorni: m.giorni } : null }) });
+      const r = await fetch("/api/ristoratore/serate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: placeId, feste: m ? { prezzo: m.prezzo, bevande: m.bevande, giorni: m.giorni, carta: m.carta === true ? true : null } : null }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof j.error === "string" ? j.error : "Non sono riuscito a salvare.");
-      const f = j.feste ? pulisciMenuFeste(j.feste.prezzo, j.feste.bevande, j.feste.giorni, j.feste.gruppi, j.feste.at) : null;
+      const f = j.feste ? pulisciMenuFeste(j.feste.prezzo, j.feste.bevande, j.feste.giorni, j.feste.gruppi, j.feste.at, j.feste.carta) : null;
       setSalvato(f);
       setGiorni(f?.giorni ?? []);
       setPrezzo(f ? String(f.prezzo) : "");
       setBevande(f?.bevande ?? false);
+      setCarta(f?.carta === true);
       setStato("fatto");
     } catch (e) {
       setErrore(e instanceof Error ? e.message : "Non sono riuscito a salvare.");
@@ -99,6 +103,10 @@ export default function MenuFesteModulo({ placeId, iniziale, verificato, demo }:
         <label className="flex min-h-11 items-center gap-2 text-sm font-sans text-text">
           <input type="checkbox" data-testid="feste-bevande" checked={bevande} onChange={(e) => { setBevande(e.target.checked); setStato("fermo"); }} className="h-5 w-5 accent-brand" />
           Bevande incluse
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-sans text-text">
+          <input type="checkbox" data-testid="feste-carta" checked={carta} onChange={(e) => { setCarta(e.target.checked); setStato("fermo"); }} className="h-5 w-5 accent-brand" />
+          Anche alla carta
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">

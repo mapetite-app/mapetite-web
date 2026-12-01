@@ -320,6 +320,13 @@ Metro di giudizio (VISIONE): raccogli, organizza, ritrova, scegli. E il differen
 - **Beli:** nessuna novità di novembre; ultima versione trovata 9.9.0 del 31/7/2026 ([iPhoneAddict](https://iphoneaddict.fr/apps/cuisine-boissons/beli-562.html)). **BestieBite:** nessuna notizia di novembre; ultimo finanziamento noto 0,7 milioni di dollari il 3/12/2025 ([CB Insights](https://www.cbinsights.com/company/bestie-bite/financials)). Ultimo controllo: 27/11/2026.
 - **Mapstr, Corner, Albo, TheFork:** non cercati questa volta (ultimo controllo 26/11 per Mapstr, Corner e TheFork, 14/11 per Albo).
 
+### Controllo del 1/12/2026 (martedì, CEO che chiude — tema feste, no-show e menu fisso, 6 ricerche)
+- **Mapstr:** nessuna novità di dicembre trovata; dalle pagine ufficiali: niente più abbonamento Premium, "Mapstr Plus" solo oltre i 300 posti; modalità collaborativa, più visite allo stesso posto, avviso quando sei vicino a un salvato ([Mapstr CLUB](https://mapstr.com/mapstore/en/article/article_mapstr_club)). Ultimo controllo: 1/12/2026.
+- **Beli:** nessun aggiornamento di novembre trovato; ultima versione vista 9.9.0 del 31/07/2026, "miglioramenti UX" ([iPhoneAddict](https://iphoneaddict.fr/apps/cuisine-boissons/beli-562.html)). Ultimo controllo: 1/12/2026.
+- **Google Maps:** Ask Maps (Gemini) usa recensioni, foto e i posti salvati, prenota in un tocco; le inserzioni a pagamento per ora non cambiano i suggerimenti; solo USA e India ([TechSpot](https://www.techspot.com/news/111670-google-maps-gets-conversational-gemini-powered-ask-maps.html)). Nessuna novità di fine novembre trovata.
+- **TheFork:** no-show medi in Italia 2,6% nel 2025, il migliore dal 2022 ([Dissapore](https://www.dissapore.com/notizie/il-no-show-e-un-problema-sempre-piu-grande-per-la-ristorazione-italiana/)).
+- **Cosa prendiamo:** nessuno dice se nei giorni di festa c'è anche la carta oltre al menu fisso: proposta 103.
+
 ### Controllo del 30/11/2026 (lunedì, CEO che chiude — tema gennaio, spendere poco e bere senza alcol, 7 ricerche)
 - **Beli:** prenotazioni Resy dentro l'app (solo USA, data non indicata) e oltre 120 milioni di voti su 2 milioni di locali ([Resy](https://blog.resy.com/newsroom/resy-launches-reservations-in-beli/), [Boston Globe, 4/8/2026](https://www.bostonglobe.com/2026/08/04/lifestyle/beli-restaurant-rating-app/)); nessuna funzione nuova di novembre trovata. Ultimo controllo: 30/11/2026.
 - **Google Maps:** dopo Ask Maps del 16/11 nessuna novità nuova; le liste annuali "Fan-Favorite" di ottobre coprono 10 città, nessuna italiana citata ([NRN](https://www.nrn.com/restaurant-technology/google-maps-releases-its-first-fan-favorite-dining-lists)). Ultimo controllo: 30/11/2026.

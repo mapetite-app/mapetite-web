@@ -3196,7 +3196,9 @@ else {
       await sc.route("https://api.mapbox.com/styles/v1/mapbox/light-v11/static/**", (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="248" height="144"><rect width="248" height="144" fill="#eeeeee"/><path d="M0 70H248M120 0V144" stroke="#fff" stroke-width="6"/></svg>' }));
       for (const t of ["place_synthesis", "profiles", "contenuti_locali", "foto_locali"]) await sc.route(`**/rest/v1/${t}**`, (r) => r.fulfill({ json: [] }));
       const ps = await sc.newPage();
-      await ps.goto(`${BASE}/mappa?vista=salvati`, { waitUntil: "networkidle" }).catch(() => {});
+      // Data fissa fuori dalle stagioni (1/12: dal 1 al 20 dicembre "Cena delle feste?" sta sopra la lista e il conto dei
+      // posti in vista dipendeva dal giorno del giro; le card di stagione hanno i loro controlli).
+      await ps.goto(`${BASE}/mappa?vista=salvati&oggi=2026-11-15`, { waitUntil: "networkidle" }).catch(() => {});
       const S = ps.getByTestId("salvati-lista");
       await S.waitFor({ timeout: 8000 }).catch(() => {});
       await ps.waitForTimeout(1200);
@@ -3354,6 +3356,11 @@ else {
       ok(r && sp(r.prezzo) === "Menu feste 65 €" && sp(r.dettagli.join(" · ")) === "bevande incluse · 24 e 25 dic", `menu feste: la riga della scheda, corta (${JSON.stringify(r)})`);
       ok(mf.rigaMenuFeste(m, "2026-12-26") == null && mf.rigaMenuFeste(m, "2027-12-05") == null && mf.rigaMenuFeste({ ...m, at: "2025-12-01T10:00:00Z" }, "2026-12-05") == null && sp(mf.rigaMenuFeste(m, "2026-12-25").dettagli[1]) === "25 dic", "menu feste: sparisce dopo l'ultimo giorno indicato e non torna l'anno dopo; mostra solo i giorni che restano");
       ok(sp(mf.fraseGiorni(["12-24", "12-25", "12-31", "01-01"])) === "24, 25, 31 dic e 1 gen" && sp(mf.fraseGiorni(["01-01"])) === "1 gen" && sp(mf.fraseGiorni(["12-31"])) === "31 dic" && sp(mf.rigaMenuFeste(mf.pulisciMenuFeste(80, false, ["12-31", "01-01"], null, "2026-12-30T10:00:00Z"), "2027-01-01").dettagli.join("|")) === "bevande escluse|1 gen", "menu feste: giorni detti per bene, Capodanno nell'anno dopo"); }
+    { const mf = await import(new URL("../../src/lib/menu-feste.ts", import.meta.url).href);
+      const con = mf.pulisciMenuFeste(65, true, ["12-25"], null, "2026-11-20T10:00:00Z", true), senza = mf.pulisciMenuFeste(65, true, ["12-25"], null, "2026-11-20T10:00:00Z", false), stringa = mf.pulisciMenuFeste(65, true, ["12-25"], null, "2026-11-20T10:00:00Z", "true"), vecchio = mf.pulisciMenuFeste(65, true, ["12-25"], null, "2026-11-20T10:00:00Z");
+      const d = (m) => (mf.rigaMenuFeste(m, "2026-12-01")?.dettagli ?? []).join("|").replace(/\u00a0/g, " ");
+      ok(con.carta === true && senza.carta === false && stringa.carta === null && vecchio.carta === null && d(con) === "bevande incluse|anche alla carta|25 dic" && d(senza) === "bevande incluse|25 dic" && d(vecchio) === "bevande incluse|25 dic" && mf.festaDelMenu(con, "2026-12-25")?.carta === true,
+        `menu feste (103): "anche alla carta" solo se il titolare l'ha detto; "solo menu" e non detto non scrivono niente (${d(con)} / ${d(senza)})`); }
     const fctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await fctx.route("**/api/events", (r2) => r2.fulfill({ status: 204, body: "" }));
     const sav = (i, name, tags) => ({ created_at: new Date(Date.UTC(2026, 9, 1) + i * 3_600_000).toISOString(), tags, note: null, places: { id: `00000000-0000-4000-8000-0000000089${String(i).padStart(2, "0")}`, name, category: "restaurant", address: `Via di Prova ${i}, 00153 Roma RM, Italy`, lat: 41.889 + i * 0.001, lng: 12.469, google_place_id: `GF${i}`, rating: 4.4, price_level: 2 } });
@@ -3396,6 +3403,64 @@ else {
     await pf.waitForTimeout(800);
     ok((await pf.getByTestId("feste-card").count()) === 0, "feste: chiusa resta chiusa anche ricaricando");
     await fctx.close(); }
+
+  // Proposta 102 "Gennaio leggero" (1/12): dal 7 al 31 gennaio, in cima a Salvati, i "Da provare" con prezzo Google
+  // fino a €€, dal salvato più vecchio; mai visitati, 👎, chiusi o senza prezzo. "Non quest'anno" la chiude.
+  { const ge = await import(new URL("../../src/lib/gennaio.ts", import.meta.url).href);
+    ok(ge.stagioneGennaio("2027-01-07") && ge.stagioneGennaio("2027-01-31") && !ge.stagioneGennaio("2027-01-06") && !ge.stagioneGennaio("2027-02-01") && !ge.stagioneGennaio("2026-12-20") && !ge.stagioneGennaio("x"), "gennaio (102): finestra dal 7 al 31 gennaio");
+    const P = (id, tags, priceLevel, extra = {}) => ({ id, tags, priceLevel, ...extra });
+    const r = ge.postiGennaio([P("vecchio", ["Da provare"], 2), P("caro", ["Da provare"], 3), P("visto", ["Già visitato", "Mi è piaciuto"], 1), P("no", ["Da provare", "Non fa per me"], 1), P("chiuso", ["Da provare"], 1, { businessStatus: "CLOSED_TEMPORARILY" }), P("ignoto", ["Da provare"], null), P("gratis", ["Da provare"], 0), P("medio", ["Da provare", "Amici"], 1), P("nuovo", ["Da provare"], 2), P("quarto", ["Da provare"], 1)]);
+    ok(r.map((x) => x.id).join(",") === "vecchio,medio,nuovo", `gennaio (102): solo da provare fino a €€, dal più vecchio; fuori cari, visitati, 👎, chiusi e senza prezzo (${r.map((x) => x.id).join(",")})`);
+    ok(ge.postiGennaio([P("a", ["Da provare"], 1), P("b", ["Da provare"], 4)]).length === 0, "gennaio (102): con un posto solo la card non compare");
+    const c = ge.postiGennaio([P("r1", ["Da provare"], 1, { citta: "Roma" }), P("m1", ["Da provare"], 1, { citta: "Milano" }), P("m2", ["Da provare"], 2, { citta: "Milano" }), P("m3", ["Da provare"], 2, { citta: "Milano" }), P("r2", ["Da provare"], 2, { citta: "Roma" })], (p) => p.citta);
+    ok(c.map((x) => x.id).join(",") === "m1,m2,m3", `gennaio (102): una città sola, quella con più posti adatti (${c.map((x) => x.id).join(",")})`);
+    ok(ge.etichettaGennaio({ priceLevel: 2, savedAt: "2026-03-10T10:00:00Z" }, "2027-01-12") === "€€ · da provare da marzo" && ge.etichettaGennaio({ priceLevel: 1, savedAt: "2026-12-10T10:00:00Z" }, "2027-01-12") === "€ · da provare" && ge.etichettaGennaio({ priceLevel: 1, savedAt: "2025-05-10T10:00:00Z" }, "2027-01-12") === "€ · da provare da maggio 2025" && ge.etichettaGennaio({ priceLevel: 2 }, "2027-01-12") === "€€ · da provare",
+      `gennaio (102): "€€ · da provare da marzo" solo se aspetta da almeno 2 mesi (${ge.etichettaGennaio({ priceLevel: 2, savedAt: "2026-03-10T10:00:00Z" }, "2027-01-12")})`);
+    const gctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await gctx.route("**/api/events", (r2) => r2.fulfill({ status: 204, body: "" }));
+    const sav = (i, name, tags, pl, mese = 2) => ({ created_at: new Date(Date.UTC(2026, mese, 1) + i * 3_600_000).toISOString(), tags, note: null, places: { id: `00000000-0000-4000-8000-0000001020${String(i).padStart(2, "0")}`, name, category: "restaurant", address: `Via di Prova ${i}, 00153 Roma RM, Italy`, lat: 41.889 + i * 0.001, lng: 12.469, google_place_id: `GJ${i}`, rating: 4.4, price_level: pl } });
+    const rowsG = [sav(1, "Trattoria Attesa", ["Da provare"], 2), sav(2, "Ristorante Caro", ["Da provare"], 4), sav(3, "Osteria Vista", ["Già visitato", "Mi è piaciuto"], 1), sav(4, "Pizzeria Senza Prezzo", ["Da provare"], null), sav(5, "Bottega Leggera", ["Da provare"], 1, 11), sav(6, "Caffè Sei", ["Già visitato"], 2), sav(7, "Bar Sette", ["Già visitato"], 3), sav(8, "Enoteca Otto", ["Già visitato"], 3)];
+    await gctx.route("**/rest/v1/saved_places**", (r2) => r2.request().url().includes("select=place_id") ? r2.fulfill({ json: rowsG.map((x) => ({ place_id: x.places.id })) }) : r2.fulfill({ json: rowsG }));
+    for (const t of ["place_synthesis", "profiles", "contenuti_locali", "foto_locali"]) await gctx.route(`**/rest/v1/${t}**`, (r2) => r2.fulfill({ json: [] }));
+    const pg = await gctx.newPage();
+    pg.on("pageerror", (e) => errors.push(e.message));
+    await pg.goto(`${BASE}/mappa?vista=salvati&oggi=2026-12-05`, { waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    ok((await pg.getByTestId("gennaio-card").count()) === 0, "gennaio (102): a dicembre in Salvati nessuna card");
+    await pg.goto(`${BASE}/mappa?vista=salvati&oggi=2027-01-12`, { waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    const card = pg.getByTestId("gennaio-card");
+    { const h = (await card.boundingBox({ timeout: 3000 }).catch(() => null))?.height ?? 999; const yl = (await pg.getByTestId("salvati-lista-posti").boundingBox({ timeout: 3000 }).catch(() => null))?.y ?? 9999;
+      const sotto = (await card.getByTestId("gennaio-sotto").innerText({ timeout: 3000 }).catch(() => "")).trim();
+      ok(await card.isVisible().catch(() => false) && h <= 72 && yl < 620 && (await card.getByTestId("gennaio-posto").count()) === 0 && sotto === "2 dei tuoi da provare, fino a €€" && (await pg.getByTestId("feste-card").count()) === 0, `gennaio (102): il 12 gennaio una riga sola sopra la lista (${Math.round(h)} px, lista a ${Math.round(yl)} px, "${sotto}")`); }
+    await card.getByTestId("gennaio-apri").click().catch(() => {});
+    await pg.waitForTimeout(300);
+    const nomiG = (await card.getByTestId("gennaio-posto").locator("span.font-semibold").allTextContents().catch(() => [])).map((t) => t.trim());
+    const motiviG = (await card.getByTestId("gennaio-motivo").allTextContents().catch(() => [])).map((t) => t.trim());
+    ok(nomiG.join("|") === "Trattoria Attesa|Bottega Leggera" && motiviG[0]?.startsWith("€€ · da provare da marzo") && motiviG[1]?.startsWith("€ · da provare") && !motiviG[1]?.includes(" da dicembre"), `gennaio (102): aperta, prima quello che aspetta da marzo, poi il più nuovo; niente caro, visitato o senza prezzo (${nomiG.join(" | ")} / ${motiviG.join(" | ")})`);
+    { const yc = (await card.boundingBox({ timeout: 3000 }).catch(() => null))?.y ?? 9999, hc = (await card.boundingBox({ timeout: 3000 }).catch(() => null))?.height ?? 999;
+      const o = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const hT = await card.locator("button").evaluateAll((els) => Math.min(...els.map((e) => e.getBoundingClientRect().height)));
+      ok(yc + hc < 844 && o <= 0 && hT >= 44, `gennaio (102): aperta resta nella prima schermata, niente sbordamenti, tocchi da 44 px (${Math.round(yc + hc)}, ${o}, ${hT})`); }
+    await pg.screenshot({ path: `${OUT}/102-gennaio-salvati.png` });
+    await card.getByTestId("gennaio-posto").first().click().catch(() => {});
+    await pg.waitForTimeout(800);
+    { const cat = await pg.getByTestId("scheda-categoria").first().isVisible().catch(() => false);
+      ok(cat && ((await pg.locator("body").innerText().catch(() => "")) ?? "").includes("Trattoria Attesa"), `gennaio (102): un tocco su un posto apre la sua scheda (${cat})`); }
+    await pg.goto(`${BASE}/mappa?vista=salvati&oggi=2027-01-12`, { waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    await pg.getByTestId("gennaio-apri").click().catch(() => {});
+    await pg.getByTestId("gennaio-non-quest-anno").click().catch(() => {});
+    await pg.waitForTimeout(300);
+    ok((await pg.getByTestId("gennaio-card").count()) === 0, "gennaio (102): 'Non quest'anno' chiude la card");
+    await pg.reload({ waitUntil: "networkidle" }).catch(() => {});
+    await pg.getByTestId("salvati-lista").waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    ok((await pg.getByTestId("gennaio-card").count()) === 0, "gennaio (102): chiusa resta chiusa anche ricaricando");
+    await gctx.close(); }
 
   // Proposta 45 "Ha chiuso?" (4/11): un salvato che Google dà chiuso per sempre va in fondo, con "Ha chiuso",
   // fuori da "aspettano da mesi"; chiuso per ora ha la sua pillola; la scheda lo dice. Mai tolto.
@@ -4233,7 +4298,10 @@ else {
       ok(ok1 && ok1.testo === "pasta e vino" && ok1.prezzo === 18 && ok1.giorno === 2 && pgm.fraseProposta(ok1) === "Il\u00a0martedì: pasta e vino, 18\u00a0€" && pgm.fraseProposta({ ...ok1, giorno: 0 }).startsWith("La\u00a0domenica"),
         `proposta del giorno (101): una proposta dell'elenco, prezzo a parte, "Il martedì: pasta e vino, 18 €" (${ok1 && pgm.fraseProposta(ok1)})`);
       ok(["-20% sul conto", "pasta e vino 18 euro", "2x1 spritz", "aperitivo gratis", "ok", "x".repeat(41), "€€€ menu", "sconto studenti", "paghi uno prendi due", "bit.ly/abc", "ｓｃｏｎｔｏ", "pasta\u200be vino", "Pasta e vino", " pasta e vino", "pasta e vino "].every((t) => pgm.pulisciProposta(2, t, 18, "") === null) && pgm.pulisciProposta(7, "pasta e vino", 18, "") === null && pgm.pulisciProposta(2, "pasta e vino", 0, "") === null && pgm.pulisciProposta(2, "pasta e vino", 201, "") === null && pgm.pulisciProposta(2, "pasta e vino", "18,5", "") === null && pgm.pulisciProposta(2, "pasta e vino", "1e1", "") === null && pgm.pulisciProposta(2, "pasta e vino", "0x10", "") === null,
-        "proposta del giorno (101): solo le proposte dell'elenco fisso, niente testo libero (secondo revisore 30/11); giorno 0–6, prezzo intero 1–200");
+        "proposta del giorno (101): solo le proposte dell'elenco fisso, niente testo libero (secondo revisore 30/11); giorno 0–6, prezzo intero");
+      // Minori della 101 (1/12): un tetto per voce, da 5 €; un "pizza e birra" da 150 € è un errore, il degustazione no.
+      ok(pgm.pulisciProposta(2, "pizza e birra", 30, "") && !pgm.pulisciProposta(2, "pizza e birra", 31, "") && !pgm.pulisciProposta(2, "pasta e vino", 41, "") && pgm.pulisciProposta(2, "menu degustazione", 150, "") && !pgm.pulisciProposta(2, "menu degustazione", 4, "") && !pgm.pulisciProposta(2, "brunch", 4, "") && pgm.prezzoMaxProposta("toString") === 200 && pgm.prezzoMaxProposta("cena a tema") === 120 && !pgm.pulisciProposta(2, "menu degustazione", 19, "") && pgm.pulisciProposta(2, "menu degustazione", 20, "") && !pgm.pulisciProposta(2, "cena a tema", 14, "") && pgm.prezzoMinProposta("__proto__") === 5,
+        "proposta del giorno (101, minori): prezzo da 5 € al tetto di ogni voce (pizza e birra 30, pasta e vino 40, degustazione 20–200)");
       ok(pgm.propostaAttuale({ ...ok1, at: "2026-10-10T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-10-01T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "2026-12-05T10:00:00Z" }, adesso) && !pgm.propostaAttuale({ ...ok1, at: "" }, adesso),
         "proposta del giorno (101): vale 8 settimane dalla riconferma, mai con una data futura o mancante");
       ok(pgm.propostaDelGiorno(ok1, 2, adesso) && !pgm.propostaDelGiorno(ok1, 3, adesso), "proposta del giorno (101): in Stasera solo nel giorno detto");
@@ -4286,7 +4354,7 @@ else {
         return r.fulfill({ json: { orari: Object.fromEntries(ids.map((g) => [g, [{ open: { day: 0, hour: 0, minute: 0 } }]])), feste: Object.fromEntries(ids.map((g) => [g, info[g] ?? { ...senzaFeste, tel: "06 1234 5678" }])) } }); });
       // Minore della 97 (29/11 pomeriggio): Terrazza Uno (G1) è verificata e fa il menu delle feste il 24 e il 25.
       await oc.route("**/api/ristoratore/serate?*", (r) => { const id = new URL(r.request().url()).searchParams.get("id");
-        return r.fulfill({ json: id === "G1" ? { verificato: true, giorni: [], at: null, feste: { prezzo: 65, bevande: true, giorni: ["12-24", "12-25"], gruppi: null, at: "2026-11-20T10:00:00Z" } } : { verificato: false, giorni: [], at: null } }); });
+        return r.fulfill({ json: id === "G1" ? { verificato: true, giorni: [], at: null, feste: { prezzo: 65, bevande: true, giorni: ["12-24", "12-25"], gruppi: null, at: "2026-11-20T10:00:00Z", carta: true } } : { verificato: false, giorni: [], at: null } }); });
       const op = await oc.newPage();
       op.on("pageerror", (e) => errors.push(e.message));
       // Oggi vero (29/11): nessun giorno di festa tra le ore.
@@ -4314,7 +4382,7 @@ else {
         ok(b.o <= 0 && b.bassi === 0 && chieste.flat().length <= 10, `feste (97) a 390 px: niente sbordamenti, tocchi da 44 px, letture entro il tetto del tocco (${b.o} / ${b.bassi} / ${chieste.flat().length})`); }
       await op.screenshot({ path: `${OUT}/97b-feste-stasera.png` });
       { const mf = ((await primo.getByTestId("stasera-menu-feste").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
-        ok(mf.replace(/^🎄\s*/, "") === "Menu feste 65 € · bevande incl. dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
+        ok(mf.replace(/^🎄\s*/, "") === "Menu feste 65 € · bevande incl. anche alla carta · dice il locale" && (await op.getByTestId("stasera-menu-feste").count()) === 1 && (await op.getByTestId("stasera-feste-tutti-ignoti").count()) === 0,
           `feste (97, minore): il menu delle feste del locale verificato per quel giorno, solo sulla sua card; con un aperto noto niente spiegazione unica (${mf})`); }
       // Il 26 Terrazza Uno non fa il menu: la riga non compare (Google non ha gli orari del 26 per nessuno → spiegazione unica).
       await op.goto(`${BASE}/stasera?oggi=2026-12-20`, { waitUntil: "networkidle" });
@@ -8648,6 +8716,7 @@ else {
         await mfs.getByRole("button", { name: /Vigilia/ }).click();
         await mfs.getByTestId("feste-prezzo").fill("65");
         await mfs.getByTestId("feste-bevande").check();
+        await mfs.getByTestId("feste-carta").check();
         const ant = ((await mfs.getByTestId("feste-anteprima").textContent()) ?? "").replace(/\s+/g, " ");
         await mfs.getByTestId("feste-salva").click();
         await mfs.getByText("Salvato").waitFor({ timeout: 5000 }).catch(() => {});
@@ -8655,6 +8724,9 @@ else {
         const senzaGiorni = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, feste: { prezzo: 65, bevande: true, giorni: [], gruppi: null } } });
         const caro = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, feste: { prezzo: 900, bevande: true, giorni: ["12-25"], gruppi: null } } });
         const bvs = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, feste: { prezzo: 65, bevande: "sì", giorni: ["12-25"], gruppi: null } } });
+        // Proposta 103 "Anche alla carta" (1/12): si salva con il menu, la scheda la rilegge; "sì" in parole rifiutato.
+        const cts = await rp.request.post(`${BASE}/api/ristoratore/serate`, { data: { id: LOC, feste: { prezzo: 65, bevande: true, giorni: ["12-25"], gruppi: null, carta: "sì" } } });
+        ok(jf.feste?.carta === true && ant.includes("anche alla carta") && cts.status() === 400, `pannello: 'Anche alla carta' (103) salvato col menu delle feste e nell'anteprima; 'sì' in parole rifiutato (${jf.feste?.carta} / ${cts.status()})`);
         ok(jf.feste?.prezzo === 65 && jf.feste?.giorni?.join() === "12-24,12-25" && jf.feste?.bevande === true && JSON.stringify(jf.giorni) === "[5]" && ant.includes("🎄 Menu feste 65 €") && ant.includes("24 e 25 dic") && senzaGiorni.status() === 400 && caro.status() === 400 && bvs.status() === 400, `pannello: menu delle feste salvato e riletto dalla scheda, serate intatte; senza giorni, oltre 500 € o bevande non sì/no rifiutati (${JSON.stringify(jf.feste)} / ${ant} / ${senzaGiorni.status()} ${caro.status()} ${bvs.status()})`);
         { const o = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
           const bassi = await mfs.locator("button, input").evaluateAll((els) => els.filter((e) => e.type !== "checkbox" && e.getBoundingClientRect().height < 44).length);
@@ -8680,6 +8752,10 @@ else {
         { const o = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
           const bassi = await pm.locator("button, input").evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 44 || (e.tagName === "BUTTON" && e.getBoundingClientRect().width < 44)).length);
           ok(o <= 0 && bassi === 0, `pannello a 360 px: il giorno vuoto senza sbordamenti e con tocchi da 44×44 px (${o} / ${bassi})`); }
+        // Minori della 101 (1/12): le 8 proposte in due colonne, mai una da sola in una riga ("Menu degustazione").
+        { const tops = await pm.getByTestId("proposta-cosa").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+          const righe = new Map(); for (const t of tops) righe.set(t, (righe.get(t) ?? 0) + 1);
+          ok(tops.length === 8 && [...righe.values()].every((n) => n === 2), `pannello a 360 px: le proposte del giorno due per riga (${[...righe.values()].join(",")})`); }
         await rp.getByTestId("pannello-proposta").screenshot({ path: `${OUT}/101b-pannello-proposta.png` });
         await rp.setViewportSize({ width: 390, height: 844 });
         // Si aspetta la risposta del server prima di rileggere (giro del 30/11: la lettura arrivava prima del salvataggio).

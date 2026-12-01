@@ -7,7 +7,7 @@ Continua `RICERCA-RISTORATORI.md` (base di Lorenzo del 17/10). Qui ogni problema
 - **DAVVERO, in futuro:** cosa serve (partner, integrazioni, pagamenti, accordi, norme).
 - **Primo passo** e **chi lo fa**: "team" (sessioni di sviluppo) oppure "Lorenzo/Roberto" (contatti, contratti, soldi).
 
-Ultimo aggiornamento: 25/11/2026.
+Ultimo aggiornamento: 1/12/2026.
 
 ---
 
@@ -360,3 +360,10 @@ Ultimo aggiornamento: 25/11/2026.
 - **OGGI nell'app:** filtro "Fino a €€", "Da provare" nei salvati, verdetto. Manca: chi ha analcolici veri detto dalle recensioni, e una proposta del giorno vuoto detta dal locale.
 - **DAVVERO, in futuro:** proposte 100 ("Senza alcol, ma buono"), 101 ("Il martedì da noi"), 102 ("Gennaio leggero").
 - **Primo passo:** team (100 e 102 subito, 101 dopo).
+
+## 41. "Al cenone qualcuno non si presenta e il locale resta coi tavoli vuoti; chi cerca all'ultimo trova tutto esaurito; il 25 c'è quasi sempre solo il menu fisso" — 1/12 (CEO che chiude)
+- **Chi lo ha:** entrambi (il locale nei giorni di festa, quando un tavolo vuoto non si rivende; chi prenota per tempo e chi cerca all'ultimo).
+- **Quanto pesa:** su TheFork in Italia nel 2025 le mancate presentazioni sono state in media il 2,6%, il dato migliore dal 2022 ([Dissapore](https://www.dissapore.com/notizie/il-no-show-e-un-problema-sempre-piu-grande-per-la-ristorazione-italiana/)); in Spagna il 3,3% ([Vinetur](https://www.vinetur.com/2026030497042/la-tasa-de-no-show-en-la-restauracion-espanola-baja-al-33-en-2025-segun-thefork.html)). Per il pranzo di Natale 2025 FIPE stimava 82 € a persona, menu fisso per il 72,4% dei locali e 6 su 10 tra 50 e 80 € ([Gambero Rosso](https://www.gamberorosso.it/notizie/attualita/pranzo-natale-2025-ristorante-prezzi-analisi-fipe/)); molti locali al completo da settimane ([La Nazione](https://www.lanazione.it/massa-carrara/cronaca/un-natale-da-tutto-esaurito-da-mesi-i-ristoranti-in-sold-out-pranzi-e-cene-insieme-fuori-casa-d6a5fa7e)). Dati 2026 sui no-show delle feste: dato non trovato. Non disdire non comporta multe automatiche; alcuni locali chiedono la carta o una penale sotto le 48 ore ([Dequo](https://www.dequo.it/articoli/prenotare-non-andare-al-ristorante)).
+- **OGGI nell'app:** "Non vado più" col messaggio pronto, "Avvisami se si libera" (72), menu delle feste detto dal locale (90), "Aperto a Natale?" (97). "Com'è andata?" dopo ogni prenotazione esiste già. Manca: sapere, prima di prenotare, se il 25 c'è solo il menu fisso o anche la carta.
+- **DAVVERO, in futuro:** caparra con un partner di pagamento solo per i locali verificati che la chiedono (pagamenti: Lorenzo); avvisi push per "si è liberato" (DA-FARE 8).
+- **Primo passo:** team (proposta 103, "Anche alla carta"); Lorenzo per la 104 (caparra).

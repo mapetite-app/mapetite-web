@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { GIORNI_SETTIMANA, ORDINE_PANNELLO, PROPOSTE_FISSE, fraseProposta, PROPOSTA_PREZZO_MAX, propostaAttuale, pulisciProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
+import { GIORNI_SETTIMANA, ORDINE_PANNELLO, PROPOSTE_FISSE, fraseProposta, prezzoMinProposta, prezzoMaxProposta, propostaAttuale, pulisciProposta, testoProposta, type PropostaGiorno } from "@/lib/proposta-giorno";
 
 // "Il martedì da noi" nel pannello del ristoratore (PROPOSTE.md, proposta 101): un giorno, cosa propone, quanto costa.
 // Chi ha salvato il locale la vede in "Stasera dove andiamo?" quel giorno, e chi apre la scheda nel riquadro del
@@ -31,7 +31,7 @@ export default function PropostaGiornoModulo({ placeId, iniziale, verificato, de
   const avviso = !valido && uscito
     ? giorno == null ? "Scegli il giorno."
       : !testo ? "Scegli cosa proponi."
-        : `Prezzo a persona tra 1 e ${PROPOSTA_PREZZO_MAX} €.`
+        : `Prezzo a persona tra ${prezzoMinProposta(testo)} e ${prezzoMaxProposta(testo)} €.`
     : null;
 
   const salva = async (p: PropostaGiorno | null) => {
@@ -79,12 +79,13 @@ export default function PropostaGiornoModulo({ placeId, iniziale, verificato, de
         })}
       </div>
       {/* Niente testo libero (secondo revisore 30/11): una scelta dall'elenco, come gli altri moduli del pannello. */}
-      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Cosa proponi quel giorno">
+      {/* Due colonne (minori della 101, 1/12): a capo libero "Menu degustazione" restava da solo in una riga. */}
+      <div className="mt-3 grid grid-cols-2 gap-1.5" role="group" aria-label="Cosa proponi quel giorno">
         {PROPOSTE_FISSE.map((x) => {
           const on = testo === x;
           return (
             <button key={x} type="button" aria-pressed={on} data-testid="proposta-cosa" onClick={() => { setTesto(on ? "" : x); setStato("fermo"); }}
-              className={`min-h-11 rounded-pill border px-3 text-sm font-sans active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-text"}`}>
+              className={`min-h-11 rounded-btn border px-2 py-1 text-sm font-sans leading-tight active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-text"}`}>
               {x.charAt(0).toUpperCase() + x.slice(1)}
             </button>
           );

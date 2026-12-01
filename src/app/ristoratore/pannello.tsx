@@ -625,7 +625,7 @@ export default function Pannello({
         <>
         {/* "Menu delle feste" (PROPOSTE.md, proposta 90): giorni e prezzo detti dal locale, prima che il gruppo scelga. */}
         <Sezione titolo="Menu delle feste" nota="Giorni e prezzo a persona. Lo vede chi apre la tua scheda, fino all'ultimo giorno." piano="Verified" testId="pannello-feste">
-          <MenuFesteModulo placeId={locale.id} iniziale={demo ? { prezzo: 65, bevande: true, giorni: ["12-24", "12-25"], gruppi: null, at: new Date().toISOString() } : serate.feste ?? null} verificato={verificato} demo={demo} />
+          <MenuFesteModulo placeId={locale.id} iniziale={demo ? { prezzo: 65, bevande: true, giorni: ["12-24", "12-25"], gruppi: null, at: new Date().toISOString(), carta: null } : serate.feste ?? null} verificato={verificato} demo={demo} />
         </Sezione>
         </>
       )}

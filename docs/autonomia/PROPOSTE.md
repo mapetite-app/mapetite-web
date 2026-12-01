@@ -16,6 +16,23 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 1/12/2026 (martedì, CEO che chiude — tema: le cene delle feste, chi non si presenta e il menu fisso)
+
+### 103. "Anche alla carta": il locale verificato dice se nei giorni di festa si può ordinare alla carta
+- **Problema:** `PROBLEMI.md`, 41: a Natale il 72,4% dei locali fa solo il menu fisso (FIPE 2025, 82 € a persona); chi vuole spendere meno o mangia poco telefona a tutti per chiedere se si può ordinare alla carta.
+- **Cosa fa:** nel modulo "Menu delle feste" del pannello (90) una scelta in più: "Solo menu" / "Anche alla carta". In Stasera, nella riga del giorno di festa, e nella scheda: "🎄 Menu feste 65 € · anche alla carta · dice il locale". Senza risposta del locale non si dice niente (mai dedotto).
+- **Da dove nasce:** guide e app di prenotazione mostrano il prezzo del menu delle feste, non se c'è un'alternativa (`COMPETITOR.md` 1/12).
+- **Valore per l'utente:** il pranzo del 26 coi parenti senza 80 € a testa obbligati. **Per il ristoratore:** tavoli in più da chi il menu fisso non lo prenderebbe.
+- **Sforzo:** S (una colonna in più accanto al menu delle feste, una parola nella riga). **Costo Google/Haiku:** zero.
+- **Stato proposto:** **1/12 notte: COSTRUITA, APPROVATA 8,5 al primo revisore.** PRONTA, da fare prima del 18/12 (controllato il 1/12: "Com'è andata?" dopo ogni prenotazione esiste già, quindi non serve una domanda nuova dopo le feste).
+
+### 104. "La caparra del 31": il locale verificato la chiede, l'utente la paga nell'app
+- **Problema:** `PROBLEMI.md`, 41: chi non si presenta al cenone costa una sera intera; la carta "a garanzia" in Italia è poco usata.
+- **Cosa fa:** nel pannello, solo per i giorni di festa, il locale verificato chiede una caparra (per esempio 20 € a persona, scalata dal conto). Chi prenota da Mapetite la paga con un partner di pagamento (Satispay è già in `PARTNER.md`) e vede le regole di disdetta prima di pagare.
+- **Valore:** il locale riduce i tavoli vuoti; chi prenota ha la conferma scritta del posto.
+- **Sforzo:** L (pagamenti, rimborsi, regole di disdetta, contratti). **Costo:** commissioni del partner, da capire.
+- **Stato proposto:** **DA DECIDERE LORENZO** — "Studiamo la caparra per le feste 2027 coi locali verificati, tramite un partner di pagamento?"
+
 ## 30/11/2026 (lunedì, CEO che chiude — tema: gennaio, spendere poco e bere senza alcol)
 
 ### 100. "Senza alcol, ma buono": la riga sulla scheda quando le recensioni parlano di analcolici veri
@@ -46,7 +63,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per il ristoratore:** clienti nuovi nel mese più vuoto.
 - **Sforzo:** M. Controllato il 30/11: i salvati hanno "visitato" ma non il prezzo Google (non si può tenere sui nostri server, termini Google 3.2.3(b)); si parte dal prezzo detto dal locale verificato (`prezzo-locale`) e dal prezzo letto nell'ultima ricerca nel telefono, mai indovinato.
 - **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA.
+- **Stato proposto:** PRONTA. **1/12 notte: COSTRUITA in Salvati, APPROVATA 8,5 al primo revisore** (prezzo: il livello Google già mostrato nell'app, senza prezzo resta fuori).
 
 ## 29/11/2026 (domenica, CEO che chiude — tema: i giorni di festa e la cena dell'ufficio)
 
