@@ -70,7 +70,7 @@ export function PostoRiga({ spot, verdict = null, showState = true }: { spot: Sp
 }
 
 /** Card a tutta altezza per il feed (stile Places: fondo scuro, nome grande, tipo in maiuscoletto). */
-export function PostoCard({ spot, verdict = null }: { spot: Spot; verdict?: string | null }) {
+export function PostoCard({ spot, verdict = null, di = null }: { spot: Spot; verdict?: string | null; di?: string | null }) {
   const visited = !!spot.tags?.includes("Già visitato");
   const city = cityFromAddress(spot.address);
   const kind = categoryLabel(spot.category);
@@ -86,14 +86,16 @@ export function PostoCard({ spot, verdict = null }: { spot: Spot; verdict?: stri
       <span className="relative min-w-0">
         <span className="line-clamp-2 font-title text-xl font-semibold leading-tight">{spot.name}</span>
         {kind && <span className="mt-1 block truncate text-[11px] font-display font-semibold uppercase tracking-wider text-white/70">{kind}</span>}
+        {/* In home (2/12, "Dai tuoi amici"): di chi è il posto, in alto dove c'è tutta la larghezza (revisore: in basso a 360 px diventava "di Ma…"). */}
+        {di && <span data-testid="card-attivita-di" className="mt-1 block truncate text-[13px] font-sans font-semibold text-white">di {di}</span>}
         {/* Come la riga di descrizione di Places: il verdetto Mapetite, se c'è già. */}
         {verdict && <span data-testid="card-attivita-verdetto" className="mt-1.5 line-clamp-2 text-[13px] font-sans leading-snug text-white/90">{verdict}</span>}
       </span>
       <span className="relative flex items-center gap-2">
-        <span className={`rounded-pill px-2.5 py-1 text-[11px] font-display font-semibold ${visited ? "bg-accent text-white" : "bg-white/15 text-white"}`}>
+        <span className={`shrink-0 whitespace-nowrap rounded-pill px-2.5 py-1 text-[11px] font-display font-semibold ${visited ? "bg-accent text-white" : "bg-white/15 text-white"}`}>
           {visited ? "✓ Provato" : "📌 Vuole provarlo"}
         </span>
-        {city && <span className="truncate text-xs font-sans text-white/75">{city}</span>}
+        {city && <span className="min-w-0 truncate text-xs font-sans text-white/75">{city}</span>}
       </span>
     </Link>
   );

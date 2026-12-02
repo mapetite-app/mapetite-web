@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { optInServer } from "@/lib/beta-server";
 import Form from "next/form";
 import { SlidersHorizontal, Sparkles } from "lucide-react";
 import LogoMark from "@/components/logo-mark";
@@ -15,6 +17,7 @@ import BookingReminder from "@/components/booking-reminder";
 import DomandaSettimanale from "@/components/domanda-settimanale";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { isWanted } from "@/lib/tags";
+import HomeAmici from "@/components/home-amici";
 
 type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null } | null };
 
@@ -59,7 +62,10 @@ async function profilo(supabase: Awaited<ReturnType<typeof createClient>>, userI
 // <Form> di Next: con JS niente ricaricamento completo, e /mappa si precarica mentre si scrive.
 export default async function Home({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   // Arrivo da "Elimina il mio account" (profilo): conferma che è andata.
-  const accountEliminato = (await searchParams).account === "eliminato";
+  const sp = await searchParams;
+  const accountEliminato = sp.account === "eliminato";
+  // "Dai tuoi amici" (2/12): bocciata due volte dal revisore, resta in prova finché non passa (?beta=amici-home).
+  const amiciHome = optInServer("amici-home", sp.beta, (await cookies()).get("mapetite.beta")?.value);
   const supabase = await createClient();
   const { data } = await getUser();
   const loggedIn = !!data?.user;
@@ -140,6 +146,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         </div>
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
+
+        {amiciHome && (userId || utenteFinto) && (
+          <Suspense fallback={null}>
+            <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} />
+          </Suspense>
+        )}
 
         {saved.total > 0 && (
           <section data-testid="home-salvati" className="mt-6 flex items-center gap-3 rounded-card border border-border bg-white p-3 shadow-sm">

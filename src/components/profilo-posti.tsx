@@ -51,10 +51,11 @@ type Filtro = "tutti" | "provati" | "da-provare" | "in-comune";
 
 type SalvaStato = "salvo" | "errore";
 
-function Titolo({ id, children, extra = null }: { id: string; children: React.ReactNode; extra?: React.ReactNode }) {
+function Titolo({ id, children, extra = null, mio = false }: { id: string; children: React.ReactNode; extra?: React.ReactNode; mio?: boolean }) {
   return (
     <div className="mb-2 flex items-baseline justify-between gap-2">
-      <h2 id={id} className="font-title text-xl font-semibold text-brand">{children}</h2>
+      {/* Sul proprio profilo (2/12) i titoli hanno il colore del testo, come gli altri titoli di /profilo. */}
+      <h2 id={id} className={`font-title text-xl font-semibold ${mio ? "text-text" : "text-brand"}`}>{children}</h2>
       {extra}
     </div>
   );
@@ -81,6 +82,7 @@ export default function ProfiloPosti({
   verdetti,
   posizioni = {},
   raccolte = [],
+  senzaMappe = false,
 }: {
   isMe: boolean;
   viewer: string | null;
@@ -92,6 +94,8 @@ export default function ProfiloPosti({
   verdetti: Record<string, string>;
   posizioni?: Record<string, number>; // place_id → posizione nella sua classifica di quella città (1, 2, 3)
   raccolte?: RaccoltaPersona[];
+  // Il proprio profilo (2/12): copertine delle raccolte solo con le emoji, nessuna immagine Mapbox in più.
+  senzaMappe?: boolean;
 }) {
   // Proposta 91 (29/11): con la riga accesa i verdetti che parlano di glutine non si mostrano.
   const sulGlutine = useTestoGlutine();
@@ -199,7 +203,7 @@ export default function ProfiloPosti({
     return (
       <span
         data-testid="piaciuto-badge"
-        title={pos ? `N.${pos} nella sua classifica${citta ? ` di ${citta}` : ""}` : "Tra i suoi preferiti"}
+        title={pos ? `N.${pos} nella ${isMe ? "tua" : "sua"} classifica${citta ? ` di ${citta}` : ""}` : isMe ? "Tra i tuoi preferiti" : "Tra i suoi preferiti"}
         className="mt-0.5 inline-flex shrink-0 items-center rounded-pill bg-accent-light px-2 py-0.5 text-[12px] font-display font-semibold text-accent"
       >
         {pos ? `👍 N.${pos}` : "👍"}
@@ -239,7 +243,7 @@ export default function ProfiloPosti({
     <div data-testid="profilo-posti">
       {liked.length > 0 && (
         <section className="mt-6" aria-labelledby="piaciuti-titolo" data-testid="profilo-piaciuti">
-          <div className="px-4"><Titolo id="piaciuti-titolo">{isMe ? "I tuoi preferiti" : "I suoi preferiti"}</Titolo></div>
+          <div className="px-4"><Titolo mio={isMe} id="piaciuti-titolo">{isMe ? "I tuoi preferiti" : "I suoi preferiti"}</Titolo></div>
           {/* Revisore 14/11 (secondo giro): un solo preferito senza foto non vale una card larga con il fondo grigio vuoto:
               riga compatta come nella lista, con il 👍. Da 2 in su, le card. */}
           {liked.length === 1 ? (
@@ -282,7 +286,7 @@ export default function ProfiloPosti({
 
       {raccolte.length > 0 && (
         <section className="mt-6" aria-labelledby="raccolte-titolo" data-testid="profilo-raccolte-sezione">
-          <div className="px-4"><Titolo id="raccolte-titolo">Raccolte</Titolo></div>
+          <div className="px-4"><Titolo mio={isMe} id="raccolte-titolo">Raccolte</Titolo></div>
           <ul data-testid="profilo-raccolte" className="flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
             {raccolte.map((r) => {
               const c = copertine[r.name];
@@ -291,7 +295,7 @@ export default function ProfiloPosti({
                   <Link href={r.href} data-testid="raccolta-pubblica-link" className="block active:scale-[0.98] transition-transform duration-150">
                     <span className={`relative block h-[96px] overflow-hidden rounded-[16px] border ${LINE} ${PAPER}`}>
                       <span aria-hidden className="absolute inset-0 flex items-center justify-center gap-1 text-[28px] leading-none">{c?.emoji.map((e) => <span key={e}>{e}</span>)}</span>
-                      {c && c.punti.length > 0 && (
+                      {!senzaMappe && c && c.punti.length > 0 && (
                         <MappaPunti punti={c.punti} w={148} h={96} margine={14} minPunti={3} angolo={ANGOLO_TONDO} testId="raccolta-copertina-mappa" dotTestId="raccolta-copertina-puntino">
                           <span aria-hidden className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white text-[15px] leading-none shadow-[0_1px_3px_rgba(0,0,0,0.18)]">{c.emoji[0]}</span>
                         </MappaPunti>
@@ -309,7 +313,7 @@ export default function ProfiloPosti({
 
       {resto.length + comuni.length > 0 && (
         <section className="mt-6 px-4" aria-labelledby="posti-titolo" data-testid="profilo-lista">
-          <Titolo id="posti-titolo">I {suoi} posti</Titolo>
+          <Titolo mio={isMe} id="posti-titolo">I {suoi} posti</Titolo>
           {all.length > CERCA_DA && (
             <label className="mb-2 flex min-h-11 items-center gap-2 rounded-pill border border-border bg-white px-4 focus-within:border-brand">
               <Search size={16} aria-hidden className="shrink-0 text-text-muted" />
