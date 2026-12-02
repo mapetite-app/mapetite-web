@@ -3,6 +3,9 @@
 Questo file sostituisce Lorenzo quando lavori da solo (sessioni notturne programmate). Prima leggi `VISIONE.md`: cosa costruiamo e perché.
 Leggilo per intero prima di toccare codice. In caso di dubbio vale la regola più prudente.
 
+## Basta lavorare a vuoto (Lorenzo, 2/12) — prevale
+"Non vedo progressi grafici né di funzionalità." Priorità assoluta, in ordine: parte social e profilo dove raccolgo tutti i locali, scoperta, prenotazione. Tutte le parti gratuite si costruiscono in autonomia; ogni sessione porta un cambiamento visibile, non ritocchi. Piano e regole in cima a `BACKLOG.md`.
+
 ## Sessioni piene e piano fino all'8/11 (Lorenzo, 1/11 sera) — prevale
 "Devi sfruttare tutte e 5 le ore… lavori tipo un'ora". Ogni sessione lavora fino al limite di utilizzo o fino all'ora della sessione successiva, voce dopo voce, con sotto-agenti in parallelo; non si chiude dopo la prima voce. Fino all'8/11 solo il piano in cima a `BACKLOG.md` (Idee, Importa da Google, Salvati, Mappa, Ricerca, Grafica, Demo), prendendo spunto da Places, Mapstr, Google Maps, Beli, Corner e Albo.
 
