@@ -16,6 +16,7 @@ import { applyLocalRefine, localRefineOf } from "@/lib/assistant";
 import { isGiornoFesta, oggiPerFeste } from "@/lib/feste-orari";
 import { intentOfTappa, orderCandidates, serataOf, type SerataPlan, type TappaPlan } from "@/lib/serata";
 import { dateKey, dayLabel, missingDetails, parseBooking, type BookingDetails } from "@/lib/booking";
+import { personeDallaRicerca } from "@/lib/tavolate";
 import { track, trackFeature } from "@/lib/track";
 import { prefetchIntent, intentFor } from "@/lib/intent-prefetch";
 import { quickSavePlace, savedGoogleIds } from "@/lib/quick-save";
@@ -380,6 +381,21 @@ function gustiNuovi(text: string): { ids: string[]; dichiarati: string[]; soloPr
   return { ids, dichiarati: d.ids, soloPreferenza: d.soloPreferenza };
 }
 const labelsOf = (ids: string[]) => ids.map((id) => gustoDa(id)?.label).filter(Boolean).join(" · ");
+
+// Proposta 95 (nono revisore, 2/12): il gruppo dell'assistente si legge come nella mappa, con il controllo stretto
+// di personeDallaRicerca, non con il numero largo del foglio Prenota ("12 coperti" non sono 12 persone; "trattoria
+// per 8 persone" è un gruppo anche senza "prenota"). Vale l'ultima frase che parla di un numero di persone:
+// "siamo in 8" e poi "e per 2?" non è più un gruppo.
+function gruppoDallaChat(c: Conv): number | null {
+  for (let i = c.msgs.length - 1; i >= 0; i--) {
+    const m = c.msgs[i];
+    if (m.role !== "user") continue;
+    const largo = parseBooking(m.text).people;
+    const stretto = personeDallaRicerca(m.text, (t) => parseBooking(t));
+    if (largo != null || stretto != null) return stretto;
+  }
+  return null;
+}
 
 function lastResults(c: Conv): BotMsg | null {
   for (let i = c.msgs.length - 1; i >= 0; i--) {
@@ -965,7 +981,7 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
               booking={c.bookingMode ? c.booking : null}
               // Proposta 95 (revisori 29/11): le persone lette dalla frase servono solo a capire che è un gruppo (per mostrare
               // le regole del locale); il numero non si mostra mai (personeVere={false}), quindi niente "Siete in N".
-              gruppo={c.bookingMode ? c.booking?.people ?? null : null}
+              gruppo={gruppoDallaChat(c)}
               personeVere={false}
             />
           </div>

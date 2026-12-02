@@ -13728,7 +13728,7 @@ else {
     const vuoti = ["siamo 4 coppie", "siamo in 8 coppie", "siamo 12 adulti e 6 bambini", "siamo 3 famiglie da 4"].filter((f) => bk7.parseBooking(f).people != null);
     ok(vuoti.length === 0 && bk7.parseBooking("per 2 sushi").people === 2 && bk7.parseBooking("in 4 una trattoria").people === 4 && bk7.parseBooking("tavolata da 15").people === 15, `tavolate: coppie, famiglie e adulti+bambini non diventano persone; "per 2 sushi" e "tavolata da 15" sì (${vuoti.join(" | ")})`);
     const src = (await import("node:fs")).readFileSync(new URL("../../src/app/assistente/assistente-view.tsx", import.meta.url), "utf8");
-    ok(src.includes("personeVere={false}") && src.includes("gruppo={c.bookingMode ? c.booking?.people"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N'"); }
+    ok(src.includes("personeVere={false}") && src.includes("gruppo={gruppoDallaChat(c)}") && src.includes("personeDallaRicerca(m.text"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N', col controllo stretto come la mappa (nono revisore)"); }
   const P = (a, b, c) => tv.pezziTavolate(tv.pulisciTavolate(a, b, c, "2026-11-28T10:00:00Z")).join(" · ");
   ok(P(14, 10, 48) === "Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima", `tavolate: la riga intera (${P(14, 10, 48)})`);
   ok(P(null, 0, null) === "Senza caparra" && P(null, null, 24) === "Disdetta gratis 24 ore prima", "tavolate: un pezzo solo, con la maiuscola");
@@ -13745,6 +13745,9 @@ else {
   ok(!/sicur|garant|rimbors|€|euro/i.test(P(14, 10, 48) + P(null, 0, 24)), "tavolate: mai importi né garanzie (dice solo la regola)");
   { const bk = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
     const pr = (q) => tv.personeDallaRicerca(q, (t) => bk.parseBooking(t));
+    // Nono revisore 2/12: la capienza del locale e i tempi di consegna non sono persone, nemmeno per il foglio Prenota.
+    { const cap = ["in un posto con 12 coperti", "un posto piccolo, max 20 coperti", "posto da 12 coperti", "consegna in 30", "pronto in 20"].filter((q) => bk.parseBooking(q).people != null || pr(q) != null);
+      ok(cap.length === 0 && bk.parseBooking("prenota per 4 coperti").people === 4 && bk.parseBooking("gruppo di 10 persone").people === 10, `tavolate: capienza e consegna non sono persone, "per 4 coperti" sì (${cap.join(" | ")})`); }
     const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10, "cena per 30 a testa": null, "festa per 18 anni": null, "compleanno per 18 anni in 12": 12, "tavolo per 4 domani alle 21": 4, "tavolata da 15 a Monti": 15, "siamo 12 venerdì": 12, "gruppo di 10 persone": 10, "tavolo da 4 stasera": 4, "siamo 30enni": null, "gruppo da 20 euro": null, "trattoria per 30 a cranio a Roma": null, "cena per 25 a coppia": null, "menu degustazione per 12 portate": null, "per 30 ciascuno": null, "per 30 dollari": null, "per 15 giorni": null, "per 3 notti": null, "vino per 12 bottiglie": null, "pizza per 10 pezzi": null, "per 25 enne": null, "tavolo 12": null, "per 6 ore": null, "ristorante per 8, zona Prati": 8, "cena per 10 amici": 10, "aperitivo per 6 in Trastevere": 6, "per 10 sabato sera": 10 };
     // Quarto revisore 28/11 sera: "Siete in N" solo con una parola di persone; queste frasi ora non danno la riga (occasione persa, mai inventata).
     const PERSI_TAV = new Set(["trattoria per 8 a Monti", "compleanno per 18 anni in 12", "tavolo per 4 domani alle 21", "ristorante per 8, zona Prati", "aperitivo per 6 in Trastevere", "per 10 sabato sera"]);
