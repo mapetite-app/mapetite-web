@@ -91,7 +91,7 @@ export default function RendiPubblica({
                     autoCapitalize="none"
                     autoComplete="off"
                     maxLength={20}
-                    placeholder="es. giulia.rm"
+                    placeholder="giulia.rm"
                     className={input}
                   />
                 </span>

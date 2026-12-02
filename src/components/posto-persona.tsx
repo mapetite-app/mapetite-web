@@ -90,12 +90,12 @@ export function PostoCard({ spot, verdict = null, di = null }: { spot: Spot; ver
         {verdict && <span data-testid="card-attivita-verdetto" className="mt-1.5 line-clamp-2 text-[13px] font-sans leading-snug text-white/90">{verdict}</span>}
       </span>
       <span className="relative flex items-center gap-2">
-        <span className={`rounded-pill px-2.5 py-1 text-[11px] font-display font-semibold ${visited ? "bg-accent text-white" : "bg-white/15 text-white"}`}>
+        <span className={`shrink-0 whitespace-nowrap rounded-pill px-2.5 py-1 text-[11px] font-display font-semibold ${visited ? "bg-accent text-white" : "bg-white/15 text-white"}`}>
           {visited ? "✓ Provato" : "📌 Vuole provarlo"}
         </span>
-        {city && <span className="truncate text-xs font-sans text-white/75">{city}</span>}
+        {city && <span className="min-w-0 truncate text-xs font-sans text-white/75">{city}</span>}
         {/* In home (2/12, "Dai tuoi amici"): di chi è il posto, perché la card sta fuori dal gruppo della persona. */}
-        {di && <span data-testid="card-attivita-di" className="ml-auto shrink-0 truncate text-xs font-sans font-semibold text-white">di {di}</span>}
+        {di && <span data-testid="card-attivita-di" className="ml-auto min-w-0 max-w-[45%] truncate rounded-pill bg-black/25 px-2 py-0.5 text-xs font-sans font-semibold text-white">di {di}</span>}
       </span>
     </Link>
   );

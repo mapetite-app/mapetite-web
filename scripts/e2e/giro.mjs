@@ -6286,7 +6286,7 @@ else {
   await soctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "tester@example.com", reviews: [], saved: [{ created_at: "2026-10-01", tags: ["Già visitato"], note: null, places: { id: "00000000-0000-4000-8000-000000000799", name: "Pizzeria Sola", category: "pizza_restaurant", address: "Via del Moro 12, 00153 Roma RM, Italy", lat: 41.889, lng: 12.469 } }] })), url: BASE }]);
   await sp.goto(`${BASE}/profilo?singolare=1`, { waitUntil: "networkidle" }); // indirizzo diverso: il "#profilo-pubblico" dopo ricarica davvero
   { const g = ((await sp.getByTestId("guida-contatori").innerText()) ?? "").replace(/\s+/g, " ");
-    ok(g.includes("1 salvato") && g.includes("1 provato") && (await sp.getByTestId("vedono-tipo").innerText()).includes("Pizzerie"), `profilo: singolare con un posto, tipo al plurale (${g.trim()})`); }
+    ok(g.includes("1 salvato") && g.includes("1 provato"), `profilo: singolare con un posto (${g.trim()})`); }
   // Revisore 16/11 (lucchetto sulla raccolta, minore 2): "Come ti vedono" conta solo quello che vedono gli amici:
   // niente "Solo per me", niente posti in una raccolta col lucchetto, niente "Non fa per me". I numeri in testa restano tutti.
   { const pz = (n, name, category, address) => ({ id: `00000000-0000-4000-8000-00000000079${n}`, name, category, address, lat: 41.9, lng: 12.5 });
@@ -6299,18 +6299,17 @@ else {
     ] })), url: BASE }]);
     await sp.goto(`${BASE}/profilo?lucchetto=1`, { waitUntil: "networkidle" });
     const g = ((await sp.getByTestId("guida-contatori").innerText()) ?? "").replace(/\s+/g, " ");
-    const pr = ((await sp.getByTestId("vedono-provati").innerText()) ?? "").replace(/\s+/g, " ");
-    const ci = ((await sp.getByTestId("vedono-citta").innerText()) ?? "").replace(/\s+/g, " ");
-    const ti = ((await sp.getByTestId("vedono-tipo").innerText().catch(() => "")) ?? "");
-    ok(g.includes("4 provati") && /^1\b/.test(pr.trim()) && /^1\b/.test(ci.trim()) && ti.includes("Pizzerie"), `profilo: 'Come ti vedono' senza i posti col lucchetto, sul posto o sulla raccolta (testa: ${g.trim()} · vedono: ${pr} / ${ci} / ${ti.replace(/\s+/g, " ")})`); }
+    // 2/12: "Come ti vedono" non c'è più; sul proprio profilo "I tuoi posti" mostra anche quelli col lucchetto, mai i "Non fa per me".
+    const nomi = await sp.getByTestId("profilo-posti").locator("[data-testid=posto-persona], [data-testid=piaciuto-card]").evaluateAll((els) => els.map((e) => e.querySelector(".truncate, [data-testid=piaciuto-nome]")?.textContent));
+    ok(g.includes("4 provati") && nomi.length === 4 && !nomi.includes("Bar Brutto") && nomi.includes("Bar Nascosto"), `profilo: i miei posti anche col lucchetto, senza i 'Non fa per me' (testa: ${g.trim()} · ${JSON.stringify(nomi)})`); }
   await soctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "tester@example.com", saved: [], reviews: [] })), url: BASE }]);
   // Da Amici "Fatti trovare" porta qui: la riga "Profilo pubblico" di "Altro" si apre da sola.
   await sp.goto(`${BASE}/profilo#profilo-pubblico`, { waitUntil: "networkidle" });
   const ps = sp.getByTestId("profilo-social");
   ok(await ps.isVisible() && (await ps.getByTestId("profilo-stato").textContent())?.includes("Privato") && !(await ps.getByRole("switch").isChecked()), "profilo: 'Profilo pubblico' spento di default");
   ok((await ps.getByTestId("privacy-testo").textContent())?.includes("nessuno vede il tuo profilo"), "profilo: testo chiaro sulla privacy");
-  ok(((await sp.getByTestId("guida-contatori").innerText()) ?? "").replace(/\s+/g, " ").includes("0 provati") && !/ci sono stato/i.test(await sp.getByTestId("guida-contatori").innerText()) && (await sp.getByTestId("vedono-provati").innerText()).includes("Provati"), "profilo: 'Provati' per i numeri, in testa e in 'Come ti vedono'");
-  ok((await sp.getByTestId("come-ti-vedono-stato").textContent())?.includes("Privato") && (await sp.getByTestId("vedono-provati").textContent())?.includes("0") && (await sp.getByTestId("come-ti-vedono-link").getAttribute("href")) === "#profilo-pubblico", "profilo: 'Come ti vedono' dice 'Privato' e porta all'interruttore");
+  ok(((await sp.getByTestId("guida-contatori").innerText()) ?? "").replace(/\s+/g, " ").includes("0 provati") && !/ci sono stato/i.test(await sp.getByTestId("guida-contatori").innerText()), "profilo: 'Provati' per i numeri in testa");
+  ok((await sp.getByTestId("profilo-azioni").count()) === 0 && await sp.getByTestId("profilo-posti-vuoto").isVisible(), "profilo con 0 posti: niente Condividi né 'Fai vedere', una sola azione (Salva il primo posto)");
   await ps.locator("input[name=handle]").fill("@Lorenzo Mà!");
   ok((await ps.locator("input[name=handle]").inputValue()) === "lorenzoma", "profilo: il nome pubblico si ripulisce da solo (minuscole, niente spazi né accenti)");
   await ps.locator("input[name=display_name]").fill("Lorenzo");
@@ -10773,7 +10772,7 @@ else {
     await pg.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
     const inv = pg.getByTestId("invito-mappa-gusto");
     const bx = await inv.boundingBox().catch(() => null);
-    ok(!!bx && bx.y < 400 && (await inv.getAttribute("href")) === "/onboarding" && (await pg.getByTestId("profilo-gusto").getByTestId("invito-mappa-gusto").count()) === 1 && (await pg.getByTestId("profilo-gusto-pillola").count()) === 0, `profilo: senza mappa del gusto, l'invito a farla in cima, dentro 'Il tuo gusto' (${Math.round(bx?.y ?? -1)})`);
+    ok(!!bx && bx.y < 700 && (await inv.getAttribute("href")) === "/onboarding" && (await pg.getByTestId("profilo-gusto").getByTestId("invito-mappa-gusto").count()) === 1 && (await pg.getByTestId("profilo-gusto-pillola").count()) === 0, `profilo: senza mappa del gusto, l'invito a farla nella prima schermata (con 0 posti sotto "La tua mappa è vuota", 2/12), dentro 'Il tuo gusto' (${Math.round(bx?.y ?? -1)})`);
     await pg.screenshot({ path: `${OUT}/profilo-invito-mappa-gusto.png`, caret: "initial" });
     await ictx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "lorenzo@example.com", saved: [], reviews: [] })), url: BASE }]);
     await pg.close(); }

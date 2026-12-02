@@ -429,7 +429,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
         )}
       </header>
 
-      {senzaGusto && cardGusto}
+      {senzaGusto && mieiPosti.length > 0 && cardGusto}
       {/* I miei posti (2/12): la cosa principale del profilo. */}
       {mieiPosti.length > 0 ? (
         <div className="-mx-4 -mt-2 mb-6">
@@ -456,7 +456,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
         </section>
       )}
 
-      {!senzaGusto && cardGusto}
+      {(!senzaGusto || mieiPosti.length === 0) && cardGusto}
 
       {invitoAnno && (
         <Link href="/profilo/anno" data-testid="profilo-anno" className="mb-6 flex min-h-14 items-center gap-3 rounded-card bg-brand px-4 py-3 text-white shadow-card active:opacity-90">

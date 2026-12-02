@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import Form from "next/form";
 import { SlidersHorizontal, Sparkles } from "lucide-react";
 import LogoMark from "@/components/logo-mark";
@@ -142,7 +143,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
 
-        {(userId || utenteFinto) && <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} />}
+        {(userId || utenteFinto) && (
+          <Suspense fallback={null}>
+            <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} />
+          </Suspense>
+        )}
 
         {saved.total > 0 && (
           <section data-testid="home-salvati" className="mt-6 flex items-center gap-3 rounded-card border border-border bg-white p-3 shadow-sm">
