@@ -14,6 +14,7 @@ import AmiciQui from "./amici-qui";
 import CommunityLocale from "@/components/community-locale";
 import { safeNext } from "@/lib/next-path";
 import { pulisciConsigliatoDa } from "@/lib/consigliato-da";
+import { REGALI, pulisciRegalo } from "@/lib/regalo";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
 import { testoSulGlutine } from "@/lib/glutine";
 import { optInServer } from "@/lib/beta-server";
@@ -81,7 +82,9 @@ export default async function LocalePubblicoPage({ params, searchParams }: Props
   // Proposta 58: chi l'ha consigliato (?da=Giulia, ripulito: solo un nome) resta anche nel ritorno.
   const daParam = Array.isArray(sp.da) ? sp.da[0] : sp.da;
   const consigliatoDa = pulisciConsigliatoDa(daParam);
-  const daQuery = consigliatoDa ? `&da=${encodeURIComponent(consigliatoDa)}` : "";
+  // Proposta 105: "Ti porto qui" (?regalo=porto|insieme|offro, solo frasi fisse) resta anche nel ritorno.
+  const regalo = pulisciRegalo(sp.regalo);
+  const daQuery = `${consigliatoDa ? `&da=${encodeURIComponent(consigliatoDa)}` : ""}${regalo ? `&regalo=${regalo}` : ""}`;
   const backBase = `/locali/${place.id}?salva=1`;
   const returnPath =
     (photoRef ? safeNext(`${backBase}&foto=${encodeURIComponent(photoRef)}${daQuery}`) : null) ??
@@ -150,6 +153,17 @@ export default async function LocalePubblicoPage({ params, searchParams }: Props
         )}
         {place.verified_at && <PostoLocale venueId={place.id} prezzo={place.prezzo_min != null ? { min: place.prezzo_min, max: place.prezzo_max, bevande: place.prezzo_bevande } : null} />}
       </div>
+
+      {/* "Ti porto qui" (proposta 105): chi ha mandato il link lo regala con una frase fissa. */}
+      {regalo && (
+        <div data-testid="regalo-pubblico" className="mx-[22px] mt-4 flex items-center gap-3 rounded-card bg-accent/10 px-4 py-3">
+          <span aria-hidden className="text-2xl leading-none">🎁</span>
+          <p className="min-w-0 font-sans text-[15px] leading-snug text-text">
+            <span className="font-display font-semibold text-brand">{consigliatoDa ?? "Un regalo per te"}</span>
+            <span className="block font-display text-[17px] font-semibold text-[#141414]">«{REGALI[regalo]}»</span>
+          </p>
+        </div>
+      )}
 
       {/* Passaparola: quanti amici (persone che segui) ci sono stati o vogliono provarlo. */}
       <AmiciQui placeId={place.id} />

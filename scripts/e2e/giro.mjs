@@ -5520,6 +5520,14 @@ else {
   ok(await pp.getByTestId("salvato-pubblico").isVisible() && pubInsert?.place_id === LOC_ID, "ritorno al locale: un tocco e il locale è salvato");
   await pp.goto(`${BASE}/locali/${LOC_ID}`, { waitUntil: "networkidle" });
   ok((await pp.getByTestId("salva-evidenziato").count()) === 0, "locale aperto normalmente: nessuna evidenza sul pulsante");
+  // "Ti porto qui" (proposta 105): la frase fissa del regalo in cima, col nome se c'è; parametro sporco ignorato.
+  await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=porto&da=Giulia`, { waitUntil: "networkidle" });
+  ok(((await pp.getByTestId("regalo-pubblico").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").includes("Giulia«Ti porto qui»"), "regalo (105): la pagina del locale dice 'Giulia «Ti porto qui»'");
+  await pp.screenshot({ path: `${OUT}/51b-locale-regalo.png`, caret: "initial" });
+  await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=offro`, { waitUntil: "networkidle" });
+  ok(((await pp.getByTestId("regalo-pubblico").textContent().catch(() => "")) ?? "").includes("Un regalo per te«Offro io»"), "regalo (105): senza nome 'Un regalo per te «Offro io»'");
+  await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=<b>gratis</b>`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("regalo-pubblico").count()) === 0, "regalo (105): una frase che non è delle tre fisse viene ignorata");
   // Id sconosciuto o non valido: 404 in italiano.
   const r404a = await pp.goto(`${BASE}/locali/non-esiste`, { waitUntil: "networkidle" });
   ok(r404a?.status() === 404 && await pp.getByText("Questa pagina non esiste").isVisible(), "pagina pubblica: id non valido → 404 in italiano");
@@ -5542,6 +5550,14 @@ else {
     const v1 = leggiCampoNome(""), v2 = leggiCampoNome("Marco"), v3 = leggiCampoNome("Giulia & Marco"), v4 = leggiCampoNome("Marco 2");
     ok(v1.valido && v1.nome === null && v2.valido && v2.nome === "Marco" && !v3.valido && !v4.valido, "consigliato da: campo vuoto = togli, cifre o simboli = non valido (mai null in silenzio)");
     ok(stessoNome("Nicolò", "nicolo") && !stessoNome("Giulia", "Marco") && !stessoNome(null, "Giulia"), "consigliato da: confronto con il proprio nome senza maiuscole e accenti");
+  }
+}
+{
+  let rg = null;
+  try { rg = await import(new URL("../../src/lib/regalo.ts", import.meta.url).href); } catch (e) { ok(false, `regalo (105): modulo src/lib/regalo.ts importabile (${e.message})`); }
+  if (rg) {
+    ok(rg.pulisciRegalo("porto") === "porto" && rg.pulisciRegalo(["insieme"]) === "insieme" && [null, "", "toString", "__proto__", "PORTO", "offro io"].every((v) => rg.pulisciRegalo(v) === null), "regalo (105): solo le tre frasi fisse dal link");
+    ok(rg.conRegalo("https://x/locali/1?da=Giulia", "offro") === "https://x/locali/1?da=Giulia&regalo=offro" && rg.testoRegalo("porto", "Da Enzo") === "🎁 Ti porto qui: Da Enzo", "regalo (105): link e testo del messaggio");
   }
 }
 if (!fakeUser) console.log("SKIP  consigliato da: dev server senza E2E_FAKE_USER");
@@ -6391,6 +6407,20 @@ else {
     ok(!items.includes("Copia indirizzo") && !items.includes("Apri su Google Maps") && items.some((t) => t.includes("Rivendicalo")), `menu Altro: rivendica, niente doppioni di Info (copia indirizzo, Google Maps) (${items.join(" | ")})`); }
   { const box = await s.getByTestId("altro-menu").boundingBox(); ok(!!box && box.y >= 0 && box.x >= 0 && box.x + box.width <= 390, "menu Altro: tutto dentro lo schermo"); }
   await s.screenshot({ path: `${OUT}/60b-scheda-menu-altro.png`, caret: "initial" });
+  // "Ti porto qui" (proposta 105): "Regalalo" apre tre frasi fisse; una frase fa partire la condivisione del telefono.
+  if (await s.getByTestId("altro-regalo").count()) {
+    await s.getByTestId("altro-regalo").click();
+    ok((await s.getByTestId("regalo-scelte").getByRole("menuitem").allTextContents()).map((t) => t.replace(/🎁\s*/, "").trim()).join(" | ") === "«Ti porto qui» | «Andiamoci insieme» | «Offro io»", "regalo (105): 'Regalalo' mostra le tre frasi fisse");
+    { const box = await s.getByTestId("altro-menu").boundingBox(); ok(!!box && box.y >= 0 && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, "regalo (105): il menu con le frasi resta dentro lo schermo"); }
+    await s.screenshot({ path: `${OUT}/60c-scheda-regalo.png`, caret: "initial" });
+    await s.evaluate(() => { window.__regalo = null; navigator.share = async (d) => { window.__regalo = d; }; });
+    await s.getByTestId("regalo-porto").click();
+    await s.waitForFunction(() => window.__regalo != null, null, { timeout: 5000 }).catch(() => {});
+    const sh = await s.evaluate(() => window.__regalo);
+    ok(!!sh && sh.text.startsWith("🎁 Ti porto qui: ") && (sh.url.includes("regalo=porto") || sh.url.startsWith("https://www.google.com/maps")) && (await s.getByTestId("altro-menu").count()) === 0, `regalo (105): parte la condivisione con la frase e il link (${sh?.url ?? "nessuna"})`);
+    await s.getByTestId("altro-apri").click();
+    ok((await s.getByTestId("altro-regalo").count()) === 1 && (await s.getByTestId("regalo-scelte").count()) === 0, "regalo (105): riaperto il menu, di nuovo 'Regalalo' chiuso");
+  } else ok(false, "regalo (105): 'Regalalo' nel menu Altro");
   await s.getByRole("button", { name: "Chiudi il menu" }).click({ position: { x: 10, y: 10 } });
   ok((await s.getByTestId("altro-menu").count()) === 0, "menu Altro: si chiude toccando fuori");
   await apriDettagli(s);
