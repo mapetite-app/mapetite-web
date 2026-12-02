@@ -86,6 +86,8 @@ export function PostoCard({ spot, verdict = null, di = null }: { spot: Spot; ver
       <span className="relative min-w-0">
         <span className="line-clamp-2 font-title text-xl font-semibold leading-tight">{spot.name}</span>
         {kind && <span className="mt-1 block truncate text-[11px] font-display font-semibold uppercase tracking-wider text-white/70">{kind}</span>}
+        {/* In home (2/12, "Dai tuoi amici"): di chi è il posto, in alto dove c'è tutta la larghezza (revisore: in basso a 360 px diventava "di Ma…"). */}
+        {di && <span data-testid="card-attivita-di" className="mt-1 block truncate text-[13px] font-sans font-semibold text-white">di {di}</span>}
         {/* Come la riga di descrizione di Places: il verdetto Mapetite, se c'è già. */}
         {verdict && <span data-testid="card-attivita-verdetto" className="mt-1.5 line-clamp-2 text-[13px] font-sans leading-snug text-white/90">{verdict}</span>}
       </span>
@@ -94,8 +96,6 @@ export function PostoCard({ spot, verdict = null, di = null }: { spot: Spot; ver
           {visited ? "✓ Provato" : "📌 Vuole provarlo"}
         </span>
         {city && <span className="min-w-0 truncate text-xs font-sans text-white/75">{city}</span>}
-        {/* In home (2/12, "Dai tuoi amici"): di chi è il posto, perché la card sta fuori dal gruppo della persona. */}
-        {di && <span data-testid="card-attivita-di" className="ml-auto min-w-0 max-w-[45%] truncate rounded-pill bg-black/25 px-2 py-0.5 text-xs font-sans font-semibold text-white">di {di}</span>}
       </span>
     </Link>
   );

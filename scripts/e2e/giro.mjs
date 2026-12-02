@@ -5939,13 +5939,15 @@ else {
   await setSocial(soctx, { ...social, miei: ["44444444-0000-4000-8000-000000000007"] });
   await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
   await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await sp.getByTestId("home-amici").count()) === 0, "home: 'Dai tuoi amici' spenta per tutti finché è in prova");
+  await sp.goto(`${BASE}/?beta=amici-home`, { waitUntil: "networkidle" });
   { const ha = sp.getByTestId("home-amici");
     const nomi = await ha.getByTestId("card-attivita").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent));
     ok(await ha.isVisible() && JSON.stringify(nomi) === '["Trattoria del Vicolo","Bar Nero"]' && (await ha.getByTestId("card-attivita-di").first().textContent()) === "di Giulia" && (await ha.getByTestId("card-attivita-verdetto").first().textContent())?.includes("Cucina romana") && (await ha.getByTestId("home-amici-tutti").getAttribute("href")) === "/amici",
       `home: 'Dai tuoi amici' con i posti di chi segui che non ho, i provati prima, di chi e verdetto (${JSON.stringify(nomi)})`);
     await sp.screenshot({ path: `${OUT}/home-amici.png`, caret: "initial" }); }
   await setSocial(soctx, { ...social, seguo: [] });
-  await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await sp.goto(`${BASE}/?beta=amici-home`, { waitUntil: "networkidle" });
   ok((await sp.getByTestId("home-amici").count()) === 0, "home: senza persone seguite niente 'Dai tuoi amici'");
   // "Fai vedere la tua mappa" (2/12): da privato, sul profilo con almeno un posto; il foglio non propone niente
   // dall'email (revisore 2/12: la parte prima della @ diventava pubblica), i pulsanti restano in vista.

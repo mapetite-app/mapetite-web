@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { optInServer } from "@/lib/beta-server";
 import Form from "next/form";
 import { SlidersHorizontal, Sparkles } from "lucide-react";
 import LogoMark from "@/components/logo-mark";
@@ -61,7 +62,10 @@ async function profilo(supabase: Awaited<ReturnType<typeof createClient>>, userI
 // <Form> di Next: con JS niente ricaricamento completo, e /mappa si precarica mentre si scrive.
 export default async function Home({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   // Arrivo da "Elimina il mio account" (profilo): conferma che è andata.
-  const accountEliminato = (await searchParams).account === "eliminato";
+  const sp = await searchParams;
+  const accountEliminato = sp.account === "eliminato";
+  // "Dai tuoi amici" (2/12): bocciata due volte dal revisore, resta in prova finché non passa (?beta=amici-home).
+  const amiciHome = optInServer("amici-home", sp.beta, (await cookies()).get("mapetite.beta")?.value);
   const supabase = await createClient();
   const { data } = await getUser();
   const loggedIn = !!data?.user;
@@ -143,7 +147,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
 
-        {(userId || utenteFinto) && (
+        {amiciHome && (userId || utenteFinto) && (
           <Suspense fallback={null}>
             <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} />
           </Suspense>
