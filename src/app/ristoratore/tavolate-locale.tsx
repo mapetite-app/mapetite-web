@@ -71,7 +71,7 @@ export default function TavolateModulo({ placeId, iniziale, verificato, demo }: 
       <p className="text-sm font-sans text-text">Tavolate fino a</p>
       <div className="mt-1.5 flex gap-1.5">
         {scelta.max == null ? (
-          <button type="button" data-testid="tavolate-max-metti" onClick={() => cambia({ max: 12 })} className={`${chip(false)} flex-1`}>Dillo</button>
+          <button type="button" data-testid="tavolate-max-metti" onClick={() => cambia({ max: 12 })} className={`${chip(false)} flex-1`}>Aggiungi</button>
         ) : (
           <>
             <Contatore etichetta="Tavolate fino a" testId="tavolate-max" valore={scelta.max} min={TAVOLATE_MIN} max={TAVOLATE_MAX} onCambia={(n) => cambia({ max: n })} />
@@ -92,11 +92,11 @@ export default function TavolateModulo({ placeId, iniziale, verificato, demo }: 
         </div>
       )}
 
-      <p className="mt-3 text-sm font-sans text-text">Disdetta gratis: quante ore prima</p>
-      <div role="group" aria-label="Disdetta gratis: quante ore prima" className="mt-1.5 grid grid-cols-3 gap-1.5">
+      <p className="mt-3 text-sm font-sans text-text">Disdetta gratis</p>
+      <div role="group" aria-label="Disdetta gratis" className="mt-1.5 grid grid-cols-3 gap-1.5">
         {DISDETTA_ORE.map((h) => (
           <button key={h} type="button" aria-pressed={scelta.disdetta === h} data-testid={`tavolate-disdetta-${h}`} onClick={() => cambia({ disdetta: scelta.disdetta === h ? null : h })} className={chip(scelta.disdetta === h)}>
-            {h} ore
+            {h} ore prima
           </button>
         ))}
       </div>

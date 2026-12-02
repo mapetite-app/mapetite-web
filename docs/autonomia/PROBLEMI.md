@@ -367,3 +367,10 @@ Ultimo aggiornamento: 1/12/2026.
 - **OGGI nell'app:** "Non vado più" col messaggio pronto, "Avvisami se si libera" (72), menu delle feste detto dal locale (90), "Aperto a Natale?" (97). "Com'è andata?" dopo ogni prenotazione esiste già. Manca: sapere, prima di prenotare, se il 25 c'è solo il menu fisso o anche la carta.
 - **DAVVERO, in futuro:** caparra con un partner di pagamento solo per i locali verificati che la chiedono (pagamenti: Lorenzo); avvisi push per "si è liberato" (DA-FARE 8).
 - **Primo passo:** team (proposta 103, "Anche alla carta"); Lorenzo per la 104 (caparra).
+
+## 42. "A Natale voglio regalare una cena, ma il buono di un solo ristorante può essere quello sbagliato, e la carta generica non sa i gusti di chi la riceve" — 2/12 (CEO che chiude)
+- **Chi lo ha:** entrambi (chi regala e chi riceve; il locale che vende buoni solo a chi lo conosce già).
+- **Quanto pesa:** il pranzo di Natale al ristorante costa in media circa 82 € a persona secondo FIPE ([Gambero Rosso](https://www.gamberorosso.it/notizie/attualita/pranzo-natale-2025-ristorante-prezzi-analisi-fipe/)); per un terzo degli intervistati la spesa per regalo è tra 10 e 20 € ([Too Good To Go](https://www.toogoodtogo.com/it/press/spreco-alimentare-natale)); i siti di esperienze vendono buoni a importo libero consegnati per email anche il 24 sera ([Winedering](https://www.winedering.com/it/gift/esperienze-da-regalare-a-natale)). Un mese prima delle feste 2025 le prenotazioni di cenoni erano il 32% sotto il 2024 (Osservatorio Incrementoo, [Forbes Italia](https://forbes.it/2025/12/24/natale-2025-i-consumi-partono-in-ritardo-ma-il-lusso-accelera)). Dati 2026 non trovati.
+- **OGGI nell'app:** "Condividi" della scheda, profilo pubblico e amici, liste "Da provare". Manca: un modo di regalare *quel* posto, e di sapere quali posti l'amico vuole provare.
+- **DAVVERO, in futuro:** proposte 105 ("Ti porto qui", senza soldi), 107 ("Cosa gli regalo?" dai suoi da provare); buono pagato solo coi locali verificati e un partner (106, Lorenzo).
+- **Primo passo:** team (105 e 107); Lorenzo per la 106.

@@ -5520,6 +5520,14 @@ else {
   ok(await pp.getByTestId("salvato-pubblico").isVisible() && pubInsert?.place_id === LOC_ID, "ritorno al locale: un tocco e il locale è salvato");
   await pp.goto(`${BASE}/locali/${LOC_ID}`, { waitUntil: "networkidle" });
   ok((await pp.getByTestId("salva-evidenziato").count()) === 0, "locale aperto normalmente: nessuna evidenza sul pulsante");
+  // "Ti porto qui" (proposta 105): la frase fissa del regalo in cima, col nome se c'è; parametro sporco ignorato.
+  await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=porto&da=Giulia`, { waitUntil: "networkidle" });
+  ok(((await pp.getByTestId("regalo-pubblico").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").includes("Giulia«Ti porto qui»"), "regalo (105): la pagina del locale dice 'Giulia «Ti porto qui»'");
+  await pp.screenshot({ path: `${OUT}/51b-locale-regalo.png`, caret: "initial" });
+  await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=offro`, { waitUntil: "networkidle" });
+  ok(((await pp.getByTestId("regalo-pubblico").textContent().catch(() => "")) ?? "").includes("Un regalo per te«Offro io»"), "regalo (105): senza nome 'Un regalo per te «Offro io»'");
+  await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=<b>gratis</b>`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("regalo-pubblico").count()) === 0, "regalo (105): una frase che non è delle tre fisse viene ignorata");
   // Id sconosciuto o non valido: 404 in italiano.
   const r404a = await pp.goto(`${BASE}/locali/non-esiste`, { waitUntil: "networkidle" });
   ok(r404a?.status() === 404 && await pp.getByText("Questa pagina non esiste").isVisible(), "pagina pubblica: id non valido → 404 in italiano");
@@ -5542,6 +5550,14 @@ else {
     const v1 = leggiCampoNome(""), v2 = leggiCampoNome("Marco"), v3 = leggiCampoNome("Giulia & Marco"), v4 = leggiCampoNome("Marco 2");
     ok(v1.valido && v1.nome === null && v2.valido && v2.nome === "Marco" && !v3.valido && !v4.valido, "consigliato da: campo vuoto = togli, cifre o simboli = non valido (mai null in silenzio)");
     ok(stessoNome("Nicolò", "nicolo") && !stessoNome("Giulia", "Marco") && !stessoNome(null, "Giulia"), "consigliato da: confronto con il proprio nome senza maiuscole e accenti");
+  }
+}
+{
+  let rg = null;
+  try { rg = await import(new URL("../../src/lib/regalo.ts", import.meta.url).href); } catch (e) { ok(false, `regalo (105): modulo src/lib/regalo.ts importabile (${e.message})`); }
+  if (rg) {
+    ok(rg.pulisciRegalo("porto") === "porto" && rg.pulisciRegalo(["insieme"]) === "insieme" && [null, "", "toString", "__proto__", "PORTO", "offro io"].every((v) => rg.pulisciRegalo(v) === null), "regalo (105): solo le tre frasi fisse dal link");
+    ok(rg.conRegalo("https://x/locali/1?da=Giulia", "offro") === "https://x/locali/1?da=Giulia&regalo=offro" && rg.testoRegalo("porto", "Da Enzo") === "🎁 Ti porto qui: Da Enzo", "regalo (105): link e testo del messaggio");
   }
 }
 if (!fakeUser) console.log("SKIP  consigliato da: dev server senza E2E_FAKE_USER");
@@ -6391,6 +6407,20 @@ else {
     ok(!items.includes("Copia indirizzo") && !items.includes("Apri su Google Maps") && items.some((t) => t.includes("Rivendicalo")), `menu Altro: rivendica, niente doppioni di Info (copia indirizzo, Google Maps) (${items.join(" | ")})`); }
   { const box = await s.getByTestId("altro-menu").boundingBox(); ok(!!box && box.y >= 0 && box.x >= 0 && box.x + box.width <= 390, "menu Altro: tutto dentro lo schermo"); }
   await s.screenshot({ path: `${OUT}/60b-scheda-menu-altro.png`, caret: "initial" });
+  // "Ti porto qui" (proposta 105): "Regalalo" apre tre frasi fisse; una frase fa partire la condivisione del telefono.
+  if (await s.getByTestId("altro-regalo").count()) {
+    await s.getByTestId("altro-regalo").click();
+    ok((await s.getByTestId("regalo-scelte").getByRole("menuitem").allTextContents()).map((t) => t.replace(/🎁\s*/, "").trim()).join(" | ") === "«Ti porto qui» | «Andiamoci insieme» | «Offro io»", "regalo (105): 'Regalalo' mostra le tre frasi fisse");
+    { const box = await s.getByTestId("altro-menu").boundingBox(); ok(!!box && box.y >= 0 && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, "regalo (105): il menu con le frasi resta dentro lo schermo"); }
+    await s.screenshot({ path: `${OUT}/60c-scheda-regalo.png`, caret: "initial" });
+    await s.evaluate(() => { window.__regalo = null; navigator.share = async (d) => { window.__regalo = d; }; });
+    await s.getByTestId("regalo-porto").click();
+    await s.waitForFunction(() => window.__regalo != null, null, { timeout: 5000 }).catch(() => {});
+    const sh = await s.evaluate(() => window.__regalo);
+    ok(!!sh && ((sh.text.startsWith("🎁 Ti porto qui: ") && sh.url.includes("regalo=porto")) || (sh.url.startsWith("https://www.google.com/maps") && !sh.text.includes("🎁"))) && (await s.getByTestId("altro-menu").count()) === 0, `regalo (105): parte la condivisione con la frase e il link (${sh?.url ?? "nessuna"})`);
+    await s.getByTestId("altro-apri").click();
+    ok((await s.getByTestId("altro-regalo").count()) === 1 && (await s.getByTestId("regalo-scelte").count()) === 0, "regalo (105): riaperto il menu, di nuovo 'Regalalo' chiuso");
+  } else ok(false, "regalo (105): 'Regalalo' nel menu Altro");
   await s.getByRole("button", { name: "Chiudi il menu" }).click({ position: { x: 10, y: 10 } });
   ok((await s.getByTestId("altro-menu").count()) === 0, "menu Altro: si chiude toccando fuori");
   await apriDettagli(s);
@@ -13728,7 +13758,7 @@ else {
     const vuoti = ["siamo 4 coppie", "siamo in 8 coppie", "siamo 12 adulti e 6 bambini", "siamo 3 famiglie da 4"].filter((f) => bk7.parseBooking(f).people != null);
     ok(vuoti.length === 0 && bk7.parseBooking("per 2 sushi").people === 2 && bk7.parseBooking("in 4 una trattoria").people === 4 && bk7.parseBooking("tavolata da 15").people === 15, `tavolate: coppie, famiglie e adulti+bambini non diventano persone; "per 2 sushi" e "tavolata da 15" sì (${vuoti.join(" | ")})`);
     const src = (await import("node:fs")).readFileSync(new URL("../../src/app/assistente/assistente-view.tsx", import.meta.url), "utf8");
-    ok(src.includes("personeVere={false}") && src.includes("gruppo={c.bookingMode ? c.booking?.people"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N'"); }
+    ok(src.includes("personeVere={false}") && src.includes("gruppo={gruppoDallaChat(c)}") && src.includes("personeDallaRicerca(m.text"), "tavolate: nell'assistente dalla frase solo le regole del locale, mai 'Siete in N', col controllo stretto come la mappa (nono revisore)"); }
   const P = (a, b, c) => tv.pezziTavolate(tv.pulisciTavolate(a, b, c, "2026-11-28T10:00:00Z")).join(" · ");
   ok(P(14, 10, 48) === "Tavolate fino a 14 · caparra da 10 persone · disdetta gratis 48 ore prima", `tavolate: la riga intera (${P(14, 10, 48)})`);
   ok(P(null, 0, null) === "Senza caparra" && P(null, null, 24) === "Disdetta gratis 24 ore prima", "tavolate: un pezzo solo, con la maiuscola");
@@ -13745,6 +13775,9 @@ else {
   ok(!/sicur|garant|rimbors|€|euro/i.test(P(14, 10, 48) + P(null, 0, 24)), "tavolate: mai importi né garanzie (dice solo la regola)");
   { const bk = await import(new URL("../../src/lib/booking.ts", import.meta.url).href);
     const pr = (q) => tv.personeDallaRicerca(q, (t) => bk.parseBooking(t));
+    // Nono revisore 2/12: la capienza del locale e i tempi di consegna non sono persone, nemmeno per il foglio Prenota.
+    { const cap = ["in un posto con 12 coperti", "un posto piccolo, max 20 coperti", "posto da 12 coperti", "consegna in 30", "pronto in 20"].filter((q) => bk.parseBooking(q).people != null || pr(q) != null);
+      ok(cap.length === 0 && bk.parseBooking("prenota per 4 coperti").people === 4 && bk.parseBooking("gruppo di 10 persone").people === 10 && bk.parseBooking("cena con 10 persone").people === 10 && bk.parseBooking("da 4 persone").people === 4, `tavolate: capienza e consegna non sono persone, "per 4 coperti" sì (${cap.join(" | ")})`); }
     const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10, "cena per 30 a testa": null, "festa per 18 anni": null, "compleanno per 18 anni in 12": 12, "tavolo per 4 domani alle 21": 4, "tavolata da 15 a Monti": 15, "siamo 12 venerdì": 12, "gruppo di 10 persone": 10, "tavolo da 4 stasera": 4, "siamo 30enni": null, "gruppo da 20 euro": null, "trattoria per 30 a cranio a Roma": null, "cena per 25 a coppia": null, "menu degustazione per 12 portate": null, "per 30 ciascuno": null, "per 30 dollari": null, "per 15 giorni": null, "per 3 notti": null, "vino per 12 bottiglie": null, "pizza per 10 pezzi": null, "per 25 enne": null, "tavolo 12": null, "per 6 ore": null, "ristorante per 8, zona Prati": 8, "cena per 10 amici": 10, "aperitivo per 6 in Trastevere": 6, "per 10 sabato sera": 10 };
     // Quarto revisore 28/11 sera: "Siete in N" solo con una parola di persone; queste frasi ora non danno la riga (occasione persa, mai inventata).
     const PERSI_TAV = new Set(["trattoria per 8 a Monti", "compleanno per 18 anni in 12", "tavolo per 4 domani alle 21", "ristorante per 8, zona Prati", "aperitivo per 6 in Trastevere", "per 10 sabato sera"]);

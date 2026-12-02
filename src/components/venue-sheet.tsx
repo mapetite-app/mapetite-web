@@ -1,7 +1,7 @@
 "use client";
 
 import { tagLabel, isStateTag } from "@/lib/tags";
-import { Lock, X, Quote, Navigation, Globe, Phone, Check, Share, Share2, Footprints, CalendarCheck, Ellipsis, UsersRound, Store, ExternalLink, MapPin, Clock, Pencil, BadgeCheck, ChevronRight, Sparkles } from "lucide-react";
+import { Lock, X, Quote, Navigation, Globe, Phone, Check, Share, Share2, Footprints, CalendarCheck, Ellipsis, UsersRound, Store, ExternalLink, MapPin, Clock, Pencil, BadgeCheck, ChevronRight, Sparkles, Gift } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SchedaVisitaContext, type SchedaVisita } from "@/components/scheda-visita";
 import { useBeta, useOptIn, useVariant } from "@/lib/beta";
@@ -11,6 +11,7 @@ import { isUuid } from "@/lib/gruppi";
 import { bookingMakesSense } from "@/lib/bookable";
 import SchedaCarosello from "@/components/scheda-carosello";
 import AmiciQuiBox, { type FriendPerson } from "@/components/amici-qui-box";
+import { REGALI, conRegalo, testoRegalo, type Regalo } from "@/lib/regalo";
 import { conConsigliatoDa, mapetiteShareUrl, mioNome, nomeNeiLinkAcceso, sceltaNomeFatta, setNomeNeiLink, type MioNome } from "@/lib/share-place";
 import { messaggioGrazie } from "@/lib/consigliato-da";
 import { isGem } from "@/lib/gem";
@@ -393,16 +394,22 @@ export default function VenueSheet({
     });
     return () => cancelAnimationFrame(raf);
   });
-  const share = async () => {
+  // "Ti porto qui" (proposta 105): dal menu Altro si sceglie una frase fissa e parte la condivisione del telefono.
+  const [regaloOpen, setRegaloOpen] = useState(false);
+  const share = async (regalo?: Regalo) => {
     signal("condividi");
+    if (regalo) trackFeature("regalo_posto", { tipo: regalo });
     // Link Mapetite (pagina pubblica con il verdetto); se non si può creare, Google Maps.
     // Proposta 58: con il proprio primo nome ("da=Giulia"), già letto all'apertura della scheda, solo se il profilo
     // è pubblico o si ha almeno un amico, e se non l'hai tolto ("Togli" qui sotto). Mai un'attesa in più al tocco.
     const mapetiteUrl = await mapetiteShareUrl({ ...venue, lat, lng });
     const conNome = mapetiteUrl != null && mio?.nelLink === true;
-    const url = mapetiteUrl ? conConsigliatoDa(mapetiteUrl, conNome && nomeAcceso ? mio.nome : null) : mapsUrl;
+    const conDa = mapetiteUrl ? conConsigliatoDa(mapetiteUrl, conNome && nomeAcceso ? mio.nome : null) : null;
+    // Il regalo vive solo nel link Mapetite (la pagina pubblica mostra la frase): senza, si manda il link di Google Maps.
+    const url = conDa ? (regalo ? conRegalo(conDa, regalo) : conDa) : mapsUrl;
     if (conNome) { setRigaNome(true); if (!sceltaNomeFatta()) setNomeNeiLink(nomeAcceso); }
-    const base = verdict?.trim() ? `${name} — ${verdict.trim()}` : name;
+    // Revisore della 105: senza il link Mapetite chi riceve non vedrebbe il regalo; niente frase, si manda il posto e basta.
+    const base = regalo && conDa ? testoRegalo(regalo, name) : verdict?.trim() ? `${name} — ${verdict.trim()}` : name;
     const text = mapetiteUrl ? `${base} · su Mapetite` : base;
     try {
       if (typeof navigator.share === "function") {
@@ -880,7 +887,7 @@ export default function VenueSheet({
     const quickVisit = !isSaved && onQuickSave ? onQuickSave : null;
     const altroMenu = (
       <>
-                <button type="button" aria-label="Chiudi il menu" className="fixed inset-0 z-20 cursor-default" onClick={() => setMenuOpen(false)} />
+                <button type="button" aria-label="Chiudi il menu" className="fixed inset-0 z-20 cursor-default" onClick={() => { setMenuOpen(false); setRegaloOpen(false); }} />
                 <div role="menu" data-testid="altro-menu" className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-card border border-border bg-surface py-1 shadow-float">
                   {quickVisit && saveSlot && (
                     <button role="menuitem" type="button" data-testid="altro-ci-sono-stato" onClick={() => { setMenuOpen(false); quickSaveTag("Già visitato"); }} className={menuItem}>
@@ -897,6 +904,23 @@ export default function VenueSheet({
                     >
                       <UsersRound size={18} className="shrink-0 text-brand" aria-hidden /> Proponi in una lista di gruppo
                     </Link>
+                  )}
+                  {/* "Ti porto qui" (proposta 105): regalare il posto con una frase fissa. Mai su un posto col lucchetto. */}
+                  {shareOn && !(isSaved && venue.soloPerMe) && (
+                    regaloOpen ? (
+                      <div data-testid="regalo-scelte" className="border-y border-border bg-brand/5 py-1">
+                        <p className="px-4 pb-1 pt-2 font-display text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted">Regalalo con</p>
+                        {(Object.keys(REGALI) as Regalo[]).map((r) => (
+                          <button key={r} role="menuitem" type="button" data-testid={`regalo-${r}`} onClick={() => { setMenuOpen(false); setRegaloOpen(false); void share(r); }} className={menuItem}>
+                            <span aria-hidden className="w-[18px] shrink-0 text-center">🎁</span> «{REGALI[r]}»
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <button role="menuitem" type="button" data-testid="altro-regalo" onClick={() => setRegaloOpen(true)} className={menuItem}>
+                        <Gift size={18} className="shrink-0 text-brand" aria-hidden /> Regalalo
+                      </button>
+                    )
                   )}
                   {/* "Modifica tag e nota" qui solo se la scheda non mostra già "Modifica" sotto "Le tue note" (niente doppioni, collaudo del 22/10). */}
                   {canEdit && !showPersonalBlock && (
@@ -1004,7 +1028,7 @@ export default function VenueSheet({
               {/* Condividi e Altro: tondi sulla foto, a destra (mockup A). Una sola volta ciascuno. */}
               <div className="absolute right-4 top-[calc(env(safe-area-inset-top,0px)+1rem)] flex gap-2" data-testid="azioni-scheda">
                 {shareOn && (
-                  <button type="button" onClick={share} aria-label={`Condividi ${name}`} className={roundBtn}>
+                  <button type="button" onClick={() => void share()} aria-label={`Condividi ${name}`} className={roundBtn}>
                     <Share size={18} aria-hidden />
                   </button>
                 )}
@@ -1014,7 +1038,7 @@ export default function VenueSheet({
                   aria-label="Altro"
                   aria-expanded={menuOpen}
                   aria-haspopup="menu"
-                  onClick={() => setMenuOpen((o) => !o)}
+                  onClick={() => { setRegaloOpen(false); setMenuOpen((o) => !o); }}
                   className={menuOpen ? `${ROUND} bg-brand text-white` : roundBtn}
                 >
                   <Ellipsis size={19} aria-hidden />
@@ -1533,7 +1557,7 @@ export default function VenueSheet({
         {shareOn && (
           <button
             type="button"
-            onClick={share}
+            onClick={() => void share()}
             aria-label={`Condividi ${name}`}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-brand shadow-card active:scale-95"
           >
