@@ -70,7 +70,7 @@ export function PostoRiga({ spot, verdict = null, showState = true }: { spot: Sp
 }
 
 /** Card a tutta altezza per il feed (stile Places: fondo scuro, nome grande, tipo in maiuscoletto). */
-export function PostoCard({ spot, verdict = null }: { spot: Spot; verdict?: string | null }) {
+export function PostoCard({ spot, verdict = null, di = null }: { spot: Spot; verdict?: string | null; di?: string | null }) {
   const visited = !!spot.tags?.includes("Già visitato");
   const city = cityFromAddress(spot.address);
   const kind = categoryLabel(spot.category);
@@ -94,6 +94,8 @@ export function PostoCard({ spot, verdict = null }: { spot: Spot; verdict?: stri
           {visited ? "✓ Provato" : "📌 Vuole provarlo"}
         </span>
         {city && <span className="truncate text-xs font-sans text-white/75">{city}</span>}
+        {/* In home (2/12, "Dai tuoi amici"): di chi è il posto, perché la card sta fuori dal gruppo della persona. */}
+        {di && <span data-testid="card-attivita-di" className="ml-auto shrink-0 truncate text-xs font-sans font-semibold text-white">di {di}</span>}
       </span>
     </Link>
   );

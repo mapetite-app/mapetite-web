@@ -5934,6 +5934,21 @@ else {
   ok((await sp.getByTestId("profilo-social-in-arrivo").count()) === 0 && (await sp.locator("#pubblico").count()) === 0 && await sp.getByTestId("profilo-altro").isVisible(), "social in arrivo: nel profilo nessuna riga 'Profilo pubblico · In arrivo', il profilo si apre lo stesso");
   ok(await sp.locator("nav").first().getByRole("link", { name: "Amici" }).getAttribute("href") === "/amici", "barra in basso: voce 'Amici'");
 
+  // "Dai tuoi amici" in home (2/12, blocco Scoperta): i posti di chi segui (Giulia), uno per posto, i provati prima;
+  // niente posti di chi non segui (Marco) né quelli che ho già.
+  await setSocial(soctx, { ...social, miei: ["44444444-0000-4000-8000-000000000007"] });
+  await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
+  await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  { const ha = sp.getByTestId("home-amici");
+    const nomi = await ha.getByTestId("card-attivita").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent));
+    ok(await ha.isVisible() && JSON.stringify(nomi) === '["Trattoria del Vicolo","Bar Nero"]' && (await ha.getByTestId("card-attivita-di").first().textContent()) === "di Giulia" && (await ha.getByTestId("card-attivita-verdetto").first().textContent())?.includes("Cucina romana") && (await ha.getByTestId("home-amici-tutti").getAttribute("href")) === "/amici",
+      `home: 'Dai tuoi amici' con i posti di chi segui che non ho, i provati prima, di chi e verdetto (${JSON.stringify(nomi)})`);
+    await sp.screenshot({ path: `${OUT}/home-amici.png`, caret: "initial" }); }
+  await setSocial(soctx, { ...social, seguo: [] });
+  await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await sp.getByTestId("home-amici").count()) === 0, "home: senza persone seguite niente 'Dai tuoi amici'");
+  await soctx.clearCookies({ name: "e2e_gusto" });
+
   // Profilo pubblico da chi non ha l'account (link condiviso).
   await setSocial(soctx, social);
   await soctx.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);

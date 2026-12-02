@@ -15,6 +15,7 @@ import BookingReminder from "@/components/booking-reminder";
 import DomandaSettimanale from "@/components/domanda-settimanale";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { isWanted } from "@/lib/tags";
+import HomeAmici from "@/components/home-amici";
 
 type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null } | null };
 
@@ -140,6 +141,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         </div>
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
+
+        {(userId || utenteFinto) && <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} />}
 
         {saved.total > 0 && (
           <section data-testid="home-salvati" className="mt-6 flex items-center gap-3 rounded-card border border-border bg-white p-3 shadow-sm">
