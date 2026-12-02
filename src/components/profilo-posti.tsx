@@ -51,10 +51,11 @@ type Filtro = "tutti" | "provati" | "da-provare" | "in-comune";
 
 type SalvaStato = "salvo" | "errore";
 
-function Titolo({ id, children, extra = null }: { id: string; children: React.ReactNode; extra?: React.ReactNode }) {
+function Titolo({ id, children, extra = null, mio = false }: { id: string; children: React.ReactNode; extra?: React.ReactNode; mio?: boolean }) {
   return (
     <div className="mb-2 flex items-baseline justify-between gap-2">
-      <h2 id={id} className="font-title text-xl font-semibold text-brand">{children}</h2>
+      {/* Sul proprio profilo (2/12) i titoli hanno il colore del testo, come gli altri titoli di /profilo. */}
+      <h2 id={id} className={`font-title text-xl font-semibold ${mio ? "text-text" : "text-brand"}`}>{children}</h2>
       {extra}
     </div>
   );
@@ -242,7 +243,7 @@ export default function ProfiloPosti({
     <div data-testid="profilo-posti">
       {liked.length > 0 && (
         <section className="mt-6" aria-labelledby="piaciuti-titolo" data-testid="profilo-piaciuti">
-          <div className="px-4"><Titolo id="piaciuti-titolo">{isMe ? "I tuoi preferiti" : "I suoi preferiti"}</Titolo></div>
+          <div className="px-4"><Titolo mio={isMe} id="piaciuti-titolo">{isMe ? "I tuoi preferiti" : "I suoi preferiti"}</Titolo></div>
           {/* Revisore 14/11 (secondo giro): un solo preferito senza foto non vale una card larga con il fondo grigio vuoto:
               riga compatta come nella lista, con il 👍. Da 2 in su, le card. */}
           {liked.length === 1 ? (
@@ -285,7 +286,7 @@ export default function ProfiloPosti({
 
       {raccolte.length > 0 && (
         <section className="mt-6" aria-labelledby="raccolte-titolo" data-testid="profilo-raccolte-sezione">
-          <div className="px-4"><Titolo id="raccolte-titolo">Raccolte</Titolo></div>
+          <div className="px-4"><Titolo mio={isMe} id="raccolte-titolo">Raccolte</Titolo></div>
           <ul data-testid="profilo-raccolte" className="flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
             {raccolte.map((r) => {
               const c = copertine[r.name];
@@ -312,7 +313,7 @@ export default function ProfiloPosti({
 
       {resto.length + comuni.length > 0 && (
         <section className="mt-6 px-4" aria-labelledby="posti-titolo" data-testid="profilo-lista">
-          <Titolo id="posti-titolo">I {suoi} posti</Titolo>
+          <Titolo mio={isMe} id="posti-titolo">I {suoi} posti</Titolo>
           {all.length > CERCA_DA && (
             <label className="mb-2 flex min-h-11 items-center gap-2 rounded-pill border border-border bg-white px-4 focus-within:border-brand">
               <Search size={16} aria-hidden className="shrink-0 text-text-muted" />

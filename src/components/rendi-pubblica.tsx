@@ -65,9 +65,6 @@ export default function RendiPubblica({
       >
         <Globe size={16} aria-hidden /> Fai vedere la tua mappa
       </button>
-      <span data-testid="profilo-privato" className="inline-flex min-h-11 shrink-0 items-center gap-1 px-1 text-[13px] text-text-muted">
-        <Lock size={13} aria-hidden /> Ora è privata
-      </span>
 
       {aperto && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center" data-testid="rendi-pubblica-foglio">
@@ -76,7 +73,7 @@ export default function RendiPubblica({
             role="dialog"
             aria-modal="true"
             aria-labelledby="rendi-pubblica-titolo"
-            className="relative flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-y-auto rounded-t-[24px] bg-white px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3 shadow-float"
+            className="relative flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-y-auto rounded-t-[24px] bg-white px-4 pt-3 shadow-float"
           >
             <span aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
             <h3 id="rendi-pubblica-titolo" className="font-title text-[22px] leading-tight text-text">La tua mappa, per gli amici</h3>
@@ -124,7 +121,7 @@ export default function RendiPubblica({
 
             {errore && <p role="alert" data-testid="rendi-pubblica-errore" className="mt-3 text-sm text-error">{errore}</p>}
 
-            <div className="mt-4 flex flex-col gap-2">
+            <div className="sticky bottom-0 -mx-4 mt-4 flex flex-col gap-2 border-t border-border bg-white px-4 pt-3">
               <button
                 type="button"
                 data-testid="rendi-pubblica-si"
@@ -141,6 +138,7 @@ export default function RendiPubblica({
               >
                 Non ora
               </button>
+              <span aria-hidden className="block h-[calc(4px+env(safe-area-inset-bottom))]" />
             </div>
           </div>
         </div>

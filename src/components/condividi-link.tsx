@@ -63,7 +63,7 @@ export default function CondividiLink({
       className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-display font-semibold active:scale-95 transition-transform duration-150 ${cls} ${className}`}
     >
       <Share2 size={16} aria-hidden className="shrink-0" />
-      <span role={copied ? "status" : undefined}>
+      <span role={copied ? "status" : undefined} className="whitespace-nowrap">
         {copied === "ok" ? "✓ Link copiato" : copied === "errore" ? "Copia non riuscita" : label}
       </span>
     </button>

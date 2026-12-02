@@ -5947,6 +5947,24 @@ else {
   await setSocial(soctx, { ...social, seguo: [] });
   await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
   ok((await sp.getByTestId("home-amici").count()) === 0, "home: senza persone seguite niente 'Dai tuoi amici'");
+  // "Fai vedere la tua mappa" (2/12): da privato, sul profilo con almeno un posto; il foglio non propone niente
+  // dall'email (revisore 2/12: la parte prima della @ diventava pubblica), i pulsanti restano in vista.
+  await soctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "marco.rossi+test@example.com", saved: [{ created_at: "2026-10-10", tags: ["Da provare"], note: null, places: { id: "00000000-0000-4000-8000-000000000301", name: "Bar Prova", category: "bar", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } }], reviews: [] })), url: BASE }]);
+  await sp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+  { const btn = sp.getByTestId("rendi-pubblica");
+    ok(await btn.isVisible() && (await sp.getByTestId("profilo-condividi-mappa").count()) === 0, "profilo privato: 'Fai vedere la tua mappa' al posto di Condividi");
+    await btn.click();
+    const f = sp.getByTestId("rendi-pubblica-foglio");
+    await f.waitFor({ timeout: 3000 }).catch(() => {});
+    const si = await sp.getByTestId("rendi-pubblica-si").boundingBox();
+    ok(await f.isVisible() && (await sp.getByTestId("rendi-pubblica-handle").inputValue()) === "" && (await sp.getByTestId("rendi-pubblica-nome").inputValue()) === "" && (await sp.getByTestId("rendi-pubblica-vedono").locator("li").count()) >= 5 && !!si && si.y + si.height <= 844,
+      `profilo privato: il foglio non propone niente dall'email, dice cosa vedono gli altri, 'Rendi pubblica' in vista (${Math.round((si?.y ?? 0) + (si?.height ?? 0))})`);
+    await sp.getByTestId("rendi-pubblica-handle").fill("ab");
+    await sp.getByTestId("rendi-pubblica-si").click();
+    ok(((await sp.getByTestId("rendi-pubblica-errore").textContent().catch(() => "")) ?? "").includes("da 3 a 20"), "profilo privato: @nome troppo corto → errore chiaro, niente salvataggio");
+    await sp.screenshot({ path: `${OUT}/profilo-rendi-pubblica.png`, caret: "initial" });
+    await sp.keyboard.press("Escape"); }
+  await soctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "tester@example.com", saved: [], reviews: [] })), url: BASE }]);
   await soctx.clearCookies({ name: "e2e_gusto" });
 
   // Profilo pubblico da chi non ha l'account (link condiviso).

@@ -37,7 +37,7 @@ import { amatiValidi } from "@/lib/tipi-locale";
 import { ATMOSPHERES, CUISINES, OCCASIONS, PRICE_RANGES } from "@/lib/preferences";
 import { pulisciMappa, SCOPERTE, tipoDa } from "@/lib/mappa-gusto";
 import { cityFromAddress } from "@/lib/city";
-import { cleanHandle, profilePath } from "@/lib/handle";
+import { profilePath } from "@/lib/handle";
 import PersoneNascoste from "@/components/persone-nascoste";
 import { personeNascoste, type PersonaNascosta } from "@/lib/moderazione-server";
 
@@ -413,17 +413,17 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
           ))}
         </nav>
         {/* Una sola azione forte (2/12): condividere la propria mappa. Da privato, la stessa riga porta all'interruttore. */}
-        {!("stato" in social) && (
+        {!("stato" in social) && mieiPosti.length > 0 && (
           <div className="mt-2 flex gap-2" data-testid="profilo-azioni">
             {pubblico ? (
               <>
-                <CondividiLink path={profilePath(pubblico)} cosa="profilo" title={`${name} su Mapetite`} text="Ecco i miei posti preferiti su Mapetite" testId="profilo-condividi" variant="solid" label="Condividi la mia mappa" className="flex-1" />
+                <CondividiLink path={profilePath(pubblico)} cosa="profilo" title={`${name} su Mapetite`} text="Ecco i miei posti preferiti su Mapetite" testId="profilo-condividi-mappa" variant="solid" label="Condividi mappa" className="flex-1" />
                 <Link href={profilePath(pubblico)} data-testid="come-ti-vedono-link" className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-border bg-white px-4 text-sm font-display font-semibold text-brand active:scale-[0.98]">
                   <Globe size={15} aria-hidden /> Anteprima
                 </Link>
               </>
             ) : (
-<RendiPubblica userId={user.id} handleIniziale={social.handle ?? (cleanHandle(fromEmail).length >= 3 ? cleanHandle(fromEmail) : "")} nomeIniziale={social.display_name ?? name} />
+<RendiPubblica userId={user.id} handleIniziale={social.handle ?? ""} nomeIniziale={social.display_name ?? ""} />
             )}
           </div>
         )}
@@ -432,7 +432,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
       {senzaGusto && cardGusto}
       {/* I miei posti (2/12): la cosa principale del profilo. */}
       {mieiPosti.length > 0 ? (
-        <div className="-mx-4 -mt-4 mb-6">
+        <div className="-mx-4 -mt-2 mb-6">
           <ProfiloPosti
             isMe
             viewer={user.id}
@@ -486,7 +486,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
           </Link>
           {ranks ? (
             <a href="#classifica" data-testid="tessera-classifica" className={TILE_CLASS}>
-              <TileBody icon={<Trophy {...icon} />} label="Classifica" count={classificaRows.length} sub="I tuoi preferiti" invito="Vota il primo posto" />
+              <TileBody icon={<Trophy {...icon} />} label="Classifica" count={classificaRows.length} sub="La tua top" invito="Vota il primo posto" />
             </a>
           ) : (
             <a href="#ricerche" data-testid="tessera-ricerche" className={TILE_CLASS}>
