@@ -3729,7 +3729,8 @@ else {
       // Semplificare 5 (17/10): la carta del gusto è una tessera, le liste di gruppo stanno solo in Amici.
       // Revisore 2/11 (quarto giro): senza prenotazioni la tessera "Prenotazioni" non c'è (resta in Impostazioni): 5 tessere.
       // Revisore 2/11 (terzo giro): la carta del gusto non è più una tessera (doppione di "Il tuo gusto" sotto i numeri): 4 tessere.
-      ok(await cose.isVisible() && (await cose.locator("a").count()) === 4 && (await cose.getByTestId("profilo-carta-gusto").count()) === 0 && (await cose.getByTestId("profilo-gruppi").count()) === 0 && (await cose.getByTestId("profilo-prenotazioni").count()) === 0, `profilo: griglia 'Le mie cose' con 4 tessere (senza Prenotazioni vuota né la carta del gusto), senza liste di gruppo (${await cose.locator("a").count()})`);
+      // 2/12: con almeno una raccolta le copertine stanno in cima ("I miei posti"), la tessera Raccolte sparisce: 3 tessere.
+      ok(await cose.isVisible() && (await cose.locator("a").count()) === 3 && (await cose.getByTestId("tessera-raccolte").count()) === 0 && (await cose.getByTestId("profilo-carta-gusto").count()) === 0 && (await cose.getByTestId("profilo-gruppi").count()) === 0 && (await cose.getByTestId("profilo-prenotazioni").count()) === 0, `profilo: griglia 'Le mie cose' con 3 tessere (senza Raccolte, già in cima, né Prenotazioni vuota né la carta del gusto), senza liste di gruppo (${await cose.locator("a").count()})`);
       // Revisore 2/11 (terzo giro): sotto i numeri "Il tuo gusto" con 3 pillole vere dal profilo (cucina, occasione, prezzo)
       // che aprono la mappa del gusto; la carta da condividere è il link piccolo "Condividi". Il terzo inferiore non è vuoto.
       // Revisore 2/11 (sesto giro): la scheda era vuota (solo un link doppione). Ora 4 pillole vere (cucina, occasione,
@@ -3741,12 +3742,12 @@ else {
         ok(JSON.stringify(pill) === '["🍝 Romana","❤️ Cena romantica","🕯️ Intima","€€ nella media"]' && (await gs.getByTestId("profilo-gusto-mappa").textContent())?.trim() === "Modifica" && (await gs.getByTestId("profilo-gusto-mappa").getAttribute("href")) === "/me" && (await gs.getByTestId("profilo-carta-gusto").getAttribute("href")) === "/profilo/gusto" && (await gs.locator("a").count()) === 2 && (await gs.getByText("La tua mappa del gusto").count()) === 0 && !!tb && !!mb && !!cb && Math.abs((mb.y + mb.height / 2) - (tb.y + tb.height / 2)) < 8 && Math.abs((cb.y + cb.height / 2) - (tb.y + tb.height / 2)) < 8 && (await p.getByText("Il tuo gusto", { exact: true }).count()) === 1,
           `profilo: 'Il tuo gusto' con 4 pillole vere, 'Modifica' e 'Condividi' sulla riga del titolo, niente link doppione (${pill.join(" | ")})`);
         ok(!!gb && !!nb && !!hb && nb.y >= hb.y + hb.height - 2 && nb.y + nb.height <= gb.y && nb.height <= 50 && (await p.getByTestId("guida-contatori").evaluate((el) => !!el.closest("header"))) && gb.height > nb.height,
-          `profilo: i numeri compatti nell'intestazione sotto il nome, il gusto è il blocco principale (numeri ${Math.round(nb?.height ?? -1)} px, gusto ${Math.round(gb?.height ?? -1)} px)`);
+          `profilo: i numeri compatti nell'intestazione sotto il nome, il gusto è un blocco sotto (numeri ${Math.round(nb?.height ?? -1)} px, gusto ${Math.round(gb?.height ?? -1)} px)`);
         const fondo = await p.evaluate(() => { const nav = [...document.querySelectorAll("nav")].map((n) => n.getBoundingClientRect()).filter((r) => r.bottom >= innerHeight - 2 && r.height < 120)[0]; const el = document.querySelector("#altro")?.closest("div.rounded-card"); return { fine: Math.round(el?.getBoundingClientRect().bottom ?? 0), barra: Math.round(nav?.top ?? innerHeight) }; });
         ok(fondo.fine >= 844 * 0.62, `profilo: il terzo inferiore non è vuoto (contenuto fino a ${fondo.fine} px, barra a ${fondo.barra})`);
         await p.screenshot({ path: `${OUT}/s4-profilo.png`, caret: "initial" }); }
       // Revisore 1/11: la tessera "Raccolte" porta ai Salvati (lì le raccolte sono copertine), non a un doppione nel profilo.
-      ok((await cose.getByTestId("tessera-raccolte").getAttribute("href")) === "/mappa?vista=salvati" && (await cose.getByTestId("tessera-raccolte").textContent()).includes("4") && (await cose.getByTestId("profilo-diario").getAttribute("href")) === "/profilo/diario" && (await p.getByTestId("profilo-prenotazioni-link").getAttribute("href")) === "/prenotazioni" && (await cose.getByTestId("profilo-importa").getAttribute("href")) === "/importa", "profilo: tessere Raccolte (4, ai Salvati) · Diario · Importa con i loro ingressi; Prenotazioni in Impostazioni");
+      ok((await p.getByTestId("raccolta-pubblica-link").first().getAttribute("href"))?.startsWith("/mappa?vista=salvati&tag=") && (await cose.getByTestId("profilo-diario").getAttribute("href")) === "/profilo/diario" && (await p.getByTestId("profilo-prenotazioni-link").getAttribute("href")) === "/prenotazioni" && (await cose.getByTestId("profilo-importa").getAttribute("href")) === "/importa", "profilo: copertine delle raccolte ai Salvati filtrati · Diario · Importa con i loro ingressi; Prenotazioni in Impostazioni");
       // Revisore 1/11: il sottotitolo di Importa non si taglia.
       { const sub = await cose.getByTestId("profilo-importa").locator(".truncate").last().evaluate((el) => ({ t: el.textContent, tagliato: el.scrollWidth > el.clientWidth + 1 }));
         ok(sub.t === "Link e file" && !sub.tagliato, `profilo: tessera Importa con 'Link e file' intero (${JSON.stringify(sub)})`); }
@@ -3755,7 +3756,7 @@ else {
       // accanto al nome, sulla stessa riga ("Raccolte 4"), non piccolo in alto a destra.
       { const g = await cose.locator("a").evaluateAll((els) => { const box = els[0].parentElement.getBoundingClientRect(); const rs = els.map((e) => e.getBoundingClientRect()); const ultima = rs[rs.length - 1]; const righe = new Map(); for (const r of rs) righe.set(Math.round(r.top), (righe.get(Math.round(r.top)) ?? 0) + Math.round(r.width)); return { piene: [...righe.values()].every((w) => w >= box.width - 12), ultima: Math.round(ultima.width), griglia: Math.round(box.width) }; });
         ok(g.piene, `profilo: griglia 'Le mie cose' senza buchi, ogni fila piena (${JSON.stringify(g)})`);
-        const n = await cose.getByTestId("tessera-raccolte").evaluate((a) => { const t = a.querySelector("[data-testid=tessera-titolo]").getBoundingClientRect(); const q = a.querySelector("[data-testid=tessera-numero]")?.getBoundingClientRect(); return q ? { dx: Math.round(q.left - t.right), dy: Math.round(Math.abs(q.bottom - t.bottom)) } : null; });
+        const n = await cose.getByTestId("profilo-diario").evaluate((a) => { const t = a.querySelector("[data-testid=tessera-titolo]").getBoundingClientRect(); const q = a.querySelector("[data-testid=tessera-numero]")?.getBoundingClientRect(); return q ? { dx: Math.round(q.left - t.right), dy: Math.round(Math.abs(q.bottom - t.bottom)) } : null; });
         ok(!!n && n.dx >= 0 && n.dx <= 10 && n.dy <= 3, `profilo: il numero accanto al nome della tessera (${JSON.stringify(n)})`); }
       // Revisore 2/11 (quarto giro): tessere tutte alte uguali, titolo su una riga intero e alla stessa altezza nella fila.
       { const t = await cose.locator("a").evaluateAll((els) => els.map((a) => { const r = a.getBoundingClientRect(); const s = a.querySelector("[data-testid=tessera-titolo]"); const q = s?.getBoundingClientRect(); return { h: Math.round(r.height), top: Math.round(r.top), dy: q ? Math.round(q.top - r.top) : -1, righe: q ? Math.round(q.height / parseFloat(getComputedStyle(s).lineHeight)) : 0, tagliato: s ? s.scrollWidth > s.clientWidth + 1 : true, testo: s?.textContent }; }));
@@ -3764,7 +3765,7 @@ else {
       { ok(((await cose.getByTestId("profilo-diario").textContent()) ?? "").includes("2") && (await cose.getByTestId("profilo-diario").getByTestId("tessera-invito").count()) === 0, "profilo: Diario con 2 mostra il numero");
         // Revisore 2/11: titoli delle tessere in Inter medio, non Poppins grassetto accanto al serif dei numeri.
         const titoli = await cose.getByTestId("tessera-titolo").evaluateAll((els) => els.map((s) => { const c = getComputedStyle(s); return `${/Inter/i.test(c.fontFamily) && !/Poppins/i.test(c.fontFamily.split(",")[0]) ? "Inter" : c.fontFamily.split(",")[0]} ${c.fontWeight}`; }));
-        ok(titoli.length === 4 && titoli.every((x) => x === "Inter 500"), `profilo: titoli delle tessere in Inter medio (${[...new Set(titoli)].join(", ")})`); }
+        ok(titoli.length === 3 && titoli.every((x) => x === "Inter 500"), `profilo: titoli delle tessere in Inter medio (${[...new Set(titoli)].join(", ")})`); }
       // Stesso fondo carta di Salvati e Importa.
       ok(await p.locator("body").evaluate((m) => [...m.querySelectorAll("div")].some((d) => getComputedStyle(d).backgroundColor === "rgb(246, 247, 247)" && d.getBoundingClientRect().height > 600)), "profilo: fondo carta come Salvati");
       { const zero = { ...profilo, saved: profilo.saved.map((r) => ({ ...r, tags: (r.tags ?? []).filter((t) => t !== "Già visitato") })) };
@@ -3778,9 +3779,19 @@ else {
         await sctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify(profilo)), url: BASE }]);
         await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" }); }
       // Profilo corto (giro 1/11, correzione 10): in vista solo identità, numeri e "Le mie cose"; il resto in "Impostazioni", chiuso.
-      { const h = await p.evaluate(() => document.documentElement.scrollHeight); ok(h <= 844 * 1.6, `profilo corto: al massimo una schermata e mezza (${h}px, prima erano circa 5 schermate)`); }
+      // 2/12 (Lorenzo: "il profilo dove raccolgo tutti i locali"): non più "corto", ma i posti si vedono nella prima schermata.
+      { const t = await p.getByTestId("profilo-posti").evaluate((el) => Math.round(el.getBoundingClientRect().top)).catch(() => 9999); ok(t < 400, `profilo: i miei posti cominciano nella prima schermata (${t}px)`); }
+      // I miei posti: 4 raccolte con le emoji (nessuna immagine Mapbox in più), 6 righe (nessun preferito nei dati finti), Tutti/Provati/Da provare.
+      { const righe = await p.getByTestId("profilo-lista").getByTestId("posto-persona").count();
+        const nomi = await p.getByTestId("raccolta-pubblica-link").allInnerTexts();
+        ok(righe === 6 && nomi.length === 4 && (await p.getByTestId("raccolta-copertina-mappa").count()) === 0 && (await p.getByTestId("salva-anche-tu").count()) === 0 && (await p.getByTestId("filtro-provati").count()) === 1 && (await p.getByTestId("filtro-da-provare").count()) === 1 && (await p.getByTestId("filtro-in-comune").count()) === 0,
+          `profilo: 'I miei posti' con 4 raccolte senza mappa, 6 righe, niente Salva sui propri posti (${righe}, ${nomi.length})`);
+        await p.getByTestId("filtro-provati").click();
+        ok((await p.getByTestId("profilo-lista").getByTestId("posto-persona").count()) === 2, "profilo: la pillola Provati mostra i 2 provati");
+        await p.getByTestId("filtro-tutti").click();
+        ok((await p.getByTestId("profilo-lista").getByTestId("posto-persona").first().getAttribute("href"))?.startsWith("/locali/00000000-0000-4000-8000-0000000001"), "profilo: ogni posto apre la sua scheda"); }
       ok(!(await p.getByTestId("raccolte").isVisible()) && !(await p.getByTestId("profilo-premium").isVisible()) && !(await p.getByTestId("profilo-account").isVisible()) && !(await p.getByTestId("invito-mappa-gusto").isVisible()) && (await p.getByRole("link", { name: "I tuoi gusti →" }).count()) === 0, "profilo corto: raccolte, Premium, account e inviti non in vista finché non li apri");
-      ok(parseInt((await cose.getByTestId("tessera-raccolte").textContent()).match(/\d+/)?.[0] ?? "-1", 10) === (await p.getByTestId("raccolta").count()),"profilo: il numero della tessera 'Raccolte' è quello delle raccolte mostrate (giro 1/11, D47)");
+      ok((await p.getByTestId("raccolta-pubblica-link").count()) === (await p.getByTestId("raccolta").count()),"profilo: le copertine in cima sono le raccolte gestite in Impostazioni (giro 1/11, D47)");
       // Le cose secondarie stanno chiuse in "Impostazioni", una sola (revisore 1/11): la riga in fondo, niente ingranaggio in alto.
       ok((await p.getByTestId("profilo-impostazioni").count()) === 0 && (await p.getByLabel("Impostazioni", { exact: true }).count()) === 0 && (await p.getByText("Impostazioni", { exact: true }).count()) === 1 && !(await p.getByTestId("invita-amico").isVisible()) && !(await p.getByTestId("cosa-so-di-te").isVisible()), "profilo: una sola 'Impostazioni', in fondo e chiusa (niente ingranaggio doppione in alto)");
       await p.locator("#altro > summary").click();

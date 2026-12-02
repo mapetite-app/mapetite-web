@@ -64,6 +64,7 @@ type FakeSocial = {
   profili?: PublicProfile[];
   salvati?: PublicSaved[];
   seguo?: string[];
+  seguaci?: number; // quanti seguono chi guarda (solo i conteggi del proprio profilo)
   miei?: string[]; // UUID dei locali salvati da chi guarda ("In comune", "Salva anche tu")
   mio?: MySocial;
   creator?: CreatorInfo[];
@@ -290,6 +291,25 @@ export async function loadMySocial(userId: string): Promise<MySocial | InArrivo>
   }
   const d = data as Partial<MySocial> | null;
   return { handle: d?.handle ?? null, display_name: d?.display_name ?? null, bio: d?.bio ?? null, city: d?.city ?? null, is_public: d?.is_public === true };
+}
+
+// Seguaci e seguiti di chi apre il proprio profilo (2/12, "il profilo dove raccolgo tutti i locali"): due conteggi
+// sulla tabella follows (la regola follows_select_own lascia leggere i follow che riguardano chi guarda). Nei dati finti
+// del giro: seguiti = "seguo", seguaci = "seguaci" del cookie. Senza la tabella: null, i due numeri non compaiono.
+export async function loadMyFollowCounts(userId: string): Promise<{ seguaci: number; seguiti: number } | null> {
+  const f = await fake();
+  if (f === "in-arrivo") return null;
+  if (f) return { seguaci: f.seguaci ?? 0, seguiti: (f.seguo ?? []).length };
+  const supabase = await createClient();
+  const [a, b] = await Promise.all([
+    supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", userId),
+    supabase.from("follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", userId),
+  ]);
+  if (a.error || b.error) {
+    logMissing("follows (conteggi)", (a.error ?? b.error)!);
+    return null;
+  }
+  return { seguaci: a.count ?? 0, seguiti: b.count ?? 0 };
 }
 
 // ── Creator e critici (piano 5.6b) ───────────────────────────────────────────

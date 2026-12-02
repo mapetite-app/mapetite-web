@@ -81,6 +81,7 @@ export default function ProfiloPosti({
   verdetti,
   posizioni = {},
   raccolte = [],
+  senzaMappe = false,
 }: {
   isMe: boolean;
   viewer: string | null;
@@ -92,6 +93,8 @@ export default function ProfiloPosti({
   verdetti: Record<string, string>;
   posizioni?: Record<string, number>; // place_id → posizione nella sua classifica di quella città (1, 2, 3)
   raccolte?: RaccoltaPersona[];
+  // Il proprio profilo (2/12): copertine delle raccolte solo con le emoji, nessuna immagine Mapbox in più.
+  senzaMappe?: boolean;
 }) {
   // Proposta 91 (29/11): con la riga accesa i verdetti che parlano di glutine non si mostrano.
   const sulGlutine = useTestoGlutine();
@@ -199,7 +202,7 @@ export default function ProfiloPosti({
     return (
       <span
         data-testid="piaciuto-badge"
-        title={pos ? `N.${pos} nella sua classifica${citta ? ` di ${citta}` : ""}` : "Tra i suoi preferiti"}
+        title={pos ? `N.${pos} nella ${isMe ? "tua" : "sua"} classifica${citta ? ` di ${citta}` : ""}` : isMe ? "Tra i tuoi preferiti" : "Tra i suoi preferiti"}
         className="mt-0.5 inline-flex shrink-0 items-center rounded-pill bg-accent-light px-2 py-0.5 text-[12px] font-display font-semibold text-accent"
       >
         {pos ? `👍 N.${pos}` : "👍"}
@@ -291,7 +294,7 @@ export default function ProfiloPosti({
                   <Link href={r.href} data-testid="raccolta-pubblica-link" className="block active:scale-[0.98] transition-transform duration-150">
                     <span className={`relative block h-[96px] overflow-hidden rounded-[16px] border ${LINE} ${PAPER}`}>
                       <span aria-hidden className="absolute inset-0 flex items-center justify-center gap-1 text-[28px] leading-none">{c?.emoji.map((e) => <span key={e}>{e}</span>)}</span>
-                      {c && c.punti.length > 0 && (
+                      {!senzaMappe && c && c.punti.length > 0 && (
                         <MappaPunti punti={c.punti} w={148} h={96} margine={14} minPunti={3} angolo={ANGOLO_TONDO} testId="raccolta-copertina-mappa" dotTestId="raccolta-copertina-puntino">
                           <span aria-hidden className="absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white text-[15px] leading-none shadow-[0_1px_3px_rgba(0,0,0,0.18)]">{c.emoji[0]}</span>
                         </MappaPunti>

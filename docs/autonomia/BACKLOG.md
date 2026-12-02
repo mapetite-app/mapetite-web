@@ -17,6 +17,23 @@ Lorenzo, 2/12: "Mi sembra che stiamo lavorando a vuoto, non vedo progressi grafi
 - **Solo parti gratuite, in autonomia:** niente servizi o costi nuovi (Google e Mapbox nei tetti); tutto ciò che è gratuito si costruisce senza chiedere.
 - **Prima sessione che lavora:** giro di quello che esiste già (`/profilo`, `/u/…`, `/amici`, `/raccolte`, `/gruppi`, `/stasera`, `/prenotazioni`, home) con screenshot a 390×844, poi in questo file un piano dei tre blocchi diviso in passi da una sessione ciascuno, poi subito il primo passo del blocco 1.
 
+## PIANO DEI TRE BLOCCHI (sessione del 2/12 alle 22:05, dopo il giro dell'esistente)
+**Giro dell'esistente (390×844, screenshot in PR #232):** profilo = menu di impostazioni (gusto, tessere, Impostazioni) **senza nessun posto in vista**; la pagina pubblica `/u/…` ha già preferiti, raccolte e lista, ma solo per gli altri; `/amici` ha feed, ricerca persone, inviti e rubrica, ma con 7 utenti e 0 profili pubblici in produzione è vuoto; home ha "Per te" (tipi di posto, non posti); `/prenotazioni` è un elenco locale sul telefono; il foglio Prenota della scheda c'è (sito, telefono, messaggio). Liste di gruppo: "arrivano presto".
+**Blocco 1 — Social e profilo** (un passo per sessione):
+1. **FATTO (questa sessione):** `/profilo` = "la mia mappa": avatar, @nome, seguaci · seguiti, numeri, "Condividi la mia mappa" in un tocco (da privato: "Rendila pubblica"); subito sotto raccolte, preferiti e tutti i miei posti (Tutti / Provati / Da provare, ricerca oltre 15); gusto, tessere e Impostazioni sotto.
+2. Profilo pubblico per default al primo salvataggio (scelta chiara "Gli amici possono vedere la mia mappa", con nome scelto) e `@nome` proposto dall'email: senza questo il social resta vuoto.
+3. Seguaci e seguiti toccabili: elenco persone con Segui/Seguito; "Persone che potresti conoscere" (amici degli amici, creator).
+4. Feed di Amici rifatto come Places "People": "Giulia ha salvato X e altri 9", card grandi con verdetto, Salva in un tocco; stato vuoto con i creator.
+5. Lucchetto sui posti "Solo per me" nella mia lista; "Mi è piaciuto" 👍 dalla riga.
+**Blocco 2 — Scoperta:**
+1. Home "Esplora" sotto la barra: "Salvati dai tuoi amici", "Chicche vicino a te" (dal catalogo già in Supabase: voto alto e poche recensioni, zero Google), "Liste dei creator".
+2. "Perché per te" sulle card di Esplora (dai gusti e dai salvati, solo dati veri).
+3. Pagina di una lista curata con "Salva tutta la lista".
+**Blocco 3 — Prenotazione (solo strumenti gratuiti):**
+1. Tasto "Prenota" fisso nella scheda: link di prenotazione del locale se c'è, poi WhatsApp/telefono con messaggio precompilato; ogni richiesta finisce in "Le mie prenotazioni" (sul conto, non solo sul telefono).
+2. "Le mie prenotazioni" nel profilo come prossimo appuntamento; promemoria il giorno prima (avvisi push quando accesi, DA-FARE 8); "Com'è andata?" dopo.
+3. TheFork/Quandoo con disponibilità vera: DA DECIDERE LORENZO (DA-FARE 10).
+
 ## URGENTE — Tetto Mapbox (Lorenzo in chat, martedì 1/12 sera) — prima di ogni altra voce
 Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo), 15.000 oltre le gratuite, 91,50 $ addebitati. Già su `main` il 1/12: blocco di Mapbox nei browser dei test (`scripts/e2e/blocca-mapbox.mjs`) e tetto di 45.000 aperture al mese nell'app (`src/lib/mapbox-tetto.ts`, `/api/mapbox/apertura`).
 1. **Prima cosa della sessione:** applicare `supabase/migrations/20261201b_mapbox_tetto.sql` in produzione (solo aggiunta) e verificare: `select * from public.mapbox_uso` mostra 2026-12; un POST a `https://mapetite-web.vercel.app/api/mapbox/apertura` risponde con `aperture` e `tetto` (non `errore`). Senza la migrazione il tetto non conta (la mappa si apre comunque).

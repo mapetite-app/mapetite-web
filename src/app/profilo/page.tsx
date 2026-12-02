@@ -1,7 +1,7 @@
 import { createClient, getUser } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { BookOpen, CalendarCheck, ChevronDown, EyeOff, ChevronRight, Download, FolderHeart, Globe, History, IdCard, Lock, MessageSquareText, Repeat, Send, Settings, SlidersHorizontal, Sparkles, Store, Trophy } from "lucide-react";
+import { BookOpen, CalendarCheck, ChevronDown, EyeOff, ChevronRight, Download, FolderHeart, Globe, History, IdCard, MessageSquareText, Repeat, Send, Settings, SlidersHorizontal, Sparkles, Store, Trophy } from "lucide-react";
 import ProfiloSezione from "@/components/profilo-sezione";
 import { GRIGLIA_CLASS, TILE_CLASS, TileBody } from "@/components/profilo-tessera";
 import ProfiloRicerche from "@/components/profilo-ricerche";
@@ -15,7 +15,14 @@ import { zoneDeiSalvati } from "@/lib/salvati-zone";
 import { isWanted } from "@/lib/tags";
 import ProfiloSocial from "@/components/profilo-social";
 import InvitaAmico from "@/components/invita-amico";
-import { loadMyGems, loadMySocial, mioInvito } from "@/lib/social";
+import { loadMyFollowCounts, loadMyGems, loadMySocial, loadVerdetti, mioInvito } from "@/lib/social";
+import ProfiloPosti, { type PostoPersona } from "@/components/profilo-posti";
+import CondividiLink from "@/components/condividi-link";
+import Avatar from "@/components/avatar";
+import RendiPubblica from "@/components/rendi-pubblica";
+import { likedPlaces, recentVisited } from "@/lib/social-view";
+import { topByCity } from "@/lib/classifica";
+import { OPINION_DISLIKE } from "@/lib/tags";
 import { ScopritoreRiga } from "@/components/scopritore";
 import ProfiloClassifica, { type ClassificaRow } from "@/components/profilo-classifica";
 import { isMissingColumn } from "@/lib/classifica";
@@ -30,10 +37,7 @@ import { amatiValidi } from "@/lib/tipi-locale";
 import { ATMOSPHERES, CUISINES, OCCASIONS, PRICE_RANGES } from "@/lib/preferences";
 import { pulisciMappa, SCOPERTE, tipoDa } from "@/lib/mappa-gusto";
 import { cityFromAddress } from "@/lib/city";
-import { categoryLabel } from "@/lib/category-label";
-import { topTypes } from "@/lib/social-view";
-import { tipoPlurale } from "@/lib/scaffali-salvati";
-import { profilePath } from "@/lib/handle";
+import { cleanHandle, profilePath } from "@/lib/handle";
 import PersoneNascoste from "@/components/persone-nascoste";
 import { personeNascoste, type PersonaNascosta } from "@/lib/moderazione-server";
 
@@ -233,21 +237,11 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const pillole = pilloleGusto(gustoRow);
   // "I miei gusti" (5/11): i tipi di locale scelti dal catalogo ampio, dentro profiles.gusto.
   const amati = amatiValidi(pulisciMappa(gustoRow?.gusto, () => true).amati);
-  // Lucchetto "Solo per me" (proposta 59): i posti col lucchetto singolo (letti a parte: senza la colonna
-  // solo_per_me, migrazione 20261115f, nessuno) e le raccolte col lucchetto (20261116). Servono al lucchetto
-  // sulle copertine e a "Come ti vedono", che deve contare solo quello che vedono davvero gli altri.
-  const soloPromise: Promise<Set<string>> = fake
-    ? Promise.resolve(new Set(fake.saved.flatMap((r) => (r.places && r.solo_per_me === true ? [r.places.id] : []))))
-    : Promise.resolve(supabase.from("saved_places").select("place_id").eq("user_id", user.id).eq("solo_per_me", true)).then(({ data, error }) => {
-        if (error && !/solo_per_me/.test(error.message ?? "")) console.error("[profilo] lettura 'Solo per me' fallita:", error.message);
-        return new Set((data ?? []).map((r) => r.place_id as string));
-      });
   // Proposta 82, minore (24/11): le persone nascoste, per "Mostra di nuovo" in Impostazioni.
   const nascostiPromise: Promise<PersonaNascosta[]> = fake ? Promise.resolve(fake.nascosti) : personeNascoste(user.id).catch(() => []);
-  const [social, gems, codiceInvito, soloPerMe, raccoltePrivate, nascosti] = await Promise.all([socialPromise, gemsPromise, mioInvito(), soloPromise, loadRaccoltePrivate(user.id), nascostiPromise]);
+  const [social, gems, codiceInvito, raccoltePrivate, nascosti, follow] = await Promise.all([socialPromise, gemsPromise, mioInvito(), loadRaccoltePrivate(user.id), nascostiPromise, loadMyFollowCounts(user.id)]);
   const reviews = (reviewsRaw ?? []) as unknown as ReviewRow[];
 
-  const initial = (user.email ?? "?").charAt(0).toUpperCase();
   // Nome dall'email ("giulia@…"): con l'iniziale maiuscola, come un nome (revisore 2/11). Il nome scelto resta com'è.
   const fromEmail = (user.email ?? "").split("@")[0];
   const name = (!("stato" in social) && social.display_name) || (fromEmail ? fromEmail.charAt(0).toLocaleUpperCase("it") + fromEmail.slice(1) : "") || "Il mio profilo";
@@ -302,58 +296,36 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
     .filter((p) => p.visite >= POSTO_FISSO)
     .sort((a, b) => b.visite - a.visite || a.name.localeCompare(b.name, "it"));
 
-  // "Come ti vedono" (8/11): gli stessi numeri che legge chi apre /u/<nome> (provati, città, tipo che salvi di più).
-  // Revisore 16/11: solo i salvati che vedono davvero gli altri, come la vista salvati_pubblici: niente "Non fa per
-  // me", niente lucchetto "Solo per me", niente posti in una raccolta col lucchetto.
-  const visibili = saved.filter((r) => r.places && !r.tags?.includes("Non fa per me") && !soloPerMe.has(r.places.id) && !(r.tags ?? []).some((t) => raccoltePrivate.includes(t)));
-  const doneVisibili = visibili.filter((r) => r.tags?.includes(STATE_DONE)).length;
-  const citta = new Set(visibili.flatMap((r) => (r.places && r.tags?.includes(STATE_DONE) ? [cityFromAddress(r.places.address)] : [])).filter(Boolean)).size;
-  const tipoTop = topTypes(visibili.flatMap((r) => (r.places ? [{ category: r.places.category }] : [])), (c) => categoryLabel(c), 1, 1)[0]?.tipo ?? null;
   const pubblico = !("stato" in social) && social.is_public && social.handle ? social.handle : null;
-  const vedonoNumeri = [
-    // Stesse parole dei numeri del profilo pubblico ("Provati"); il tipo al plurale come negli scaffali dei Salvati.
-    { id: "provati", value: String(doneVisibili), label: doneVisibili === 1 ? "Provato" : "Provati" },
-    { id: "citta", value: String(citta), label: "Città" },
-    ...(tipoTop ? [{ id: "tipo", value: tipoPlurale(tipoTop), label: "Salvi di più" }] : []),
-  ];
+
+  // "I miei posti" (Lorenzo, 2/12: "il profilo dove raccolgo tutti i locali"): sul proprio profilo, subito sotto
+  // il nome, gli stessi blocchi che vedono gli amici sulla pagina pubblica (preferiti, raccolte, lista con Tutti /
+  // Provati / Da provare e la ricerca), ma con tutti i propri posti, anche quelli col lucchetto. Fuori solo i
+  // "Non fa per me". Zero chiamate Google: righe già lette, verdetti dalla cache di Mapetite.
+  const mieiPosti = saved.flatMap((r) =>
+    r.places && !r.tags?.includes(OPINION_DISLIKE)
+      ? [{ place_id: r.places.id, name: r.places.name, category: r.places.category, address: r.places.address, lat: r.places.lat ?? null, lng: r.places.lng ?? null, tags: r.tags ?? [], created_at: r.created_at }]
+      : [],
+  );
+  const topMiei = ranks
+    ? topByCity(mieiPosti.flatMap((p) => (p.tags.includes(STATE_DONE) && ranks!.has(p.place_id) ? [{ ...p, city: cityFromAddress(p.address), score: ranks!.get(p.place_id)! }] : [])), 3)
+    : [];
+  const posizioniMiei: Record<string, number> = Object.fromEntries(topMiei.flatMap(([, list]) => list.map((p, i) => [p.place_id, i + 1] as const)));
+  const likedMiei = likedPlaces(mieiPosti, topMiei.flatMap(([, list]) => list.map((p) => p.place_id)));
+  const recentMiei = recentVisited(mieiPosti);
+  const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
+  const verdettiMiei = mieiPosti.length ? await loadVerdetti([...likedMiei, ...recentMiei, ...wantMiei].map((p) => p.place_id)) : {};
+  const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags });
+  const raccolteMie = summarizeCollections(mieiPosti).map((c) => ({ name: c.name, count: c.count, href: savedHref({ tag: c.name }) }));
+  const handle = !("stato" in social) ? social.handle : null;
 
   const REVIEWS_PREVIEW = 2;
   const icon = { size: 18, strokeWidth: 1.75 } as const;
   const row = "flex min-h-14 items-center gap-3 border-t border-border px-4 py-2 active:bg-surface";
 
-  return (
-    // Fondo carta come Salvati e Importa (revisore 1/11, terzo giro): stesso foglio in tutte le schermate.
-    <div className="min-h-[calc(100dvh-4rem)] bg-[#f6f7f7] md:min-h-[calc(100dvh-3.5rem)]">
-    <div className="mx-auto max-w-2xl px-4 pb-8 pt-6">
-      {/* Profilo corto (giro 1/11, correzione 10): in vista solo chi sei, i tre numeri e "Le mie cose".
-          Tutto il resto sta in "Impostazioni" in fondo, chiusa. Una sola "Impostazioni" (revisore, 1/11):
-          l'ingranaggio in alto apriva la stessa riga, era un doppione. */}
-      {/* Intestazione (revisore 2/11, sesto giro): chi sei e i tre numeri compatti sotto il nome, come Places.
-          Il blocco principale sotto è "Il tuo gusto"; poi "Le mie cose". L'email sta in Impostazioni → account. */}
-      <header className="mb-4 flex items-center gap-3">
-        <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand font-title text-2xl font-semibold text-white">
-          {initial}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-title text-[28px] leading-tight text-text">{name}</h1>
-          {/* La mia guida: numeri toccabili, ognuno apre la mappa sui salvati già filtrati. */}
-          <nav aria-label="La mia guida" data-testid="guida-contatori" className="-ml-1 flex flex-wrap items-center text-[13px] text-text-muted">
-            {counters.map((c, i) => (
-              <Link
-                key={c.id}
-                href={c.href}
-                data-testid={`guida-${c.id}`}
-                className="flex min-h-11 items-center gap-1 px-1 active:opacity-70"
-              >
-                <span className="font-semibold text-text">{c.value}</span>
-                <span className="lowercase">{c.label}</span>
-                {i < counters.length - 1 && <span aria-hidden className="pl-1 text-[#c3cbcb]">·</span>}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </header>
-
+  // Il tuo gusto: in cima se la mappa del gusto manca (è l'invito a farla), sennò sotto i posti.
+  const cardGusto = (
+    <>
       {/* Il tuo gusto (revisore 2/11, sesto giro): il blocco principale del profilo. Fino a 4 pillole vere dal
           profilo; "Modifica" apre la mappa del gusto, "Condividi" la carta. Niente link doppione sotto. */}
       <section data-testid="profilo-gusto" aria-labelledby="gusto-titolo" className="mb-6 rounded-card border border-[#e3e7e7] bg-white px-4 pb-4 pt-2 shadow-card">
@@ -397,37 +369,94 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
             accesso, dentro lo stesso riquadro (revisore 5/11: due riquadri quasi omonimi confondevano). */}
         <ProfiloAmati iniziali={amati} />
       </section>
+    </>
+  );
 
-      {/* Come ti vedono gli altri (8/11): i numeri che contano e la propria pagina pubblica a un tocco.
-          Da privato lo dice e porta all'interruttore (che chiede conferma prima di accendersi). */}
-      {!("stato" in social) && (
-        <section data-testid="come-ti-vedono" aria-labelledby="vedono-titolo" className="mb-6 rounded-card border border-[#e3e7e7] bg-white px-4 pb-3 pt-2 shadow-card">
-          <div className="flex items-center gap-1">
-            <h2 id="vedono-titolo" className="min-w-0 flex-1 font-title text-[22px] leading-tight text-text">Come ti vedono</h2>
-            <span data-testid="come-ti-vedono-stato" className={`inline-flex shrink-0 items-center gap-1 rounded-pill px-2.5 py-1 text-xs font-display font-semibold ${pubblico ? "bg-accent-light text-accent" : "bg-surface text-text-muted"}`}>
-              {pubblico ? <Globe size={12} aria-hidden /> : <Lock size={12} aria-hidden />}
-              {pubblico ? "Pubblico" : "Privato"}
-            </span>
+  return (
+    // Fondo carta come Salvati e Importa (revisore 1/11, terzo giro): stesso foglio in tutte le schermate.
+    <div className="min-h-[calc(100dvh-4rem)] bg-[#f6f7f7] md:min-h-[calc(100dvh-3.5rem)]">
+    <div className="mx-auto max-w-2xl px-4 pb-8 pt-6">
+      {/* Profilo corto (giro 1/11, correzione 10): in vista solo chi sei, i tre numeri e "Le mie cose".
+          Tutto il resto sta in "Impostazioni" in fondo, chiusa. Una sola "Impostazioni" (revisore, 1/11):
+          l'ingranaggio in alto apriva la stessa riga, era un doppione. */}
+      {/* Intestazione (revisore 2/11, sesto giro): chi sei e i tre numeri compatti sotto il nome, come Places.
+          Il blocco principale sotto è "Il tuo gusto"; poi "Le mie cose". L'email sta in Impostazioni → account. */}
+      <header className="mb-4">
+        <div className="flex items-center gap-4">
+          <Avatar person={{ display_name: name, handle }} size={72} />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-title text-[28px] leading-tight text-text">{name}</h1>
+            {handle && <p data-testid="profilo-handle" className="truncate text-sm text-text-muted">@{handle}</p>}
+            {/* Seguaci e seguiti (2/12): portano ad Amici, dove si trovano e si seguono le persone. */}
+            {follow && (
+              <Link href="/amici" data-testid="profilo-follow" className="-ml-1 flex min-h-9 items-center gap-1 px-1 text-[13px] text-text-muted active:opacity-70">
+                <span className="font-semibold text-text">{follow.seguaci}</span> {follow.seguaci === 1 ? "seguace" : "seguaci"}
+                <span aria-hidden className="px-0.5 text-[#c3cbcb]">·</span>
+                <span className="font-semibold text-text">{follow.seguiti}</span> {follow.seguiti === 1 ? "seguito" : "seguiti"}
+              </Link>
+            )}
           </div>
-          <dl className="mt-2 grid grid-cols-3 gap-2">
-            {vedonoNumeri.map((n) => (
-              <div key={n.id} data-testid={`vedono-${n.id}`} className="flex min-w-0 flex-col items-center rounded-card bg-[#f0f2f2] px-1 py-2">
-                <dd className={`max-w-full truncate font-title font-semibold leading-tight text-brand ${n.id === "tipo" ? "text-[15px]" : "text-xl"}`}>{n.value}</dd>
-                <dt className="mt-0.5 text-[11px] font-display text-text-muted">{n.label}</dt>
-              </div>
-            ))}
-          </dl>
-          {pubblico ? (
-            <Link href={profilePath(pubblico)} data-testid="come-ti-vedono-link" className="mt-1 flex min-h-11 items-center gap-1 text-[14px] font-medium text-brand active:opacity-70">
-              Apri la tua pagina pubblica <ChevronRight aria-hidden size={16} />
+        </div>
+        {/* La mia guida: numeri toccabili, ognuno apre la mappa sui salvati già filtrati. */}
+        <nav aria-label="La mia guida" data-testid="guida-contatori" className="-ml-1 mt-1 flex flex-wrap items-center text-[13px] text-text-muted">
+          {counters.map((c, i) => (
+            <Link
+              key={c.id}
+              href={c.href}
+              data-testid={`guida-${c.id}`}
+              className="flex min-h-11 items-center gap-1 px-1 active:opacity-70"
+            >
+              <span className="font-semibold text-text">{c.value}</span>
+              <span className="lowercase">{c.label}</span>
+              {i < counters.length - 1 && <span aria-hidden className="pl-1 text-[#c3cbcb]">·</span>}
             </Link>
-          ) : (
-            <a href="#profilo-pubblico" data-testid="come-ti-vedono-link" className="mt-1 flex min-h-11 items-center gap-1 text-[14px] font-medium text-brand active:opacity-70">
-              Solo tu vedi i tuoi posti · Rendilo pubblico <ChevronRight aria-hidden size={16} />
-            </a>
-          )}
+          ))}
+        </nav>
+        {/* Una sola azione forte (2/12): condividere la propria mappa. Da privato, la stessa riga porta all'interruttore. */}
+        {!("stato" in social) && (
+          <div className="mt-2 flex gap-2" data-testid="profilo-azioni">
+            {pubblico ? (
+              <>
+                <CondividiLink path={profilePath(pubblico)} cosa="profilo" title={`${name} su Mapetite`} text="Ecco i miei posti preferiti su Mapetite" testId="profilo-condividi" variant="solid" label="Condividi la mia mappa" className="flex-1" />
+                <Link href={profilePath(pubblico)} data-testid="come-ti-vedono-link" className="inline-flex min-h-11 items-center gap-1 rounded-pill border border-border bg-white px-4 text-sm font-display font-semibold text-brand active:scale-[0.98]">
+                  <Globe size={15} aria-hidden /> Anteprima
+                </Link>
+              </>
+            ) : (
+<RendiPubblica userId={user.id} handleIniziale={social.handle ?? (cleanHandle(fromEmail).length >= 3 ? cleanHandle(fromEmail) : "")} nomeIniziale={social.display_name ?? name} />
+            )}
+          </div>
+        )}
+      </header>
+
+      {senzaGusto && cardGusto}
+      {/* I miei posti (2/12): la cosa principale del profilo. */}
+      {mieiPosti.length > 0 ? (
+        <div className="-mx-4 -mt-4 mb-6">
+          <ProfiloPosti
+            isMe
+            viewer={user.id}
+            all={mieiPosti.map(posto)}
+            liked={likedMiei.map(posto)}
+            recent={recentMiei.map(posto)}
+            want={wantMiei.map(posto)}
+            mine={[]}
+            verdetti={verdettiMiei}
+            posizioni={posizioniMiei}
+            raccolte={raccolteMie}
+            senzaMappe
+          />
+        </div>
+      ) : (
+        <section data-testid="profilo-posti-vuoto" className="mb-6 rounded-card border border-[#e3e7e7] bg-white p-5 text-center shadow-card">
+          <p aria-hidden className="text-3xl">📍</p>
+          <p className="mt-1 font-title text-xl text-text">La tua mappa è vuota</p>
+          <p className="mx-auto mt-1 max-w-xs text-sm text-text-muted">Salva i posti che scopri: qui li ritrovi tutti, e gli amici vedono dove ti piace andare.</p>
+          <Link href="/importa" className="mt-3 inline-flex min-h-11 items-center rounded-pill bg-brand px-5 text-sm font-display font-semibold text-white">Salva il primo posto</Link>
         </section>
       )}
+
+      {!senzaGusto && cardGusto}
 
       {invitoAnno && (
         <Link href="/profilo/anno" data-testid="profilo-anno" className="mb-6 flex min-h-14 items-center gap-3 rounded-card bg-brand px-4 py-3 text-white shadow-card active:opacity-90">
@@ -446,9 +475,12 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
         <div className={GRIGLIA_CLASS}>
           {/* Le raccolte si guardano nei Salvati, dove sono già copertine (revisore 1/11: era un doppione).
               Rinomina, unisci ed elimina restano in "Impostazioni" → "Gestisci le raccolte". */}
-          <Link href={raccolteCount === 0 ? "/profilo?raccolta=nuova" : savedHref()} data-testid="tessera-raccolte" className={TILE_CLASS}>
+          {/* Con almeno una raccolta le copertine stanno già in cima (2/12): la tessera resta solo per crearne la prima. */}
+          {raccolteCount === 0 && (
+          <Link href={"/profilo?raccolta=nuova"} data-testid="tessera-raccolte" className={TILE_CLASS}>
             <TileBody icon={<FolderHeart {...icon} />} label="Raccolte" count={raccolteCount} sub="Per occasione" invito="Crea la prima" />
           </Link>
+          )}
           <Link href="/profilo/diario" data-testid="profilo-diario" className={TILE_CLASS}>
             <TileBody icon={<BookOpen {...icon} />} label="Diario" count={doneCount} sub="Posti provati" invito="Segna il primo posto" />
           </Link>
