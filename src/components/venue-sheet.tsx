@@ -408,7 +408,8 @@ export default function VenueSheet({
     // Il regalo vive solo nel link Mapetite (la pagina pubblica mostra la frase): senza, si manda il link di Google Maps.
     const url = conDa ? (regalo ? conRegalo(conDa, regalo) : conDa) : mapsUrl;
     if (conNome) { setRigaNome(true); if (!sceltaNomeFatta()) setNomeNeiLink(nomeAcceso); }
-    const base = regalo ? testoRegalo(regalo, name) : verdict?.trim() ? `${name} — ${verdict.trim()}` : name;
+    // Revisore della 105: senza il link Mapetite chi riceve non vedrebbe il regalo; niente frase, si manda il posto e basta.
+    const base = regalo && conDa ? testoRegalo(regalo, name) : verdict?.trim() ? `${name} — ${verdict.trim()}` : name;
     const text = mapetiteUrl ? `${base} · su Mapetite` : base;
     try {
       if (typeof navigator.share === "function") {

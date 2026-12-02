@@ -119,7 +119,7 @@ export function parseBooking(text: string, now: Date = new Date()): ParsedBookin
   // 30 persone" sono la capienza del locale, non chi va a cena.
   const pm = t.match(new RegExp(`(?<!\\b(?:consegna|consegnato|pronto|pronta|arriva|attesa|entro) )\\b(?:siamo in|tavolo per|per|in|x)\\s(?:noi\\s)?${PEOPLE_NUM}(?: persone| person[ae]| adulti)?\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`))
     // Settimo revisore 29/11: "12 adulti e 6 bambini", "8 coppie", "3 famiglie": meglio vuoto che un numero sbagliato.
-    ?? t.match(new RegExp(`(?<!\\b(?:con|da|max|massimo|fino a|oltre|meno di|più di|piu di|sala per|capienza(?: di)?) )\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b${DOPO_PERSONE}`))
+    ?? t.match(new RegExp(`(?<!\\b(?:max|massimo|fino a|oltre|meno di|più di|piu di|sala per|capienza(?: di)?) )(?!(?<=\\b(?:con|da) )\\S+ coperti\\b)\\b${PEOPLE_NUM} (?:persone|adulti|coperti)\\b${DOPO_PERSONE}`))
     // 28/11 sera: "tavolata da 15", "gruppo di 10", "tavolo da 4", "siamo 12" (minori della 95).
     ?? t.match(new RegExp(`\\b(?:(?:tavolata|tavolo|gruppo) (?:da|di)|siamo) ${PEOPLE_NUM}\\b(?![:.\\/]\\d)${NON_PERSONE}${DOPO_PERSONE}`));
   if (pm) {

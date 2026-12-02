@@ -6417,7 +6417,7 @@ else {
     await s.getByTestId("regalo-porto").click();
     await s.waitForFunction(() => window.__regalo != null, null, { timeout: 5000 }).catch(() => {});
     const sh = await s.evaluate(() => window.__regalo);
-    ok(!!sh && sh.text.startsWith("🎁 Ti porto qui: ") && (sh.url.includes("regalo=porto") || sh.url.startsWith("https://www.google.com/maps")) && (await s.getByTestId("altro-menu").count()) === 0, `regalo (105): parte la condivisione con la frase e il link (${sh?.url ?? "nessuna"})`);
+    ok(!!sh && ((sh.text.startsWith("🎁 Ti porto qui: ") && sh.url.includes("regalo=porto")) || (sh.url.startsWith("https://www.google.com/maps") && !sh.text.includes("🎁"))) && (await s.getByTestId("altro-menu").count()) === 0, `regalo (105): parte la condivisione con la frase e il link (${sh?.url ?? "nessuna"})`);
     await s.getByTestId("altro-apri").click();
     ok((await s.getByTestId("altro-regalo").count()) === 1 && (await s.getByTestId("regalo-scelte").count()) === 0, "regalo (105): riaperto il menu, di nuovo 'Regalalo' chiuso");
   } else ok(false, "regalo (105): 'Regalalo' nel menu Altro");
@@ -13777,7 +13777,7 @@ else {
     const pr = (q) => tv.personeDallaRicerca(q, (t) => bk.parseBooking(t));
     // Nono revisore 2/12: la capienza del locale e i tempi di consegna non sono persone, nemmeno per il foglio Prenota.
     { const cap = ["in un posto con 12 coperti", "un posto piccolo, max 20 coperti", "posto da 12 coperti", "consegna in 30", "pronto in 20"].filter((q) => bk.parseBooking(q).people != null || pr(q) != null);
-      ok(cap.length === 0 && bk.parseBooking("prenota per 4 coperti").people === 4 && bk.parseBooking("gruppo di 10 persone").people === 10, `tavolate: capienza e consegna non sono persone, "per 4 coperti" sì (${cap.join(" | ")})`); }
+      ok(cap.length === 0 && bk.parseBooking("prenota per 4 coperti").people === 4 && bk.parseBooking("gruppo di 10 persone").people === 10 && bk.parseBooking("cena con 10 persone").people === 10 && bk.parseBooking("da 4 persone").people === 4, `tavolate: capienza e consegna non sono persone, "per 4 coperti" sì (${cap.join(" | ")})`); }
     const casi = { "cena per 30 euro a testa a Roma": null, "menu per 25 euro": null, "aperitivo per 20 € trastevere": null, "trattoria in 10 minuti a piedi": null, "trattoria per 8 a Monti": 8, "siamo in 12 venerdì sera": 12, "pizzeria per 10 persone a 15 euro": 10, "cena per 30 a testa": null, "festa per 18 anni": null, "compleanno per 18 anni in 12": 12, "tavolo per 4 domani alle 21": 4, "tavolata da 15 a Monti": 15, "siamo 12 venerdì": 12, "gruppo di 10 persone": 10, "tavolo da 4 stasera": 4, "siamo 30enni": null, "gruppo da 20 euro": null, "trattoria per 30 a cranio a Roma": null, "cena per 25 a coppia": null, "menu degustazione per 12 portate": null, "per 30 ciascuno": null, "per 30 dollari": null, "per 15 giorni": null, "per 3 notti": null, "vino per 12 bottiglie": null, "pizza per 10 pezzi": null, "per 25 enne": null, "tavolo 12": null, "per 6 ore": null, "ristorante per 8, zona Prati": 8, "cena per 10 amici": 10, "aperitivo per 6 in Trastevere": 6, "per 10 sabato sera": 10 };
     // Quarto revisore 28/11 sera: "Siete in N" solo con una parola di persone; queste frasi ora non danno la riga (occasione persa, mai inventata).
     const PERSI_TAV = new Set(["trattoria per 8 a Monti", "compleanno per 18 anni in 12", "tavolo per 4 domani alle 21", "ristorante per 8, zona Prati", "aperitivo per 6 in Trastevere", "per 10 sabato sera"]);

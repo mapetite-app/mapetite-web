@@ -386,15 +386,18 @@ const labelsOf = (ids: string[]) => ids.map((id) => gustoDa(id)?.label).filter(B
 // di personeDallaRicerca, non con il numero largo del foglio Prenota ("12 coperti" non sono 12 persone; "trattoria
 // per 8 persone" è un gruppo anche senza "prenota"). Vale l'ultima frase che parla di un numero di persone:
 // "siamo in 8" e poi "e per 2?" non è più un gruppo.
+// Decimo revisore (2/12): in una prenotazione ("per 6" dal tasto dell'assistente, "prenota per 10 sabato") vale il
+// numero della prenotazione stessa, che parseBooking ora legge senza capienze e tempi di consegna.
 function gruppoDallaChat(c: Conv): number | null {
   for (let i = c.msgs.length - 1; i >= 0; i--) {
     const m = c.msgs[i];
     if (m.role !== "user") continue;
     const largo = parseBooking(m.text).people;
     const stretto = personeDallaRicerca(m.text, (t) => parseBooking(t));
-    if (largo != null || stretto != null) return stretto;
+    if (stretto != null) return stretto;
+    if (largo != null) break;
   }
-  return null;
+  return c.bookingMode ? c.booking?.people ?? null : null;
 }
 
 function lastResults(c: Conv): BotMsg | null {
