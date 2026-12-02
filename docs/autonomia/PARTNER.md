@@ -230,3 +230,6 @@ Le proposte 100–102 non richiedono partner. I locali milanesi citati per il Dr
 
 ## Nota del 1/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
 - La caparra delle feste (proposta 104, DA DECIDERE LORENZO) passerebbe dal partner di pagamento già in elenco (Satispay); nessun contatto preso.
+
+## Nota del 2/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
+- I buoni regalo pagati (proposta 106, DA DECIDERE LORENZO) passerebbero dal partner di pagamento già in elenco (Satispay); siti di esperienze come Winedering vendono buoni simili, ma non sono partner da contattare ora.

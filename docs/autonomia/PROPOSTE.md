@@ -16,6 +16,29 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 2/12/2026 (mercoledì, CEO che chiude — tema: regalare una cena a Natale)
+
+### 105. "Ti porto qui": regala un posto della tua mappa, senza soldi
+- **Problema:** `PROBLEMI.md`, 42: il buono di un solo ristorante vincola, la carta generica non dice niente di te.
+- **Cosa fa:** nella scheda di un salvato, nel menu "Condividi", la voce "Regalalo". Si sceglie una frase a tocco ("Ti porto qui", "Ci andiamo insieme", "Offro io") e si manda il link: chi lo apre vede la scheda con in cima "🎁 Lorenzo ti porta qui" e un tasto "Salva" (anche senza account). Niente pagamento, niente prezzo inventato: il verdetto e i fatti restano quelli della scheda.
+- **Da dove nasce:** Winedering e i siti di esperienze vendono buoni a importo libero; nessuna app di scoperta trasforma un salvato in un regalo. È anche un modo di far entrare nuove persone (chi riceve salva e scopre l'app).
+- **Valore per l'utente:** un regalo personale in 10 secondi, anche il 24 sera. **Per il ristoratore:** un tavolo da 2 già deciso.
+- **Sforzo:** S (una voce nel foglio Condividi, un parametro nel link della scheda, una riga in cima). **Costo Google/Haiku:** zero (la scheda è già in cache o si apre come oggi).
+- **Stato proposto:** PRONTA, da fare prima del 20/12.
+
+### 106. Buono regalo del locale verificato, pagato nell'app
+- **Problema:** `PROBLEMI.md`, 42.
+- **Cosa fa:** il locale verificato attiva nel pannello "Buono regalo" (importi fissi 30/50/80 €); dalla scheda si compra con un partner di pagamento e si manda per messaggio; il locale lo vede nel pannello e lo segna usato.
+- **Sforzo:** L (pagamenti, rimborsi, scadenze, contratti). **Costo:** commissioni del partner, da capire.
+- **Stato proposto:** **DA DECIDERE LORENZO** — "Vuoi che studiamo i buoni regalo dei locali verificati per il Natale 2027, con un partner di pagamento?"
+
+### 107. "Cosa gli regalo?": i "da provare" di un amico come idee regalo
+- **Problema:** `PROBLEMI.md`, 42: chi regala non sa dove l'amico vorrebbe andare.
+- **Cosa fa:** nel profilo di un amico (solo se il suo profilo è pubblico o siete amici), sotto le sue raccolte, la riga "🎁 Vuole provare: 3 posti" con i suoi "Da provare" più vecchi; da lì "Ti porto qui" (105). Chi non vuole mostrarli lo spegne con un tocco nelle impostazioni del profilo (spento di default per i profili privati).
+- **Valore per l'utente:** un regalo azzeccato senza chiedere. **Per il ristoratore:** domanda già qualificata.
+- **Sforzo:** S/M (dati già nel profilo; una riga, un interruttore di privacy). **Costo Google/Haiku:** zero.
+- **Stato proposto:** PRONTA, dopo la 105 (privacy: da aggiungere in `/privacy`, DA-FARE 11 resta a Lorenzo).
+
 ## 1/12/2026 (martedì, CEO che chiude — tema: le cene delle feste, chi non si presenta e il menu fisso)
 
 ### 103. "Anche alla carta": il locale verificato dice se nei giorni di festa si può ordinare alla carta
