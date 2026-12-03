@@ -5972,7 +5972,7 @@ else {
     const perche = await sc.getByTestId("home-scoperto-perche").allTextContents();
     ok(await sc.isVisible() && JSON.stringify(nomi) === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]', `home: 'Scoperti su Mapetite' con i miei gusti prima, i famosi in fondo, niente Milano né posti salvati da una persona sola (${JSON.stringify(nomi)})`);
     ok(perche.length === 3 && perche[0].includes("Tra i tuoi gusti: trattoria") && perche[1].includes("Salvato da 2 persone") && perche[2].includes("Salvato da 3 persone"), `home: 'Scoperti' dice il perché solo con dati veri (${JSON.stringify(perche)})`);
-    ok((await sc.getByTestId("home-scoperto-verdetto").first().textContent()) === "Verdetto di Trattoria Uno." && (await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/ChIJB", "home: 'Scoperti' col verdetto e il link alla pagina del locale");
+    ok((await sc.getByTestId("home-scoperto-verdetto").first().textContent()) === "Verdetto di Trattoria Uno." && (await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/u-B", "home: 'Scoperti' col verdetto e il link alla pagina del locale");
     await sc.scrollIntoViewIfNeeded();
     await sp.screenshot({ path: `${OUT}/home-scoperti.png`, caret: "initial" });
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
