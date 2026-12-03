@@ -21,28 +21,27 @@ export default function HomeMappaPubblica({ userId, handle, nome }: { userId: st
   const [chiusa, setChiusa] = useState(false);
   if (nascostaPrima || chiusa) return null;
   return (
-    <div data-testid="home-mappa-pubblica" className="mt-3 border-t border-border pt-3">
-      <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-[13px] leading-snug text-text-muted">
-          <span className="font-display text-[14px] font-semibold text-text">Mostrala agli amici.</span> Ti trovano col tuo @nome e vedi dove vanno loro.
-        </p>
-        <button
-          type="button"
-          data-testid="home-mappa-pubblica-chiudi"
-          aria-label="Non ora"
-          onClick={() => {
-            try { window.localStorage.setItem(KEY, String(Date.now())); } catch { /* storage non disponibile */ }
-            trackFeature("home_mappa_pubblica", { stato: "non-ora" });
-            setChiusa(true);
-          }}
-          className="-mr-2 -mt-2.5 flex h-11 w-10 shrink-0 items-center justify-center text-text-muted active:opacity-60"
-        >
-          <X size={17} aria-hidden />
-        </button>
-      </div>
-      <span className="mt-2 flex" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('[data-testid="rendi-pubblica"]')) trackFeature("home_mappa_pubblica", { stato: "apri" }); }}>
-        <RendiPubblica userId={userId} handleIniziale={handle} nomeIniziale={nome} etichetta="Rendi pubblica la mia mappa" />
+    // Revisore 3/12: una riga leggera (testo + link), non un secondo pulsante pieno che pesa più di "Stasera?".
+    <div data-testid="home-mappa-pubblica" className="flex items-center gap-1 border-t border-border pt-2">
+      <p className="min-w-0 flex-1 text-[13px] leading-snug text-text-muted">
+        <span aria-hidden>🔒 </span>La tua mappa è privata: gli amici non ti trovano.
+      </p>
+      <span className="flex shrink-0" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('[data-testid="rendi-pubblica"]')) trackFeature("home_mappa_pubblica", { stato: "apri" }); }}>
+        <RendiPubblica userId={userId} handleIniziale={handle} nomeIniziale={nome} etichetta="Rendila visibile" leggero />
       </span>
+      <button
+        type="button"
+        data-testid="home-mappa-pubblica-chiudi"
+        aria-label="Non ora"
+        onClick={() => {
+          try { window.localStorage.setItem(KEY, String(Date.now())); } catch { /* storage non disponibile */ }
+          trackFeature("home_mappa_pubblica", { stato: "non-ora" });
+          setChiusa(true);
+        }}
+        className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-text-muted active:opacity-60"
+      >
+        <X size={16} aria-hidden />
+      </button>
     </div>
   );
 }

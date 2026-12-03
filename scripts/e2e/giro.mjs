@@ -14233,7 +14233,7 @@ if (fakeUser) {
   const sav = (n) => ({ created_at: "2026-11-10", tags: ["Da provare"], note: null, places: { id: `00000000-0000-4000-8000-00000000e10${n}`, name: `Posto ${n}`, category: "restaurant", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } });
   const setH = (n, privata) => hc.addCookies([
     { name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", reviews: [], saved: Array.from({ length: n }, (_, i) => sav(i + 1)) })), url: BASE },
-    { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Lia", ...(privata ? { privata: { handle: "", nome: "Lia" } } : {}) })), url: BASE },
+    { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], su: ["trattoria"], nome: "Lia", ...(privata ? { privata: { handle: "", nome: "Lia" } } : {}) })), url: BASE },
   ]);
   const hp = await hc.newPage();
   hp.on("pageerror", (e) => herr.push(e.message));
@@ -14260,6 +14260,10 @@ if (fakeUser) {
   await setH(5, false);
   await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
   ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0 && await hp.getByTestId("home-salvati").isVisible(), "home pubblica: con la mappa già pubblica niente invito");
+  await hc.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Lia", privata: { handle: "", nome: "Lia" } })), url: BASE }]);
+  await setH(5, true).then(() => hc.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Lia", privata: { handle: "", nome: "Lia" } })), url: BASE }]));
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0 && await hp.getByTestId("home-invito-gusto").isVisible(), "home pubblica: un invito alla volta, prima la mappa del gusto");
   ok(herr.length === 0, `home pubblica: nessun errore nella pagina (${herr.join(" | ").slice(0, 200)})`);
   await hc.close();
 }

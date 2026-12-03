@@ -233,7 +233,7 @@ export default function ProfiloPosti({
           <button
             type="button"
             data-testid="ci-sono-stato-riga"
-            aria-label={`Segna come provato: ${p.name}`}
+            aria-label={segno[p.place_id] === "errore" ? `Non riuscito, riprova: ${p.name}` : `Segna come provato: ${p.name}`}
             disabled={segno[p.place_id] === "busy"}
             onClick={() => void ciSonoStato(p)}
             className="flex min-h-11 w-14 shrink-0 flex-col items-center justify-center gap-0.5 py-1 active:scale-95 transition-transform duration-150 disabled:opacity-60"
@@ -241,8 +241,8 @@ export default function ProfiloPosti({
             <span aria-hidden className={`flex h-9 w-9 items-center justify-center rounded-full border bg-white text-brand ${segno[p.place_id] === "errore" ? "border-error text-error" : "border-border"}`}>
               <Check size={18} strokeWidth={2.25} />
             </span>
-            <span data-testid="ci-sono-stato-etichetta" className={`text-[11px] font-medium leading-none ${segno[p.place_id] === "errore" ? "text-error" : "text-text-muted"}`}>
-              {segno[p.place_id] === "errore" ? "Riprova" : "Provato"}
+            <span data-testid="ci-sono-stato-etichetta" aria-live="polite" className={`text-[11px] font-medium leading-none ${segno[p.place_id] === "errore" ? "text-error" : "text-text-muted"}`}>
+              {segno[p.place_id] === "errore" ? "Riprova" : "Provato?"}
             </span>
           </button>
         )}

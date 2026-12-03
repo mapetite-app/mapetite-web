@@ -52,11 +52,14 @@ async function profilo(supabase: Awaited<ReturnType<typeof createClient>>, userI
     } catch { return { nome: null, citta: null, gusto: null, iniziato: false }; }
   }
   if (!userId) return { nome: null, citta: null, gusto: null, iniziato: false };
-  const { data, error } = await supabase.from("profiles").select("display_name, city, gusto, onboarding_completed").eq("id", userId).maybeSingle();
+  // Mappa privata? (colonne della parte social, lette a parte e in parallelo: senza la migrazione 20261015_social
+  // nessun invito).
+  const [{ data, error }, { data: soc, error: socErr }] = await Promise.all([
+    supabase.from("profiles").select("display_name, city, gusto, onboarding_completed").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("handle, is_public").eq("id", userId).maybeSingle(),
+  ]);
   if (error || !data) return { nome: null, citta: null, gusto: null, iniziato: false };
   const r = data as { display_name?: string | null; city?: string | null; gusto?: unknown; onboarding_completed?: boolean | null };
-  // Mappa privata? (colonne della parte social, lette a parte: senza la migrazione 20261015_social nessun invito).
-  const { data: soc, error: socErr } = await supabase.from("profiles").select("handle, is_public").eq("id", userId).maybeSingle();
   const s = soc as { handle?: string | null; is_public?: boolean | null } | null;
   const privata = !socErr && s && !s.is_public ? { handle: s.handle ?? "", nome: r.display_name?.trim() ?? "" } : null;
   return { nome: r.display_name?.trim().split(/\s+/)[0] ?? null, citta: r.city ?? null, gusto: r.gusto ? pulisciMappa(r.gusto, zonaNota) : null, iniziato: Boolean(r.onboarding_completed) || Boolean(r.gusto), privata };
@@ -179,7 +182,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
                 Stasera?
               </Link>
             )}
-            {saved.total >= 3 && prof.privata && (userId || utenteFinto) && (
+            {/* Un invito alla volta (revisore 3/12): finché c'è "Fai la tua mappa del gusto" questo aspetta. */}
+            {saved.total >= 3 && prof.privata && prof.gusto && prof.gusto.su.length > 0 && (userId || utenteFinto) && (
               <div className="basis-full">
                 <HomeMappaPubblica userId={userId ?? process.env.E2E_FAKE_USER!} handle={prof.privata.handle} nome={prof.privata.nome} />
               </div>
