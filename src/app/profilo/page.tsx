@@ -401,11 +401,11 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
                 "Persone che potresti conoscere". */}
             {follow && (
               <p data-testid="profilo-follow" className="-ml-1 flex items-center text-[13px] text-text-muted">
-                <Link href="/profilo/persone?tab=seguaci" data-testid="profilo-seguaci" className="flex min-h-9 items-center gap-1 px-1 active:opacity-70">
+                <Link href="/profilo/persone?tab=seguaci" data-testid="profilo-seguaci" className="flex min-h-11 items-center gap-1 px-1 active:opacity-70">
                   <span className="font-semibold text-text">{follow.seguaci}</span> {follow.seguaci === 1 ? "seguace" : "seguaci"}
                 </Link>
                 <span aria-hidden className="text-[#c3cbcb]">·</span>
-                <Link href="/profilo/persone?tab=seguiti" data-testid="profilo-seguiti" className="flex min-h-9 items-center gap-1 px-1 active:opacity-70">
+                <Link href="/profilo/persone?tab=seguiti" data-testid="profilo-seguiti" className="flex min-h-11 items-center gap-1 px-1 active:opacity-70">
                   <span className="font-semibold text-text">{follow.seguiti}</span> {follow.seguiti === 1 ? "seguito" : "seguiti"}
                 </Link>
               </p>

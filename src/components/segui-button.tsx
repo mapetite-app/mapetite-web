@@ -32,7 +32,7 @@ export default function SeguiButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const size = compact ? "min-h-10 px-3 text-[13px]" : "min-h-11 px-5 text-sm";
+  const size = compact ? "min-h-11 px-3 text-[13px]" : "min-h-11 px-5 text-sm";
 
   if (!viewerId) {
     return (

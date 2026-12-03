@@ -5,7 +5,8 @@
 --   - di chi mi segue o seguo, nome e @nome solo se ha il profilo pubblico oppure siamo amici (ci seguiamo a vicenda);
 --   - gli altri, con il profilo privato, tornano senza id né nome: la pagina li conta soltanto ("2 con il profilo privato");
 --   - i suggeriti sono solo profili pubblici, seguiti da qualcuno che seguo, mai chi ho nascosto (utenti_nascosti);
---   - "tramite" è il nome di una persona che seguo e che ha il profilo pubblico (mai un privato).
+--   - i suggeriti partono SOLO da chi seguo e ha il profilo pubblico (revisore 3/12: contare anche i privati faceva
+--     capire chi seguono i profili privati); "tramite" è sempre il nome di una di loro.
 
 create or replace function public.mie_persone()
 returns table (
@@ -68,12 +69,12 @@ as $$
            q.id, q.handle, nullif(trim(q.display_name), ''), true, false,
            exists (select 1 from mi_seguono m where m.id = q.id),
            count(distinct b.follower_id)::int,
-           min(coalesce(nullif(trim(t.display_name), ''), '@' || t.handle)) filter (where t.is_public and t.handle is not null),
+           min(coalesce(nullif(trim(t.display_name), ''), '@' || t.handle)),
            max(b.created_at)
     from follows b
     join seguo s on s.id = b.follower_id
     join profiles q on q.id = b.followed_id and q.is_public and q.handle is not null
-    join profiles t on t.id = b.follower_id
+    join profiles t on t.id = b.follower_id and t.is_public and t.handle is not null
     cross join me
     where q.id <> me.uid
       and not exists (select 1 from seguo s2 where s2.id = q.id)

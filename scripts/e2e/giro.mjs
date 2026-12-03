@@ -14129,20 +14129,20 @@ if (fakeUser) {
   pp.on("pageerror", (e) => perr.push(e.message));
   await pp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
   ok((await pp.getByTestId("profilo-seguaci").getAttribute("href")) === "/profilo/persone?tab=seguaci" && (await pp.getByTestId("profilo-seguiti").getAttribute("href")) === "/profilo/persone?tab=seguiti" && (await pp.getByTestId("profilo-seguaci").innerText()).includes("5"), "persone: nel profilo seguaci e seguiti sono due link, ognuno al suo elenco");
-  { const b = await pp.getByTestId("profilo-seguaci").boundingBox(); ok(b != null && b.height >= 36, `persone: il numero dei seguaci si tocca bene (${b && Math.round(b.height)}px)`); }
+  { const b = await pp.getByTestId("profilo-seguaci").boundingBox(); ok(b != null && b.height >= 44, `persone: il numero dei seguaci si tocca bene (${b && Math.round(b.height)}px)`); }
   await pp.getByTestId("profilo-seguaci").click();
   await pp.waitForURL(/\/profilo\/persone/);
   await pp.getByTestId("persone").waitFor({ timeout: 6000 });
   { const nomi = (await pp.getByTestId("persona-riga").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
-    ok(nomi.length === 3 && nomi[0].includes("Giulia") && nomi[0].includes("Vi seguite") && nomi[1].includes("Ti segue") && nomi[1].includes("Ricambia") && nomi[2].includes("Pietro") && nomi[2].includes("Profilo privato"), `persone: seguaci con nome, 'Vi seguite' / 'Ti segue', 'Ricambia' (${nomi.join(" | ")})`);
+    ok(nomi.length === 3 && nomi[0].includes("Giulia") && nomi[0].includes("Vi seguite") && !nomi[1].includes("Ti segue") && nomi[1].includes("Ricambia") && nomi[2].includes("Pietro") && nomi[2].includes("Profilo privato"), `persone: seguaci con nome, 'Vi seguite' / 'Ti segue', 'Ricambia' (${nomi.join(" | ")})`);
     ok((await pp.getByTestId("persone-privati").innerText()).includes("2 persone con il profilo privato"), "persone: i privati non amici sono solo contati, mai nominati");
     ok((await pp.getByTestId("persona-riga").nth(2).getByTestId("segui").count()) === 0 && (await pp.getByTestId("persona-riga").nth(2).locator("a").count()) === 0, "persone: l'amico con profilo privato non ha link né Segui");
     ok((await pp.getByTestId("persone-tab-seguaci").innerText()).includes("5") && (await pp.getByTestId("persone-tab-seguiti").innerText()).includes("3"), "persone: le due schede con i numeri giusti (5 e 3)"); }
   { const w = await pp.evaluate(() => document.documentElement.scrollWidth); ok(w <= 390, `persone: niente scorrimento orizzontale con un nome lunghissimo (${w})`); }
   { const sug = pp.getByTestId("persona-suggerita");
     const perche = await pp.getByTestId("persona-suggerita-perche").allInnerTexts();
-    ok((await sug.count()) === 1 && perche[0] === "Tra chi segui: Giulia e altri 2", `persone: 'Persone che potresti conoscere' con il perché vero, senza ripetere chi ti segue già (${perche.join(" | ")})`); }
-  { const t = await pp.getByTestId("persona-riga").nth(1).innerText(); ok(t.includes("Ti segue"), `persone: con un nome lungo 'Ti segue' resta intero, si accorcia il @nome (${t.replace(/\s+/g, " ")})`); }
+    ok((await sug.count()) === 1 && perche[0] === "Tra chi segui: Giulia e altre 2 persone", `persone: 'Persone che potresti conoscere' con il perché vero, senza ripetere chi ti segue già (${perche.join(" | ")})`); }
+  { const tab = await pp.getByTestId("persone-tab-seguaci").boundingBox(); const sb = await pp.getByTestId("persona-riga").first().getByTestId("segui").boundingBox(); ok(tab != null && tab.height >= 44 && sb != null && sb.height >= 44, `persone: schede e Segui da 44px (${tab && Math.round(tab.height)}, ${sb && Math.round(sb.height)})`); }
   await pp.screenshot({ path: `${OUT}/persone-seguaci.png`, caret: "initial" });
   await pp.getByTestId("persona-riga").nth(1).getByTestId("segui").click();
   await pp.waitForTimeout(400);

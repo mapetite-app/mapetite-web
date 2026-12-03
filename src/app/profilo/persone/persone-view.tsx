@@ -16,7 +16,8 @@ type Tab = "seguaci" | "seguiti";
 function Riga({ p, viewer, tab }: { p: PersonaMia & { id: string }; viewer: string; tab: Tab }) {
   const nome = personName(p);
   const amici = p.io_seguo && p.mi_segue;
-  const contesto = amici ? "Vi seguite" : tab === "seguiti" ? null : p.io_seguo ? null : "Ti segue";
+  // Revisore 3/12: nella scheda Seguaci "Ti segue" è ovvio (e "Ricambia" lo dice già): solo "Vi seguite".
+  const contesto = amici ? "Vi seguite" : null;
   const corpo = (
     <>
       <Avatar person={p} size={48} />
@@ -55,11 +56,10 @@ function Riga({ p, viewer, tab }: { p: PersonaMia & { id: string }; viewer: stri
 function Suggerito({ p, viewer }: { p: PersonaMia & { id: string; handle: string }; viewer: string }) {
   const nome = personName(p);
   const altri = p.in_comune - 1;
+  // "tramite" è sempre un profilo pubblico che segui (la funzione non conta i privati).
   const perche = p.mi_segue
     ? "Ti segue"
-    : p.tramite
-      ? altri > 0 ? `Tra chi segui: ${p.tramite} e ${altri === 1 ? "un altro" : `altri ${altri}`}` : `Tra chi segui: ${p.tramite}`
-      : p.in_comune === 1 ? "Tra chi segui: una persona" : `Tra chi segui: ${p.in_comune} persone`;
+    : `Tra chi segui: ${p.tramite ?? "qualcuno"}${altri > 0 ? ` e ${altri === 1 ? "un'altra persona" : `altre ${altri} persone`}` : ""}`;
   return (
     <li data-testid="persona-suggerita" className="flex w-[148px] shrink-0 snap-start flex-col items-center rounded-card border border-[#e3e7e7] bg-white px-3 pb-3 pt-4 text-center shadow-card">
       <Link href={profilePath(p.handle)} className="flex w-full flex-col items-center active:opacity-70">
@@ -90,7 +90,9 @@ export default function PersoneView({
 }) {
   const [tab, setTab] = useState<Tab>(tabIniziale);
   const tutte = persone ?? [];
-  const gruppo = (g: PersonaMia["gruppo"]) => tutte.filter((p) => p.gruppo === g);
+  // Ordine garantito qui (revisore 3/12: union all nel database non lo promette): i più recenti prima; i suggeriti per persone in comune.
+  const gruppo = (g: PersonaMia["gruppo"]) =>
+    tutte.filter((p) => p.gruppo === g).sort((a, b) => (g === "suggerito" ? b.in_comune - a.in_comune : 0) || (b.quando ?? "").localeCompare(a.quando ?? ""));
   const seguaci = gruppo("seguace");
   const seguiti = gruppo("seguito");
   const lista = tab === "seguaci" ? seguaci : seguiti;
@@ -104,7 +106,7 @@ export default function PersoneView({
     try { window.history.replaceState(null, "", `/profilo/persone?tab=${t}`); } catch {}
   };
   const tabCls = (on: boolean) =>
-    `flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill text-[14px] font-display font-semibold transition-colors ${on ? "bg-white text-text shadow-card" : "text-text-muted"}`;
+    `flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill text-[14px] font-display font-semibold transition-colors ${on ? "bg-white text-text shadow-card" : "text-text-muted"}`;
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-[#f6f7f7] md:min-h-[calc(100dvh-3.5rem)]">
@@ -147,7 +149,7 @@ export default function PersoneView({
                   {tab === "seguaci" ? (
                     <>
                       <p className="text-[15px] font-display font-semibold text-text">Ancora nessuno ti segue</p>
-                      <p className="max-w-[17rem] text-[13px] text-text-muted">Manda la tua mappa a un amico: quando ti segue lo vedi qui.</p>
+                      <p className="max-w-[17rem] text-[13px] text-text-muted">Manda la tua mappa a chi conosci: chi ti segue compare qui.</p>
                       {pubblico && handle ? (
                         <CondividiLink path={profilePath(handle)} cosa="profilo" title="La mia mappa su Mapetite" text="Ecco i miei posti preferiti su Mapetite" testId="persone-condividi" variant="solid" label="Condividi la mia mappa" />
                       ) : (
