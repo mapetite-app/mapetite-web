@@ -14391,7 +14391,7 @@ if (fakeUser) {
   await lp.screenshot({ path: `${OUT}/salva-lista.png`, caret: "initial" });
   rispondi = 500;
   await b.click();
-  ok(await lp.getByTestId("salva-lista-errore").isVisible().catch(() => false), "salva lista: se il salvataggio non va lo dice, il pulsante resta");
+  ok(await lp.getByTestId("salva-lista-errore").waitFor({ timeout: 4000 }).then(() => true, () => false), "salva lista: se il salvataggio non va lo dice, il pulsante resta");
   rispondi = 201;
   await b.click();
   await lp.getByTestId("salva-lista-fatto").waitFor({ timeout: 4000 }).catch(() => {});
