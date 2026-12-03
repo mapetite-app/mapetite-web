@@ -14338,9 +14338,12 @@ if (fakeUser) {
   ap.on("pageerror", (e) => aerr.push(e.message));
   await ap.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
   { const t = ((await ap.getByTestId("amici-qui").textContent()) ?? "").replace(/\s+/g, " ");
-    ok(t.includes("👍 Piaciuto a 2 dei 3 amici che ci sono stati") && t.includes("1 amico lo vuole provare") && t.includes("Giulia (👍)") && t.includes("Lia (l'ha provato)"), `amici 👍: la riga dice a quanti è piaciuto, tra chi c'è stato (${t})`); }
+    ok(t.includes("👍 A 2 amici su 3 è piaciuto") && !t.includes("lo vuole provare") && t.includes("Sara (vuole provarlo)") && t.includes("Giulia (👍)") && t.includes("Lia (l'ha provato)"), `amici 👍: la riga dice a quanti è piaciuto, tra chi c'è stato (${t})`); }
   await ap.getByTestId("amici-qui").scrollIntoViewIfNeeded();
   await ap.screenshot({ path: `${OUT}/amici-piaciuto.png`, caret: "initial" });
+  await setA([sv(1, "Giulia", ["Già visitato", "Mi è piaciuto"]), sv(2, "Marco", ["Già visitato", "Mi è piaciuto"])], [U(1), U(2)]);
+  await ap.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
+  { const t = ((await ap.getByTestId("amici-qui").textContent()) ?? "").replace(/\s+/g, " "); ok(t.includes("👍 Piaciuto a tutti e 2 gli amici che ci sono stati"), `amici 👍: quando è piaciuto a tutti lo dice così (${t})`); }
   await setA([sv(1, "Giulia", ["Già visitato", "Mi è piaciuto"])], [U(1)]);
   await ap.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
   { const t = ((await ap.getByTestId("amici-qui").textContent()) ?? "").replace(/\s+/g, " "); ok(t.includes("👍 A Giulia è piaciuto"), `amici 👍: con un solo amico, il suo nome (${t})`); }
