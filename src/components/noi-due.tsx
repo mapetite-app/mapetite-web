@@ -42,7 +42,7 @@ export default function NoiDue({ posti, nome }: { posti: PostoNoiDue[]; nome: st
                   <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#f6f7f7] text-[20px]">{getCategoryEmoji(p.category, p.name)}</span>
                   <span data-testid="noi-due-nome" className="line-clamp-2 min-w-0 font-[family-name:var(--font-newsreader)] text-[17px] font-medium leading-tight text-text">{p.name}</span>
                 </span>
-                <span data-testid="noi-due-motivo" className="mt-2 block truncate text-[12px] font-medium text-accent">{MOTIVO[p.motivo](nome)}</span>
+                <span data-testid="noi-due-motivo" className="mt-2 block truncate text-[12px] font-medium text-[#4a4f55]">{MOTIVO[p.motivo](nome)}</span>
                 {meta && <span className="block truncate text-[12px] text-text-muted">{meta}</span>}
                 <span className="mt-2 inline-flex min-h-9 items-center justify-center gap-1 self-start rounded-pill bg-accent px-3 text-[13px] font-display font-semibold text-white">
                   <CalendarCheck size={14} aria-hidden /> Prenota per 2

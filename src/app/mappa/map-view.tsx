@@ -1912,6 +1912,7 @@ export default function MapView({
       // Arrivo dal profilo (/mappa?salvato=UUID): apre la scheda di quel salvato.
       const wanted = fetched.find((p) => p.id === openSavedRef.current);
       openSavedRef.current = null;
+      if (!wanted) openBookRef.current = null;
       if (wanted) {
         setTimeout(() => {
           setFocusedId(wanted.id);
