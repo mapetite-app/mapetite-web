@@ -14,7 +14,7 @@ import { MAX_POSTI_PROFILO, loadProfilePage, loadScopritori, loadVerdetti, myPla
 import NoiDue from "@/components/noi-due";
 import { ScopritoreBadge } from "@/components/scopritore";
 import { personName, profileMapPath, profilePath } from "@/lib/handle";
-import { contaStati, likedPlaces, mapSpots, noiDue, plural, publicCollections, recentVisited, topTypes } from "@/lib/social-view";
+import { contaStati, gustiInComune, likedPlaces, mapSpots, noiDue, plural, publicCollections, recentVisited, topTypes } from "@/lib/social-view";
 import { categoryLabel } from "@/lib/category-label";
 import { tipoPlurale } from "@/lib/scaffali-salvati";
 import { publicCollectionPath } from "@/lib/raccolte";
@@ -113,7 +113,10 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
   ]);
   // "Voi due" (proposta 110): solo per chi guarda con l'accesso il profilo di un altro, dai tag dei miei salvati in comune.
   const inComune = places.filter((p) => mine.has(p.place_id)).map((p) => p.place_id);
-  const insieme = viewer && !isMe && inComune.length > 0 ? noiDue(places, await myTagsFor(viewer, inComune)) : [];
+  const mieiTag = viewer && !isMe && inComune.length > 0 ? await myTagsFor(viewer, inComune) : {};
+  const insieme = inComune.length > 0 ? noiDue(places, mieiTag) : [];
+  // "Gusti in comune" (proposta 109): solo da 5 posti salvati tutti e due in su.
+  const comune = gustiInComune(places, mieiTag);
   const scopritore = scopritori?.find((s) => s.id === profile.id && s.gemme > 0) ?? null;
   // Posizione in classifica PER CITTÀ (1, 2, 3): il numero sulla card c'è solo se viene da qui.
   const perCitta = ranks
@@ -173,6 +176,16 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
         {tipi.length > 0 && (
           <p data-testid="profilo-tipi" className="mt-1 text-[14px] font-sans text-text-muted">
             Salva soprattutto <span className="text-text">{elenco(tipi.slice(0, 3).map((t) => tipoPlurale(t.tipo).toLowerCase()))}</span>
+          </p>
+        )}
+
+        {comune && (
+          <p data-testid="profilo-gusti-comune" className="mt-2 flex items-center gap-1.5 text-[14px] font-sans text-text-muted">
+            <span aria-hidden>🤝</span>
+            <span>
+              <span className="font-semibold text-brand">{comune.posti} posti in comune</span>
+              {comune.piaciuti > 0 && <> · {comune.piaciuti === 1 ? "1 piaciuto" : `${comune.piaciuti} piaciuti`} a entrambi</>}
+            </span>
           </p>
         )}
 

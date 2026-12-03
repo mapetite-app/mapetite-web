@@ -10,7 +10,8 @@ import MappaPersonaLazy from "@/components/mappa-persona-lazy";
 import SocialInArrivo from "@/components/social-in-arrivo";
 import { PostoRiga } from "@/components/posto-persona";
 import { getCategoryEmoji } from "@/lib/emoji";
-import { loadProfilePage, loadVerdetti } from "@/lib/social";
+import { loadProfilePage, loadVerdetti, myPlaceIds } from "@/lib/social";
+import SalvaTuttaLista from "@/components/salva-tutta-lista";
 import { personName, profilePath } from "@/lib/handle";
 import { mapSpots } from "@/lib/social-view";
 import { isStateTag } from "@/lib/tags";
@@ -66,7 +67,9 @@ export default async function RaccoltaPubblicaPage({ params }: Props) {
     );
   }
 
-  const { profile, viewer } = data;
+  const { profile, viewer, isMe } = data;
+  // "Salva tutta la lista" (blocco 2, passo 3): solo per chi ha l'accesso e guarda la raccolta di un altro.
+  const mine = viewer && !isMe ? await myPlaceIds(viewer) : null;
   const who = personName(profile);
   const path = publicCollectionPath(profile.handle, name);
   const spots = mapSpots(places);
@@ -90,6 +93,11 @@ export default async function RaccoltaPubblicaPage({ params }: Props) {
           <h1 className="relative mt-1 font-title text-[28px] font-semibold leading-tight [overflow-wrap:anywhere]">{name}</h1>
           <p className="relative mt-1 text-sm text-white/80">{placesLabel(places.length)}</p>
         </div>
+        {viewer && mine && (
+          <div className="mt-3">
+            <SalvaTuttaLista userId={viewer} placeIds={places.filter((p) => !mine.has(p.place_id)).map((p) => p.place_id)} raccolta={name} chi={who.split(/\s+/)[0]} />
+          </div>
+        )}
         <div className="mt-3">
           <CondividiLink path={path} cosa="raccolta" title={`“${name}” di ${who} · Mapetite`} text={`La raccolta “${name}” di ${who} su Mapetite`} testId="condividi-raccolta-pubblica" />
         </div>

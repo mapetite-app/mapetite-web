@@ -4337,9 +4337,19 @@ else {
         await op.getByTestId("stasera-ora").getByRole("button", { name: "Adesso" }).click();
         await op.getByTestId("stasera-proponi").click();
         await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 });
-        await op.getByTestId("stasera-proposta-giorno").first().waitFor({ timeout: 4000 }).catch(() => {});
-        const righe = await op.getByTestId("stasera-proposta-giorno").allInnerTexts();
+        // Le 3 idee cambiano a ogni giro (3/12: a volte Terrazza Uno non c'era e il controllo falliva): si chiede
+        // "Altri 3" finché non compare, al massimo 8 volte; la riga di domani (GS03) non deve mai uscire.
         const card = op.getByTestId("stasera-proposta").filter({ hasText: "Terrazza Uno" });
+        let domani = false;
+        for (let i = 0; i < 8 && (await card.count()) === 0; i++) {
+          if ((await op.getByTestId("stasera-proposta-giorno").allInnerTexts()).some((x) => x.includes("menu fisso"))) domani = true;
+          const altri = op.getByTestId("stasera-altri");
+          if (!(await altri.isVisible().catch(() => false))) break;
+          await altri.click();
+          await op.waitForTimeout(400);
+        }
+        await card.getByTestId("stasera-proposta-giorno").waitFor({ timeout: 4000 }).catch(() => {});
+        const righe = domani ? ["menu fisso", "x"] : await op.getByTestId("stasera-proposta-giorno").allInnerTexts();
         const t = ((await card.getByTestId("stasera-proposta-giorno").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
         ok(righe.length === 1 && /^🍽️\s?(Il|La)\s\S+: pasta e vino, 18\s€\s?dice il locale$/.test(t), `proposta del giorno (101): in Stasera la riga del locale verificato solo per oggi, non quella di domani (${righe.length} / ${t})`);
         { const o = await op.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, `proposta del giorno (101) a 390 px: niente sbordamenti (${o})`); }
@@ -5949,6 +5959,31 @@ else {
   await setSocial(soctx, { ...social, seguo: [] });
   await sp.goto(`${BASE}/?beta=amici-home`, { waitUntil: "networkidle" });
   ok((await sp.getByTestId("home-amici").count()) === 0, "home: senza persone seguite niente 'Dai tuoi amici'");
+  // "Scoperti su Mapetite" (3/12, blocco 2 Scoperta): posti veri salvati da altri nella mia città, con il verdetto;
+  // prima i miei gusti, i famosi in fondo a chi vuole le chicche, mai i posti di un'altra città.
+  { const c = (id, name, category, lat, lng, rating, persone) => ({ id: `u-${id}`, google_place_id: `ChIJ${id}`, name, category, lat, lng, rating, poco_conosciuto: false, verdict: `Verdetto di ${name}.`, persone });
+    await soctx.addCookies([
+      { name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 2), c("B", "Trattoria Uno", "restaurant", 41.9, 12.48, 4.3, 2), c("E", "Bar Di Uno Solo", "bar", 41.9, 12.47, 4.9, 1), c("C", "Alta Cucina Tre", "fine_dining_restaurant", 41.9, 12.49, 4.7, 3), c("D", "Osteria Milano", "restaurant", 45.46, 9.19, 4.9, 5)])), url: BASE },
+      { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria"], scoperta: "chicche", su: ["trattoria"], v: 2 })), url: BASE },
+    ]);
+    await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    const sc = sp.getByTestId("home-scoperti");
+    const nomi = await sc.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent));
+    const perche = await sc.getByTestId("home-scoperto-perche").allTextContents();
+    ok(await sc.isVisible() && JSON.stringify(nomi) === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]', `home: 'Scoperti su Mapetite' con i miei gusti prima, i famosi in fondo, niente Milano né posti salvati da una persona sola (${JSON.stringify(nomi)})`);
+    ok(perche.length === 3 && perche[0].includes("Tra i tuoi gusti: trattoria") && perche[1].includes("Salvato da 2 persone") && perche[2].includes("Salvato da 3 persone"), `home: 'Scoperti' dice il perché solo con dati veri (${JSON.stringify(perche)})`);
+    ok((await sc.getByTestId("home-scoperto-verdetto").first().textContent()) === "Verdetto di Trattoria Uno." && (await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/ChIJB", "home: 'Scoperti' col verdetto e il link alla pagina del locale");
+    await sc.scrollIntoViewIfNeeded();
+    await sp.screenshot({ path: `${OUT}/home-scoperti.png`, caret: "initial" });
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
+    await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: senza città nel profilo niente 'Scoperti' (non si indovina Roma)");
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma" })), url: BASE }]);
+    await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 2), c("E", "Bar Di Uno Solo", "bar", 41.9, 12.47, 4.9, 1)])), url: BASE }]);
+    await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: con un solo posto (l'altro salvato da una persona sola) 'Scoperti' non compare");
+    await soctx.clearCookies({ name: "e2e_scoperti" });
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]); }
   // "Fai vedere la tua mappa" (2/12): da privato, sul profilo con almeno un posto; il foglio non propone niente
   // dall'email (revisore 2/12: la parte prima della @ diventava pubblica), i pulsanti restano in vista.
   await soctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "marco.rossi+test@example.com", saved: [{ created_at: "2026-10-10", tags: ["Da provare"], note: null, places: { id: "00000000-0000-4000-8000-000000000301", name: "Bar Prova", category: "bar", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } }], reviews: [] })), url: BASE }]);
@@ -14307,6 +14342,18 @@ if (fakeUser) {
     ok(b != null && b.height >= 44 && w <= 390, `tu e un amico: card da 44px, niente scorrimento (${b && Math.round(b.height)}, ${w})`); }
   await box.scrollIntoViewIfNeeded();
   await np.screenshot({ path: `${OUT}/noi-due.png`, caret: "initial" });
+  // "Gusti in comune" (proposta 109, 3/12): 5 posti salvati da tutti e due (il 👎 non conta), nessun 👍 di entrambi.
+  { const gc = np.getByTestId("profilo-gusti-comune");
+    const t1 = ((await gc.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    ok(await gc.isVisible() && t1.includes("5 posti in comune") && !t1.includes("piaciut"), `gusti in comune: 5 posti, il 👎 non conta, niente 'piaciuti' se non ce ne sono (${t1})`);
+    await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(mieiTag), mieiTag: { ...mieiTag, [L(3)]: ["Già visitato", "Mi è piaciuto"] }, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+    await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+    const t2 = ((await gc.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    ok(t2.includes("5 posti in comune · 1 piaciuto a entrambi"), `gusti in comune: il 👍 di tutti e due sullo stesso posto si conta (${t2})`);
+    const { [L(5)]: _tolto, ...quattro } = mieiTag;
+    await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(quattro), mieiTag: quattro, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+    await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+    ok((await gc.count()) === 0 && await np.getByTestId("noi-due").isVisible(), "gusti in comune: sotto i 5 posti in comune non compare (Tu e Giulia resta)"); }
   // Senza niente in comune, e senza accesso: la sezione non c'è.
   await setN({ profili: [giu], salvati, seguo: [GIU], miei: [], mieiTag: {}, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
   await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
@@ -14319,6 +14366,49 @@ if (fakeUser) {
   await nc.close();
 }
 // FINE-NOI-DUE
+// INIZIO-SALVA-LISTA
+// "Salva tutta la lista" (3/12, blocco 2 passo 3): dalla raccolta di un amico i posti che non ho, in un tocco.
+if (fakeUser) {
+  console.log("\n— Salva tutta la lista (raccolta di un amico) —");
+  const lc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await lc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  let corpo = null;
+  let rispondi = 201;
+  await lc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { corpo = r.request().postDataJSON(); return r.fulfill({ status: rispondi, json: rispondi === 201 ? [] : { code: "XX", message: "no" } }); } return r.fulfill({ json: [] }); });
+  const lerr = [];
+  const GIU = "00000000-0000-4000-8000-00000000f001";
+  const L = (n) => `00000000-0000-4000-8000-0000000f20${n}`;
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare", "Carbonare"], created_at: "2026-11-20T10:00:00Z", address: "Roma", lat: 41.9, lng: 12.5 });
+  const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
+  const setL = (v) => lc.addCookies([{ name: "e2e_social", value: JSON.stringify(v).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
+  const base = { profili: [giu], salvati: [sv(1, "Già Mio"), sv(2, "Nuovo Due"), sv(3, "Nuovo Tre")], seguo: [GIU], mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } };
+  await setL({ ...base, miei: [L(1)] });
+  const lp = await lc.newPage();
+  lp.on("pageerror", (e) => lerr.push(e.message));
+  await lp.goto(`${BASE}/u/giulia.rm/raccolte/Carbonare`, { waitUntil: "networkidle" });
+  const b = lp.getByTestId("salva-lista");
+  ok(await b.isVisible() && (await b.innerText()).includes("Salva i 2 posti che non hai"), `salva lista: conta solo i posti che non ho (${await b.innerText().catch(() => "")})`);
+  await lp.screenshot({ path: `${OUT}/salva-lista.png`, caret: "initial" });
+  rispondi = 500;
+  await b.click();
+  ok(await lp.getByTestId("salva-lista-errore").waitFor({ timeout: 4000 }).then(() => true, () => false), "salva lista: se il salvataggio non va lo dice, il pulsante resta");
+  rispondi = 201;
+  await b.click();
+  await lp.getByTestId("salva-lista-fatto").waitFor({ timeout: 4000 }).catch(() => {});
+  const righe = Array.isArray(corpo) ? corpo : [];
+  ok(righe.length === 2 && righe.every((r) => r.tags?.join("|") === "Da provare|Carbonare" && r.consigliato_da === "Giulia" && r.user_id === "00000000-0000-0000-0000-000000000001") && !righe.some((r) => r.place_id === L(1)),
+    `salva lista: 2 righe, Da provare nella raccolta «Carbonare», consigliato da Giulia, mai il posto che avevo già (${JSON.stringify(righe).slice(0, 200)})`);
+  ok(((await lp.getByTestId("salva-lista-fatto").textContent().catch(() => "")) ?? "").includes("2 posti salvati") && (await lp.getByTestId("salva-lista-vedi").getAttribute("href")) === "/mappa?vista=salvati", "salva lista: conferma con il numero e 'Vedi' verso i Salvati");
+  await setL({ ...base, miei: [L(1), L(2), L(3)] });
+  await lp.goto(`${BASE}/u/giulia.rm/raccolte/Carbonare`, { waitUntil: "networkidle" });
+  ok((await lp.getByTestId("salva-lista").count()) === 0 && await lp.getByTestId("salva-lista-gia").isVisible(), "salva lista: con tutti i posti già miei solo '✓ Hai già tutti questi posti'");
+  await lc.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
+  await lp.goto(`${BASE}/u/giulia.rm/raccolte/Carbonare`, { waitUntil: "networkidle" });
+  ok((await lp.getByTestId("salva-lista").count()) === 0 && (await lp.getByTestId("salva-lista-gia").count()) === 0 && await lp.getByTestId("raccolta-pubblica").isVisible(), "salva lista: chi non ha l'accesso non la vede (c'è l'invito)");
+  ok(lerr.length === 0, `salva lista: nessun errore nella pagina (${lerr.join(" | ").slice(0, 200)})`);
+  await lc.close();
+}
+// FINE-SALVA-LISTA
 // INIZIO-AMICI-PIACIUTO
 // "👍 Piaciuto a 2 dei 3 amici che ci sono stati" (proposta 108, 3/12): sulla pagina del locale e nella scheda, solo 👍 pubblici.
 if (fakeUser) {

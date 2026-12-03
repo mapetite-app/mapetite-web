@@ -19,6 +19,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { isWanted } from "@/lib/tags";
 import HomeAmici from "@/components/home-amici";
 import HomeMappaPubblica from "@/components/home-mappa-pubblica";
+import HomeScoperti from "@/components/home-scoperti";
 
 type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null } | null };
 
@@ -155,6 +156,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         </div>
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
+
+        {/* Blocco 2 "Scoperta" (Lorenzo 2/12): posti veri salvati da chi usa Mapetite, che tu non hai. Zero Google. */}
+        <Suspense fallback={null}>
+          <HomeScoperti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} citta={cittaProfilo} gusto={prof.gusto} />
+        </Suspense>
 
         {amiciHome && (userId || utenteFinto) && (
           <Suspense fallback={null}>
