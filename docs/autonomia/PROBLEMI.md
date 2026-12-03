@@ -374,3 +374,11 @@ Ultimo aggiornamento: 1/12/2026.
 - **OGGI nell'app:** "Condividi" della scheda, profilo pubblico e amici, liste "Da provare". Manca: un modo di regalare *quel* posto, e di sapere quali posti l'amico vuole provare.
 - **DAVVERO, in futuro:** proposte 105 ("Ti porto qui", senza soldi), 107 ("Cosa gli regalo?" dai suoi da provare); buono pagato solo coi locali verificati e un partner (106, Lorenzo).
 - **Primo passo:** team (105 e 107); Lorenzo per la 106.
+
+## 43. "I miei amici usano altre app: su Mapetite non c'è nessuno da seguire, e senza amici la parte social è una pagina vuota" — 3/12 (CEO che chiude)
+- **Chi lo ha:** il cliente (e la crescita di Mapetite: il social è il motivo per tornare).
+- **Quanto pesa:** in produzione 0 profili pubblici su 7 (lettura del database del 3/12). Beli tiene alcune funzioni chiuse finché non inviti amici e riceve recensioni critiche per questo ([mwm.ai](https://mwm.ai/pt/apps/beli/1478375386), già in `COMPETITOR.md` 24/11); Corner parte da una mappa vuota costruita solo dagli utenti ([App Store](https://apps.apple.com/app/id1668282277)).
+- **OGGI nell'app (3/12):** seguaci e seguiti toccabili con "Persone che potresti conoscere"; in home "La tua mappa è privata · Rendila visibile" (consenso esplicito); invito con link e rubrica in Amici.
+- **DAVVERO, in futuro:** un motivo per seguire (109, gusti in comune), un motivo per tornare dagli amici (108, 👍 degli amici sulla scheda), un motivo per uscire insieme (110, "Noi due").
+- **Primo passo:** Lorenzo rende pubblica la sua mappa e la manda a 3 amici (`DA-FARE-LORENZO.md`, 16); team 108–110.
+

@@ -21,10 +21,10 @@ Lorenzo, 2/12: "Mi sembra che stiamo lavorando a vuoto, non vedo progressi grafi
 **Giro dell'esistente (390×844, screenshot in PR #232):** profilo = menu di impostazioni (gusto, tessere, Impostazioni) **senza nessun posto in vista**; la pagina pubblica `/u/…` ha già preferiti, raccolte e lista, ma solo per gli altri; `/amici` ha feed, ricerca persone, inviti e rubrica, ma con 7 utenti e 0 profili pubblici in produzione è vuoto; home ha "Per te" (tipi di posto, non posti); `/prenotazioni` è un elenco locale sul telefono; il foglio Prenota della scheda c'è (sito, telefono, messaggio). Liste di gruppo: "arrivano presto".
 **Blocco 1 — Social e profilo** (un passo per sessione):
 1. **FATTO (questa sessione):** `/profilo` = "la mia mappa": avatar, @nome, seguaci · seguiti, numeri, "Condividi la mia mappa" in un tocco (da privato: "Rendila pubblica"); subito sotto raccolte, preferiti e tutti i miei posti (Tutti / Provati / Da provare, ricerca oltre 15); gusto, tessere e Impostazioni sotto.
-2. Profilo pubblico per default al primo salvataggio (scelta chiara "Gli amici possono vedere la mia mappa", con nome scelto) e `@nome` proposto dall'email: senza questo il social resta vuoto.
-3. Seguaci e seguiti toccabili: elenco persone con Segui/Seguito; "Persone che potresti conoscere" (amici degli amici, creator).
+2. **FATTO in parte (3/12):** in home, a chi ha ≥3 posti e la mappa privata, "🔒 La tua mappa è privata · Rendila visibile ›" (consenso esplicito, un invito alla volta). Resta: profilo pubblico per default al primo salvataggio (scelta chiara "Gli amici possono vedere la mia mappa", con nome scelto) e `@nome` proposto dall'email: senza questo il social resta vuoto.
+3. **FATTO (3/12, 8,7):** seguaci e seguiti toccabili: elenco persone con Segui/Seguito; "Persone che potresti conoscere" (amici degli amici, creator).
 4. Feed di Amici rifatto come Places "People": "Giulia ha salvato X e altri 9", card grandi con verdetto, Salva in un tocco; stato vuoto con i creator.
-5. Lucchetto sui posti "Solo per me" nella mia lista; "Mi è piaciuto" 👍 dalla riga.
+5. **FATTO (3/12, 8,5):** lucchetto sui posti "Solo per me" nella mia lista; "✓ Provato?" dalla riga con "Com'è andata?" e 👍.
 **Blocco 2 — Scoperta:**
 1. Home "Esplora" sotto la barra: "Salvati dai tuoi amici", "Chicche vicino a te" (dal catalogo già in Supabase: voto alto e poche recensioni, zero Google), "Liste dei creator".
 2. "Perché per te" sulle card di Esplora (dai gusti e dai salvati, solo dati veri).
@@ -45,6 +45,14 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 1. **Messaggio di domattina (sessione delle 03:05 di lunedì 23/11):** Lorenzo domani mattina si dedica a fare tutto quello che gli chiediamo. Il messaggio finale di quella sessione, e la sua notifica, riportano **per intero** le voci APERTA di `DA-FARE-LORENZO.md` (oggi 3, 8, 9, 10, 11, 12, 13, 14), ognuna con i passi concreti e il tempo stimato: prima le decisioni rapide, poi le cose lunghe. Non le solite righe brevi del "Ti ricordo": un elenco da eseguire, con il rimando a `ISTRUZIONI-LORENZO.md`.
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
+
+## SESSIONE DI GIOVEDÌ 3/12 (03:05) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo sulle PR; segnalazioni da decidere: 0; Mapbox dicembre: 714 su 45.000 (2%). Esito della #232: **VALIDATA** (profilo = la mia mappa; "Dai tuoi amici" resta spenta).
+- **Blocco 1, passo 3 — Seguaci e seguiti toccabili:** dal profilo i due numeri aprono `/profilo/persone` (schede Seguaci / Seguiti, Segui o Ricambia in un tocco, privati solo contati) e "Persone che potresti conoscere" (chi seguono le persone pubbliche che segui). Funzione `mie_persone` (migrazione `20261203_mie_persone.sql`, solo lettura, **applicata in produzione**). Revisore: 8,0 (privacy: i suggeriti facevano capire chi seguono i privati) → corretto → **8,7 APPROVATA**.
+- **Blocco 1, passo 5 — La mia lista:** "✓ Provato?" sui Da provare, poi "Com'è andata?" (👍/👎, nota, data); lucchetto sui "Solo per me". Revisore: 8,0 (nota esistente sovrascritta) → corretto → **8,5 APPROVATA**.
+- **Blocco 1, passo 2 (in parte) — invito in home:** riga leggera dentro "I tuoi posti". Revisore: 7,5 (troppo pesante, due inviti insieme) → corretto → **8,5 APPROVATA**.
+- **CEO chiude (prima sessione del 3/12):** 3 ricerche web (Beli, Corner, no-show); problema 43 (il social parte vuoto); proposte 108 ("👍 da 2 amici su 3"), 109 ("Gusti in comune"), 110 ("Noi due"), tutte PRONTA.
+- **Prossima sessione (in ordine):** (0) `scripts/admin/segnalazioni-aperte.mjs`, `scripts/admin/mapbox-uso.mjs`. (1) Proposta 110 "Noi due" (scoperta + prenotazione). (2) Proposta 108 sulla scheda. (3) Proposta 109 e ordinare i suggeriti per gusto. (4) Blocco 2, passo 2: "Dai tuoi amici" prima nella città di casa, poi riaccenderla. (5) Minori: oltre 300 seguaci il numero della scheda può differire dal profilo; "Segui già" toglie il follow senza conferma.
 
 ## SESSIONE DI MERCOLEDÌ 2/12 (22:05) — CEO apre e chiude
 - **CEO apre:** commento nuovo di Lorenzo in chat (2/12, "lavoriamo a vuoto"): prevale tutto il resto. Nessun commento sulle PR; segnalazioni da decidere: 0; Mapbox dicembre: 714 aperture su 45.000 (2%). Esito della #229/#231: **VALIDATE** come lavoro, ma per Lorenzo poco visibili: da qui una o due voci grandi per sessione.

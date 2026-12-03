@@ -233,3 +233,7 @@ Le proposte 100–102 non richiedono partner. I locali milanesi citati per il Dr
 
 ## Nota del 2/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
 - I buoni regalo pagati (proposta 106, DA DECIDERE LORENZO) passerebbero dal partner di pagamento già in elenco (Satispay); siti di esperienze come Winedering vendono buoni simili, ma non sono partner da contattare ora.
+
+## Nota del 3/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
+- Ricerche del giorno su Beli, Corner e no-show: nessun partner nuovo. Per il no-show (12,8% medio, fonte in `COMPETITOR.md` 3/12) i partner restano TheFork e Quandoo (`DA-FARE-LORENZO.md`, 10).
+
