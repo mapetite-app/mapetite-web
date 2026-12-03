@@ -314,7 +314,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   // "Non fa per me". Zero chiamate Google: righe già lette, verdetti dalla cache di Mapetite.
   const mieiPosti = saved.flatMap((r) =>
     r.places && !r.tags?.includes(OPINION_DISLIKE)
-      ? [{ place_id: r.places.id, name: r.places.name, category: r.places.category, address: r.places.address, lat: r.places.lat ?? null, lng: r.places.lng ?? null, tags: r.tags ?? [], created_at: r.created_at }]
+      ? [{ place_id: r.places.id, name: r.places.name, category: r.places.category, address: r.places.address, lat: r.places.lat ?? null, lng: r.places.lng ?? null, tags: r.tags ?? [], created_at: r.created_at, note: r.note }]
       : [],
   );
   const topMiei = ranks
@@ -325,7 +325,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const recentMiei = recentVisited(mieiPosti);
   const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
   const verdettiMiei = mieiPosti.length ? await loadVerdetti([...likedMiei, ...recentMiei, ...wantMiei].map((p) => p.place_id)) : {};
-  const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags, soloPerMe: soloPerMe.has(p.place_id) });
+  const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags, soloPerMe: soloPerMe.has(p.place_id), note: p.note });
   const raccolteMie = summarizeCollections(mieiPosti).map((c) => ({ name: c.name, count: c.count, href: savedHref({ tag: c.name }) }));
   const handle = !("stato" in social) ? social.handle : null;
 

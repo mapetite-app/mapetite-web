@@ -13,7 +13,7 @@ type Tab = "seguaci" | "seguiti";
 
 // Riga di una persona (stile Places "People" / Instagram): avatar, nome, @nome e una riga di contesto
 // ("Ti segue", "Amici"), a destra Segui in un tocco. Chi ha il profilo privato (ma è amico) non ha link né Segui.
-function Riga({ p, viewer, tab }: { p: PersonaMia & { id: string }; viewer: string; tab: Tab }) {
+function Riga({ p, viewer }: { p: PersonaMia & { id: string }; viewer: string }) {
   const nome = personName(p);
   const amici = p.io_seguo && p.mi_segue;
   // Revisore 3/12: nella scheda Seguaci "Ti segue" è ovvio (e "Ricambia" lo dice già): solo "Vi seguite".
@@ -57,9 +57,7 @@ function Suggerito({ p, viewer }: { p: PersonaMia & { id: string; handle: string
   const nome = personName(p);
   const altri = p.in_comune - 1;
   // "tramite" è sempre un profilo pubblico che segui (la funzione non conta i privati).
-  const perche = p.mi_segue
-    ? "Ti segue"
-    : `Tra chi segui: ${p.tramite ?? "qualcuno"}${altri > 0 ? ` e ${altri === 1 ? "un'altra persona" : `altre ${altri} persone`}` : ""}`;
+  const perche = `Tra chi segui: ${p.tramite ?? "qualcuno"}${altri > 0 ? ` e ${altri === 1 ? "un'altra persona" : `altre ${altri} persone`}` : ""}`;
   return (
     <li data-testid="persona-suggerita" className="flex w-[148px] shrink-0 snap-start flex-col items-center rounded-card border border-[#e3e7e7] bg-white px-3 pb-3 pt-4 text-center shadow-card">
       <Link href={profilePath(p.handle)} className="flex w-full flex-col items-center active:opacity-70">
@@ -69,7 +67,7 @@ function Suggerito({ p, viewer }: { p: PersonaMia & { id: string; handle: string
         <span data-testid="persona-suggerita-perche" className="mt-1 line-clamp-2 min-h-8 text-[12px] leading-4 text-text-muted">{perche}</span>
       </Link>
       <div className="mt-2">
-        <SeguiButton viewerId={viewer} targetId={p.id} targetName={nome} initialFollowing={false} returnPath="/profilo/persone" etichetta={p.mi_segue ? "Ricambia" : "Segui"} compact />
+        <SeguiButton viewerId={viewer} targetId={p.id} targetName={nome} initialFollowing={false} returnPath="/profilo/persone" compact />
       </div>
     </li>
   );
@@ -134,7 +132,7 @@ export default function PersoneView({
             <section role="tabpanel" aria-label={tab === "seguaci" ? "Seguaci" : "Seguiti"} className="mt-3 rounded-card border border-[#e3e7e7] bg-white px-4 py-1 shadow-card">
               {conNome.length > 0 && (
                 <ul data-testid="persone-lista" className="divide-y divide-border">
-                  {conNome.map((p) => <Riga key={`${tab}-${p.id}`} p={p} viewer={viewer} tab={tab} />)}
+                  {conNome.map((p) => <Riga key={`${tab}-${p.id}`} p={p} viewer={viewer} />)}
                 </ul>
               )}
               {privati > 0 && (

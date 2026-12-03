@@ -14176,11 +14176,12 @@ if (fakeUser) {
   await mc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
   await mc.route("**/api/foto-utenti**", (r) => r.fulfill({ json: { foto: [] } }));
   const patch = [];
-  await mc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "PATCH") patch.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+  let rotto = false;
+  await mc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "PATCH") { if (rotto) return r.fulfill({ status: 500, json: { message: "giù" } }); patch.push(r.request().postDataJSON()); } return r.fulfill({ status: 204, body: "" }); });
   const merr = [];
   const sav = (n, name, tags, extra = {}) => ({ created_at: `2026-11-${String(10 + n).padStart(2, "0")}`, tags, note: null, ...extra, places: { id: `00000000-0000-4000-8000-00000000d10${n}`, name, category: "restaurant", address: "Via Po 2, 00198 Roma RM, Italy", lat: 41.91, lng: 12.49 } });
   await mc.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", reviews: [], saved: [
-    sav(1, "Trattoria Da Provare", ["Da provare"]),
+    sav(1, "Trattoria Da Provare", ["Da provare"], { note: "Chiedere la carbonara" }),
     sav(2, "Osteria Segreta", ["Da provare"], { solo_per_me: true }),
     sav(3, "Bar Già Provato", ["Già visitato"]),
   ] })), url: BASE }]);
@@ -14193,16 +14194,24 @@ if (fakeUser) {
   { const b = await lista.getByTestId("ci-sono-stato-riga").first().boundingBox(); ok(b != null && b.width >= 44 && b.height >= 44, "mia lista: il ✓ è un tocco da 44px"); }
   ok((await lista.getByTestId("posto-solo-per-me").count()) === 1 && (await lista.locator("li", { hasText: "Osteria Segreta" }).getByTestId("posto-solo-per-me").count()) === 1, "mia lista: lucchetto sul posto 'Solo per me', non sugli altri");
   await mp.screenshot({ path: `${OUT}/mia-lista.png`, caret: "initial" });
+  // Senza rete: niente foglio, "Riprova" scritto sotto il ✓ (revisore 3/12).
+  rotto = true;
+  { const r = lista.locator("li", { hasText: "Osteria Segreta" });
+    await r.getByTestId("ci-sono-stato-riga").click();
+    await mp.waitForTimeout(500);
+    ok((await r.getByTestId("ci-sono-stato-etichetta").innerText()) === "Riprova" && (await mp.getByTestId("diario-foglio").count()) === 0, "mia lista: se il salvataggio non va, 'Riprova' si legge e il foglio non si apre"); }
+  rotto = false;
   const riga = lista.locator("li", { hasText: "Trattoria Da Provare" });
   await riga.getByTestId("ci-sono-stato-riga").click();
   await mp.getByTestId("diario-foglio").waitFor({ timeout: 5000 }).catch(() => {});
-  ok(await mp.getByTestId("diario-foglio").isVisible() && patch.some((x) => JSON.stringify(x.tags) === '["Già visitato"]'), `mia lista: ✓ scrive 'Già visitato' e apre 'Com'è andata?' (${JSON.stringify(patch)})`);
+  ok(await mp.getByTestId("diario-foglio").isVisible() && patch.some((x) => JSON.stringify(x.tags) === '["Già visitato"]' && typeof x.visited_at === "string"), `mia lista: ✓ scrive 'Già visitato' e apre 'Com'è andata?' (${JSON.stringify(patch)})`);
   await mp.screenshot({ path: `${OUT}/mia-lista-foglio.png`, caret: "initial" });
   await mp.getByTestId("diario-voto").getByRole("button", { name: /Mi è piaciuto/ }).click();
   await mp.getByTestId("diario-salva").click();
   await mp.getByTestId("diario-foglio").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
   await mp.waitForTimeout(600);
   ok(patch.some((x) => Array.isArray(x.tags) && x.tags.includes("Mi è piaciuto") && x.tags.includes("Già visitato")), `mia lista: il 👍 si salva con la visita (${JSON.stringify(patch.at(-1))})`);
+  ok(!("note" in (patch.at(-1) ?? {})), "mia lista: la nota già scritta non si tocca se non la cambi");
   { const r = mp.getByTestId("profilo-lista").locator("li", { hasText: "Trattoria Da Provare" });
     ok((await r.getByTestId("ci-sono-stato-riga").count()) === 0 && (await r.getByTestId("posto-mi-piace").count()) === 1, "mia lista: dopo il foglio la riga è Provato con 👍, senza più ✓"); }
   // Sul profilo di un altro niente ✓ né lucchetto (solo Salva).
@@ -14210,6 +14219,51 @@ if (fakeUser) {
   await mc.close();
 }
 // FINE-MIA-LISTA
+// INIZIO-HOME-PUBBLICA
+// "Falla vedere agli amici" in home (3/12): dentro "I tuoi posti", da 3 posti in su e solo con la mappa privata.
+if (fakeUser) {
+  console.log("\n— Home: falla vedere agli amici (3/12) —");
+  const hc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await hc.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch { /* ignorato */ } });
+  const hev = [];
+  await hc.route("**/api/events", (r) => { hev.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+  const prof = [];
+  await hc.route("**/rest/v1/profiles**", (r) => { if (r.request().method() === "PATCH") prof.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+  const herr = [];
+  const sav = (n) => ({ created_at: "2026-11-10", tags: ["Da provare"], note: null, places: { id: `00000000-0000-4000-8000-00000000e10${n}`, name: `Posto ${n}`, category: "restaurant", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } });
+  const setH = (n, privata) => hc.addCookies([
+    { name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", reviews: [], saved: Array.from({ length: n }, (_, i) => sav(i + 1)) })), url: BASE },
+    { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Lia", ...(privata ? { privata: { handle: "", nome: "Lia" } } : {}) })), url: BASE },
+  ]);
+  const hp = await hc.newPage();
+  hp.on("pageerror", (e) => herr.push(e.message));
+  await setH(4, true);
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  const card = hp.getByTestId("home-salvati");
+  ok(await card.getByTestId("home-mappa-pubblica").isVisible() && await card.getByTestId("rendi-pubblica").isVisible(), "home pubblica: con 4 posti e la mappa privata, l'invito sta dentro 'I tuoi posti'");
+  { const w = await hp.evaluate(() => document.documentElement.scrollWidth); const b = await card.getByTestId("rendi-pubblica").boundingBox(); const x = await card.getByTestId("home-mappa-pubblica-chiudi").boundingBox();
+    ok(w <= 390 && b != null && b.height >= 44 && x != null && x.height >= 44, `home pubblica: niente scorrimento, tocchi da 44px (${w}, ${b && Math.round(b.height)}, ${x && Math.round(x.height)})`); }
+  await card.scrollIntoViewIfNeeded();
+  await hp.screenshot({ path: `${OUT}/home-mappa-pubblica.png`, caret: "initial" });
+  await card.getByTestId("rendi-pubblica").click();
+  ok(await hp.getByTestId("rendi-pubblica-foglio").isVisible() && prof.length === 0 && hev.some((e) => JSON.stringify(e).includes("home_mappa_pubblica")), "home pubblica: il tocco apre il foglio con cosa vedono gli altri, niente si accende da solo");
+  await hp.screenshot({ path: `${OUT}/home-mappa-pubblica-foglio.png`, caret: "initial" });
+  await hp.mouse.click(195, 40); // il velo sopra il foglio = Annulla
+  await hp.getByTestId("rendi-pubblica-foglio").waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  await card.getByTestId("home-mappa-pubblica-chiudi").click();
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0, "home pubblica: 'Non ora' la nasconde anche dopo aver ricaricato");
+  await hp.evaluate(() => localStorage.removeItem("mapetite.home-mappa-pubblica"));
+  await setH(2, true);
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0, "home pubblica: con meno di 3 posti niente invito");
+  await setH(5, false);
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0 && await hp.getByTestId("home-salvati").isVisible(), "home pubblica: con la mappa già pubblica niente invito");
+  ok(herr.length === 0, `home pubblica: nessun errore nella pagina (${herr.join(" | ").slice(0, 200)})`);
+  await hc.close();
+}
+// FINE-HOME-PUBBLICA
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);

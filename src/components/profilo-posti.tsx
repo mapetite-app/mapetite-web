@@ -32,6 +32,7 @@ export type PostoPersona = {
   lat: number | null;
   lng: number | null;
   tags: string[] | null;
+  note?: string | null; // solo sul proprio profilo: la nota privata, per non perderla nel foglio "Com'è andata?"
   soloPerMe?: boolean; // solo sul proprio profilo: lucchetto "Solo per me" (gli altri non lo vedono mai)
   // Nessuna data: il giorno in cui un posto è stato salvato come "provato" dice quando ci è stato.
   // L'ordine ("Di recente") lo decide il server.
@@ -125,7 +126,8 @@ export default function ProfiloPosti({
     if (!viewer || segno[p.place_id] === "busy") return;
     setSegno((x) => ({ ...x, [p.place_id]: "busy" }));
     const tags = withVisited(tagsDi(p));
-    const res = await saveVisit(viewer, p.place_id, { tags });
+    // Con la data già qui (revisore 3/12): anche con "Salta" nel foglio il diario sa quando.
+    const res = await saveVisit(viewer, p.place_id, { tags, ...(diario?.withDate ? { visited_at: dayKey(new Date()) } : {}) });
     if (res === "errore") { setSegno((x) => ({ ...x, [p.place_id]: "errore" })); return; }
     setSegno((x) => { const n = { ...x }; delete n[p.place_id]; return n; });
     setTagsOra((t) => ({ ...t, [p.place_id]: tags }));
@@ -227,15 +229,21 @@ export default function ProfiloPosti({
         </Link>
         {salvaBtn(p)}
         {puoSegnare && !provato && (
+          // Revisore 3/12: il cerchio da solo si capiva a metà, sotto c'è la parola; l'errore si legge, non solo l'anello.
           <button
             type="button"
             data-testid="ci-sono-stato-riga"
-            aria-label={segno[p.place_id] === "errore" ? `Non riuscito: riprova, ci sei stato da ${p.name}` : `Ci sono stato da ${p.name}`}
+            aria-label={`Segna come provato: ${p.name}`}
             disabled={segno[p.place_id] === "busy"}
             onClick={() => void ciSonoStato(p)}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-white text-brand active:scale-95 transition-transform duration-150 disabled:opacity-60 ${segno[p.place_id] === "errore" ? "ring-2 ring-error" : ""}`}
+            className="flex min-h-11 w-14 shrink-0 flex-col items-center justify-center gap-0.5 py-1 active:scale-95 transition-transform duration-150 disabled:opacity-60"
           >
-            <Check size={19} strokeWidth={2.25} aria-hidden />
+            <span aria-hidden className={`flex h-9 w-9 items-center justify-center rounded-full border bg-white text-brand ${segno[p.place_id] === "errore" ? "border-error text-error" : "border-border"}`}>
+              <Check size={18} strokeWidth={2.25} />
+            </span>
+            <span data-testid="ci-sono-stato-etichetta" className={`text-[11px] font-medium leading-none ${segno[p.place_id] === "errore" ? "text-error" : "text-text-muted"}`}>
+              {segno[p.place_id] === "errore" ? "Riprova" : "Provato"}
+            </span>
           </button>
         )}
       </li>
@@ -290,12 +298,12 @@ export default function ProfiloPosti({
       {foglio && viewer && diario && (
         <DiarioFoglio
           place={{ name: foglio.name, category: foglio.category }}
-          initial={{ date: dayKey(new Date()), voto: null, note: null }}
+          initial={{ date: dayKey(new Date()), voto: null, note: foglio.note ?? null }}
           withDate={diario.withDate}
           mode="nuova"
           onSave={async (v) => {
             const tags = withVoto(tagsDi(foglio), v.voto);
-            const res = await saveVisit(viewer, foglio.place_id, { tags, ...(v.note ? { note: v.note } : {}), ...(diario.withDate ? { visited_at: v.date } : {}) });
+            const res = await saveVisit(viewer, foglio.place_id, { tags, ...(v.note !== (foglio.note ?? "") ? { note: v.note || null } : {}), ...(diario.withDate ? { visited_at: v.date } : {}) });
             if (res === "errore") return false;
             setTagsOra((t) => ({ ...t, [foglio.place_id]: tags }));
             trackFeature("diario", { fonte: "profilo-lista", stato: "nuova", voto: v.voto ?? "nessuno" });
