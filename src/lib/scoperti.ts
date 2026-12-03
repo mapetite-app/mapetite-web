@@ -94,14 +94,19 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
     const ids = [...persone].filter(([id, set]) => set.size >= MIN_PERSONE && !miei.has(id)).map(([id]) => id);
     if (ids.length === 0) return [];
     const d = 0.15; // ~15 km in latitudine; la distanza vera si controlla sotto
-    const { data: posti, error } = await db.from("places")
+    // A blocchi da 150 id (indirizzo corto, revisore 3/12), al massimo 1.500 posti salvati da 2+ persone.
+    const blocchi: string[][] = [];
+    for (let i = 0; i < Math.min(ids.length, 1500); i += 150) blocchi.push(ids.slice(i, i + 150));
+    const letti = await Promise.all(blocchi.map((b) => db.from("places")
       .select("id, google_place_id, name, category, lat, lng, rating, poco_conosciuto, business_status")
-      .in("id", ids.slice(0, 500))
-      .gte("lat", centro.lat - d).lte("lat", centro.lat + d).gte("lng", centro.lng - d * 1.4).lte("lng", centro.lng + d * 1.4);
-    if (error || !posti) {
-      if (error) console.error(`[scoperti] ${error.message}`);
+      .in("id", b)
+      .gte("lat", centro.lat - d).lte("lat", centro.lat + d).gte("lng", centro.lng - d * 1.4).lte("lng", centro.lng + d * 1.4)));
+    const errore = letti.find((r) => r.error)?.error;
+    if (errore) {
+      console.error(`[scoperti] ${errore.message}`);
       return [];
     }
+    const posti = letti.flatMap((r) => r.data ?? []);
     const vicini = (posti as Riga[]).filter((p) =>
       p.lat != null && p.lng != null && !/CLOSED/.test(p.business_status ?? "") && metri(centro, { lat: Number(p.lat), lng: Number(p.lng) }) <= RAGGIO);
     const gids = vicini.map((p) => p.google_place_id).filter((x): x is string => !!x);

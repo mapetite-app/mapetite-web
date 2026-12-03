@@ -14345,11 +14345,11 @@ if (fakeUser) {
   // "Gusti in comune" (proposta 109, 3/12): 5 posti salvati da tutti e due (il 👎 non conta), nessun 👍 di entrambi.
   { const gc = np.getByTestId("profilo-gusti-comune");
     const t1 = ((await gc.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
-    ok(await gc.isVisible() && t1.includes("Gusti in comune: 5 posti salvati da tutti e due") && !t1.includes("piaciut"), `gusti in comune: 5 posti, il 👎 non conta, niente 'piaciuti' se non ce ne sono (${t1})`);
+    ok(await gc.isVisible() && t1.includes("5 posti in comune") && !t1.includes("piaciut"), `gusti in comune: 5 posti, il 👎 non conta, niente 'piaciuti' se non ce ne sono (${t1})`);
     await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(mieiTag), mieiTag: { ...mieiTag, [L(3)]: ["Già visitato", "Mi è piaciuto"] }, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
     await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
     const t2 = ((await gc.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
-    ok(t2.includes("5 posti salvati da tutti e due, 1 piaciuto a entrambi"), `gusti in comune: il 👍 di tutti e due sullo stesso posto si conta (${t2})`);
+    ok(t2.includes("5 posti in comune · 1 piaciuto a entrambi"), `gusti in comune: il 👍 di tutti e due sullo stesso posto si conta (${t2})`);
     const { [L(5)]: _tolto, ...quattro } = mieiTag;
     await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(quattro), mieiTag: quattro, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
     await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
@@ -14366,6 +14366,49 @@ if (fakeUser) {
   await nc.close();
 }
 // FINE-NOI-DUE
+// INIZIO-SALVA-LISTA
+// "Salva tutta la lista" (3/12, blocco 2 passo 3): dalla raccolta di un amico i posti che non ho, in un tocco.
+if (fakeUser) {
+  console.log("\n— Salva tutta la lista (raccolta di un amico) —");
+  const lc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await lc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  let corpo = null;
+  let rispondi = 201;
+  await lc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { corpo = r.request().postDataJSON(); return r.fulfill({ status: rispondi, json: rispondi === 201 ? [] : { code: "XX", message: "no" } }); } return r.fulfill({ json: [] }); });
+  const lerr = [];
+  const GIU = "00000000-0000-4000-8000-00000000f001";
+  const L = (n) => `00000000-0000-4000-8000-0000000f20${n}`;
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare", "Carbonare"], created_at: "2026-11-20T10:00:00Z", address: "Roma", lat: 41.9, lng: 12.5 });
+  const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
+  const setL = (v) => lc.addCookies([{ name: "e2e_social", value: JSON.stringify(v).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
+  const base = { profili: [giu], salvati: [sv(1, "Già Mio"), sv(2, "Nuovo Due"), sv(3, "Nuovo Tre")], seguo: [GIU], mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } };
+  await setL({ ...base, miei: [L(1)] });
+  const lp = await lc.newPage();
+  lp.on("pageerror", (e) => lerr.push(e.message));
+  await lp.goto(`${BASE}/u/giulia.rm/raccolte/Carbonare`, { waitUntil: "networkidle" });
+  const b = lp.getByTestId("salva-lista");
+  ok(await b.isVisible() && (await b.innerText()).includes("Salva i 2 posti che non hai"), `salva lista: conta solo i posti che non ho (${await b.innerText().catch(() => "")})`);
+  await lp.screenshot({ path: `${OUT}/salva-lista.png`, caret: "initial" });
+  rispondi = 500;
+  await b.click();
+  ok(await lp.getByTestId("salva-lista-errore").isVisible().catch(() => false), "salva lista: se il salvataggio non va lo dice, il pulsante resta");
+  rispondi = 201;
+  await b.click();
+  await lp.getByTestId("salva-lista-fatto").waitFor({ timeout: 4000 }).catch(() => {});
+  const righe = Array.isArray(corpo) ? corpo : [];
+  ok(righe.length === 2 && righe.every((r) => r.tags?.join("|") === "Da provare|Carbonare" && r.consigliato_da === "Giulia" && r.user_id === "00000000-0000-0000-0000-000000000001") && !righe.some((r) => r.place_id === L(1)),
+    `salva lista: 2 righe, Da provare nella raccolta «Carbonare», consigliato da Giulia, mai il posto che avevo già (${JSON.stringify(righe).slice(0, 200)})`);
+  ok(((await lp.getByTestId("salva-lista-fatto").textContent().catch(() => "")) ?? "").includes("2 posti salvati") && (await lp.getByTestId("salva-lista-vedi").getAttribute("href")) === "/mappa?vista=salvati", "salva lista: conferma con il numero e 'Vedi' verso i Salvati");
+  await setL({ ...base, miei: [L(1), L(2), L(3)] });
+  await lp.goto(`${BASE}/u/giulia.rm/raccolte/Carbonare`, { waitUntil: "networkidle" });
+  ok((await lp.getByTestId("salva-lista").count()) === 0 && await lp.getByTestId("salva-lista-gia").isVisible(), "salva lista: con tutti i posti già miei solo '✓ Hai già tutti questi posti'");
+  await lc.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
+  await lp.goto(`${BASE}/u/giulia.rm/raccolte/Carbonare`, { waitUntil: "networkidle" });
+  ok((await lp.getByTestId("salva-lista").count()) === 0 && (await lp.getByTestId("salva-lista-gia").count()) === 0 && await lp.getByTestId("raccolta-pubblica").isVisible(), "salva lista: chi non ha l'accesso non la vede (c'è l'invito)");
+  ok(lerr.length === 0, `salva lista: nessun errore nella pagina (${lerr.join(" | ").slice(0, 200)})`);
+  await lc.close();
+}
+// FINE-SALVA-LISTA
 // INIZIO-AMICI-PIACIUTO
 // "👍 Piaciuto a 2 dei 3 amici che ci sono stati" (proposta 108, 3/12): sulla pagina del locale e nella scheda, solo 👍 pubblici.
 if (fakeUser) {

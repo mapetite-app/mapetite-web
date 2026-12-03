@@ -1,4 +1,4 @@
-import { isStateTag } from "@/lib/tags";
+import { isStateTag, OPINION_DISLIKE } from "@/lib/tags";
 import type { MapSpot } from "@/components/mappa-persona";
 
 // Funzioni pure per le pagine social (profilo pubblico, mappa di una persona, feed).
@@ -157,7 +157,7 @@ export function noiDue<T extends { place_id: string; tags: string[] | null; crea
  */
 export const MIN_IN_COMUNE = 5;
 export function gustiInComune(suoi: { place_id: string; tags: string[] | null }[], mieiTag: Record<string, string[]>): { posti: number; piaciuti: number } | null {
-  const no = (t: string[] | null | undefined) => (t ?? []).includes("Non fa per me");
+  const no = (t: string[] | null | undefined) => (t ?? []).includes(OPINION_DISLIKE);
   const piace = (t: string[] | null | undefined) => !!t && t.includes("Già visitato") && t.includes(LIKED) && !no(t);
   const comuni = suoi.filter((p) => mieiTag[p.place_id] && !no(p.tags) && !no(mieiTag[p.place_id]));
   const posti = new Set(comuni.map((p) => p.place_id)).size;

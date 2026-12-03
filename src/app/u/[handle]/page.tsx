@@ -183,8 +183,8 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
           <p data-testid="profilo-gusti-comune" className="mt-2 flex items-center gap-1.5 text-[14px] font-sans text-text-muted">
             <span aria-hidden>🤝</span>
             <span>
-              <span className="font-semibold text-brand">Gusti in comune</span>: {comune.posti} posti salvati da tutti e due
-              {comune.piaciuti > 0 && <>, {comune.piaciuti === 1 ? "1 piaciuto" : `${comune.piaciuti} piaciuti`} a entrambi</>}
+              <span className="font-semibold text-brand">{comune.posti} posti in comune</span>
+              {comune.piaciuti > 0 && <> · {comune.piaciuti === 1 ? "1 piaciuto" : `${comune.piaciuti} piaciuti`} a entrambi</>}
             </span>
           </p>
         )}
