@@ -5963,21 +5963,25 @@ else {
   // prima i miei gusti, i famosi in fondo a chi vuole le chicche, mai i posti di un'altra città.
   { const c = (id, name, category, lat, lng, rating, persone) => ({ id: `u-${id}`, google_place_id: `ChIJ${id}`, name, category, lat, lng, rating, poco_conosciuto: false, verdict: `Verdetto di ${name}.`, persone });
     await soctx.addCookies([
-      { name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 1), c("B", "Trattoria Uno", "restaurant", 41.9, 12.48, 4.3, 1), c("C", "Alta Cucina Tre", "fine_dining_restaurant", 41.9, 12.49, 4.7, 3), c("D", "Osteria Milano", "restaurant", 45.46, 9.19, 4.9, 5)])), url: BASE },
-      { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", amati: ["trattoria"], scoperta: "chicche", su: ["trattoria"], v: 2 })), url: BASE },
+      { name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 2), c("B", "Trattoria Uno", "restaurant", 41.9, 12.48, 4.3, 2), c("E", "Bar Di Uno Solo", "bar", 41.9, 12.47, 4.9, 1), c("C", "Alta Cucina Tre", "fine_dining_restaurant", 41.9, 12.49, 4.7, 3), c("D", "Osteria Milano", "restaurant", 45.46, 9.19, 4.9, 5)])), url: BASE },
+      { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria"], scoperta: "chicche", su: ["trattoria"], v: 2 })), url: BASE },
     ]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
     const sc = sp.getByTestId("home-scoperti");
     const nomi = await sc.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".truncate")?.textContent));
     const perche = await sc.getByTestId("home-scoperto-perche").allTextContents();
-    ok(await sc.isVisible() && JSON.stringify(nomi) === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]', `home: 'Scoperti su Mapetite' con i miei gusti prima, i famosi in fondo, niente Milano (${JSON.stringify(nomi)})`);
-    ok(perche.length === 2 && perche[0].includes("Tra i tuoi gusti: trattoria") && perche[1].includes("Salvato da 3 persone"), `home: 'Scoperti' dice il perché solo con dati veri (${JSON.stringify(perche)})`);
+    ok(await sc.isVisible() && JSON.stringify(nomi) === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]', `home: 'Scoperti su Mapetite' con i miei gusti prima, i famosi in fondo, niente Milano né posti salvati da una persona sola (${JSON.stringify(nomi)})`);
+    ok(perche.length === 3 && perche[0].includes("Tra i tuoi gusti: trattoria") && perche[1].includes("Salvato da 2 persone") && perche[2].includes("Salvato da 3 persone"), `home: 'Scoperti' dice il perché solo con dati veri (${JSON.stringify(perche)})`);
     ok((await sc.getByTestId("home-scoperto-verdetto").first().textContent()) === "Verdetto di Trattoria Uno." && (await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/ChIJB", "home: 'Scoperti' col verdetto e il link alla pagina del locale");
     await sc.scrollIntoViewIfNeeded();
     await sp.screenshot({ path: `${OUT}/home-scoperti.png`, caret: "initial" });
-    await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 1)])), url: BASE }]);
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
-    ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: con un solo posto 'Scoperti' non compare");
+    ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: senza città nel profilo niente 'Scoperti' (non si indovina Roma)");
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma" })), url: BASE }]);
+    await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 2), c("E", "Bar Di Uno Solo", "bar", 41.9, 12.47, 4.9, 1)])), url: BASE }]);
+    await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: con un solo posto (l'altro salvato da una persona sola) 'Scoperti' non compare");
     await soctx.clearCookies({ name: "e2e_scoperti" });
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]); }
   // "Fai vedere la tua mappa" (2/12): da privato, sul profilo con almeno un posto; il foglio non propone niente

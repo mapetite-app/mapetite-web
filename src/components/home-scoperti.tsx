@@ -11,7 +11,9 @@ import type { MappaGusto } from "@/lib/mappa-gusto";
 const SERIF = "font-[family-name:var(--font-newsreader)]";
 
 export default async function HomeScoperti({ userId, citta, gusto }: { userId: string | null; citta: string | null; gusto: MappaGusto | null }) {
-  const dove = citta === "Milano" ? "Milano" : "Roma";
+  // Revisore 3/12: senza città nel profilo niente sezione (a chi è a Milano non si mostra Roma); solo con l'accesso.
+  if (!userId || (citta !== "Roma" && citta !== "Milano")) return null;
+  const dove = citta;
   const posti = await loadScoperti(userId, dove, gusto);
   if (posti.length < 2) return null;
   return (
@@ -31,7 +33,7 @@ export default async function HomeScoperti({ userId, citta, gusto }: { userId: s
               <span className="flex items-center gap-3">
                 <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl">{getCategoryEmoji(p.category, p.name)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className={`${SERIF} block truncate text-[18px] font-medium leading-[1.15] text-text`}>{p.name}</span>
+                  <span className={`${SERIF} line-clamp-2 text-[18px] font-medium leading-[1.15] text-text`}>{p.name}</span>
                   {meta && <span className="mt-0.5 block truncate text-xs font-sans text-text-muted">{meta}</span>}
                 </span>
               </span>

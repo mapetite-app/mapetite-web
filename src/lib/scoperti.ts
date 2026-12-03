@@ -28,6 +28,7 @@ const CENTRI: Record<string, { lat: number; lng: number }> = {
 };
 const RAGGIO = 15_000;
 const MAX = 8;
+export const MIN_PERSONE = 2;
 // Tipi "famosi" (alta cucina, rooftop): a chi ha scelto le chicche scendono, non spariscono.
 const FAMOSI = /fine_dining|rooftop|terrazz/i;
 
@@ -44,7 +45,6 @@ export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null): Sc
     if (tipo) punti += 3;
     if (c.poco_conosciuto) punti += 2;
     if (chicche && FAMOSI.test(`${c.category ?? ""} ${c.name}`)) punti -= 2;
-    if (c.persone >= 2) punti += 1;
     // Il voto solo per spareggiare (mai il numero di recensioni: premierebbe i più turistici).
     punti += (c.rating ?? 4) / 10;
     const perche = tipo
@@ -71,29 +71,39 @@ async function finti(): Promise<Candidato[] | null> {
 export const loadScoperti = cache(async (userId: string | null, citta: string | null, gusto: MappaGusto | null): Promise<Scoperto[]> => {
   const centro = CENTRI[citta ?? "Roma"] ?? CENTRI.Roma;
   const fake = await finti();
-  if (fake) return scegliScoperti(fake.filter((c) => metri(centro, c) <= RAGGIO), gusto);
+  if (fake) return scegliScoperti(fake.filter((c) => c.persone >= MIN_PERSONE && metri(centro, c) <= RAGGIO), gusto);
   try {
     const db = createAdminClient();
-    const [{ data: posti, error }, { data: salvati, error: e2 }] = await Promise.all([
-      db.from("places").select("id, google_place_id, name, category, lat, lng, rating, poco_conosciuto, business_status").limit(2000),
-      db.from("saved_places").select("user_id, place_id, tags, solo_per_me").limit(20000),
-    ]);
-    if (error || e2 || !posti || !salvati) {
-      if (error || e2) console.error(`[scoperti] ${(error ?? e2)?.message}`);
+    // Prima i salvati senza lucchetto (solo id), poi i soli locali salvati vicini al centro: niente tabelle intere.
+    const { data: salvati, error: e2 } = await db.from("saved_places").select("user_id, place_id, tags").eq("solo_per_me", false).limit(50000);
+    if (e2 || !salvati) {
+      if (e2) console.error(`[scoperti] ${e2.message}`);
       return [];
     }
     const miei = new Set<string>();
     const persone = new Map<string, Set<string>>();
-    for (const s of salvati as { user_id: string; place_id: string; tags: string[] | null; solo_per_me: boolean | null }[]) {
+    for (const s of salvati as { user_id: string; place_id: string; tags: string[] | null }[]) {
       if (userId && s.user_id === userId) { miei.add(s.place_id); continue; }
-      if (s.solo_per_me || s.tags?.includes(OPINION_DISLIKE)) continue;
+      if (s.tags?.includes(OPINION_DISLIKE)) continue;
       const set = persone.get(s.place_id) ?? new Set<string>();
       set.add(s.user_id);
       persone.set(s.place_id, set);
     }
+    // Privacy (revisore 3/12): con pochi utenti un posto salvato da una persona sola direbbe di chi è la lista.
+    // Entra solo un posto salvato da almeno MIN_PERSONE persone diverse.
+    const ids = [...persone].filter(([id, set]) => set.size >= MIN_PERSONE && !miei.has(id)).map(([id]) => id);
+    if (ids.length === 0) return [];
+    const d = 0.15; // ~15 km in latitudine; la distanza vera si controlla sotto
+    const { data: posti, error } = await db.from("places")
+      .select("id, google_place_id, name, category, lat, lng, rating, poco_conosciuto, business_status")
+      .in("id", ids.slice(0, 500))
+      .gte("lat", centro.lat - d).lte("lat", centro.lat + d).gte("lng", centro.lng - d * 1.4).lte("lng", centro.lng + d * 1.4);
+    if (error || !posti) {
+      if (error) console.error(`[scoperti] ${error.message}`);
+      return [];
+    }
     const vicini = (posti as Riga[]).filter((p) =>
-      p.lat != null && p.lng != null && !miei.has(p.id) && persone.has(p.id) &&
-      !/CLOSED/.test(p.business_status ?? "") && metri(centro, { lat: Number(p.lat), lng: Number(p.lng) }) <= RAGGIO);
+      p.lat != null && p.lng != null && !/CLOSED/.test(p.business_status ?? "") && metri(centro, { lat: Number(p.lat), lng: Number(p.lng) }) <= RAGGIO);
     const gids = vicini.map((p) => p.google_place_id).filter((x): x is string => !!x);
     if (gids.length === 0) return [];
     const { data: sint } = await db.from("place_synthesis").select("place_id, verdict").in("place_id", gids);
