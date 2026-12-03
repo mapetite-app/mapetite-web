@@ -14268,6 +14268,55 @@ if (fakeUser) {
   await hc.close();
 }
 // FINE-HOME-PUBBLICA
+// INIZIO-NOI-DUE
+// "Tu e Giulia" (proposta 110, 3/12): sul profilo di un amico i posti per una serata insieme, solo dai dati di tutti e due.
+if (fakeUser) {
+  console.log("\n— Tu e un amico: dove andare insieme (proposta 110) —");
+  const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await nc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await nc.route("**/rest/v1/saved_places**", (r) => r.fulfill({ json: [] }));
+  const nerr = [];
+  const GIU = "00000000-0000-4000-8000-00000000f001";
+  const L = (n) => `44444444-0000-4000-8000-00000000f1${String(n).padStart(2, "0")}`;
+  const sv = (n, name, tags, created_at = "2026-11-20T10:00:00Z") => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia", place_id: L(n), name, category: "restaurant", tags, created_at, address: "Via del Moro 12, 00153 Roma RM, Italy", lat: 41.889, lng: 12.469 });
+  const salvati = [
+    sv(1, "Entrambi Vecchio", ["Da provare"], "2026-11-01T10:00:00Z"),
+    sv(2, "Entrambi Nuovo", ["Da provare"], "2026-11-25T10:00:00Z"),
+    sv(3, "Piace a Giulia", ["Già visitato", "Mi è piaciuto"]),
+    sv(4, "Piace a Me", ["Da provare"]),
+    sv(5, "Provato senza voto", ["Già visitato"]),
+    sv(6, "Non per me", ["Da provare"]),
+    sv(7, "Solo suo", ["Da provare"]),
+  ];
+  const mieiTag = { [L(1)]: ["Da provare"], [L(2)]: [], [L(3)]: ["Da provare"], [L(4)]: ["Già visitato", "Mi è piaciuto"], [L(5)]: ["Da provare"], [L(6)]: ["Già visitato", "Non fa per me"] };
+  const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia", bio: null, city: "Roma", visitati: 2, da_provare: 5, seguaci: 1, seguiti: 1 };
+  const setN = (v) => nc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify(v)), url: BASE }]);
+  await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(mieiTag), mieiTag, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+  const np = await nc.newPage();
+  np.on("pageerror", (e) => nerr.push(e.message));
+  await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+  const box = np.getByTestId("noi-due");
+  { const nomi = await box.getByTestId("noi-due-posto").evaluateAll((els) => els.map((e) => e.querySelector(".truncate")?.textContent));
+    const motivi = await box.getByTestId("noi-due-motivo").allInnerTexts();
+    ok(await box.isVisible() && JSON.stringify(nomi) === '["Entrambi Nuovo","Entrambi Vecchio","Piace a Giulia","Piace a Me"]', `tu e un amico: prima i da provare di tutti e due (i più recenti), poi i 👍 dell'uno sui da provare dell'altro; mai 'Non fa per me' né i posti solo suoi (${JSON.stringify(nomi)})`);
+    ok(motivi[0] === "Lo volete provare tutti e due" && motivi[2] === "Piace a Giulia, tu vuoi provarlo" && motivi[3] === "Piace a te, Giulia vuole provarlo", `tu e un amico: il perché di ogni posto, vero (${motivi.join(" | ")})`);
+    ok((await box.getByTestId("noi-due-posto").first().getAttribute("href")) === `/mappa?salvato=${L(2)}` && (await box.locator("h2").innerText()).includes("Tu e Giulia"), "tu e un amico: ogni posto apre la mia scheda, dove c'è Prenota");
+    const b = await box.getByTestId("noi-due-posto").first().boundingBox(); const w = await np.evaluate(() => document.documentElement.scrollWidth);
+    ok(b != null && b.height >= 44 && w <= 390, `tu e un amico: righe da 44px, niente scorrimento (${b && Math.round(b.height)}, ${w})`); }
+  await box.scrollIntoViewIfNeeded();
+  await np.screenshot({ path: `${OUT}/noi-due.png`, caret: "initial" });
+  // Senza niente in comune, e senza accesso: la sezione non c'è.
+  await setN({ profili: [giu], salvati, seguo: [GIU], miei: [], mieiTag: {}, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+  await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+  ok((await np.getByTestId("noi-due").count()) === 0 && await np.getByTestId("profilo-pubblico").isVisible(), "tu e un amico: senza posti in comune nessuna sezione");
+  await nc.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
+  await setN({ profili: [giu], salvati, seguo: [], miei: Object.keys(mieiTag), mieiTag });
+  await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+  ok((await np.getByTestId("noi-due").count()) === 0, "tu e un amico: chi apre il link senza accesso non la vede");
+  ok(nerr.length === 0, `tu e un amico: nessun errore nella pagina (${nerr.join(" | ").slice(0, 200)})`);
+  await nc.close();
+}
+// FINE-NOI-DUE
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);

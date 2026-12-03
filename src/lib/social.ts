@@ -74,6 +74,7 @@ type FakeSocial = {
   invito?: string; // il mio codice d'invito (mio_invito)
   anteprime?: Record<string, { nome: string | null; handle: string | null; amico?: boolean }>; // codice → chi invita
   persone?: PersonaMia[]; // righe di mie_persone (seguaci, seguiti, suggeriti)
+  mieiTag?: Record<string, string[]>; // UUID del locale → miei tag ("Noi due")
 };
 const dev = () => process.env.NODE_ENV === "development" && !!process.env.E2E_FAKE_USER;
 
@@ -128,6 +129,21 @@ export async function myPlaceIds(userId: string): Promise<Set<string>> {
     return new Set();
   }
   return new Set((data ?? []).map((r) => r.place_id as string));
+}
+
+// Tag dei miei salvati tra i locali dati (solo i propri, RLS): "Noi due" sul profilo di un amico (proposta 110).
+export async function myTagsFor(userId: string, placeIds: string[]): Promise<Record<string, string[]>> {
+  if (placeIds.length === 0) return {};
+  const f = await fake();
+  if (f === "in-arrivo") return {};
+  if (f) return Object.fromEntries(Object.entries(f.mieiTag ?? {}).filter(([k]) => placeIds.includes(k)));
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("saved_places").select("place_id, tags").eq("user_id", userId).in("place_id", placeIds.slice(0, MAX_POSTI_PROFILO));
+  if (error) {
+    console.error(`[social] miei tag: ${error.code ?? ""} ${error.message}`);
+    return {};
+  }
+  return Object.fromEntries((data ?? []).map((r) => [r.place_id as string, (r.tags as string[] | null) ?? []]));
 }
 
 // ── Profilo pubblico /u/<handle> ─────────────────────────────────────────────
