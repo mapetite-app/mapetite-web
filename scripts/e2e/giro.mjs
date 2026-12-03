@@ -14168,6 +14168,48 @@ if (fakeUser) {
   await pc.close();
 }
 // FINE-PERSONE
+// INIZIO-MIA-LISTA
+// LA MIA LISTA NEL PROFILO (Blocco 1 passo 5, 3/12): "✓ Ci sono stato" dalla riga, poi "Com'è andata?" con 👍; lucchetto.
+if (fakeUser) {
+  console.log("\n— La mia lista: ✓ Ci sono stato e lucchetto (3/12) —");
+  const mc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await mc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await mc.route("**/api/foto-utenti**", (r) => r.fulfill({ json: { foto: [] } }));
+  const patch = [];
+  await mc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "PATCH") patch.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+  const merr = [];
+  const sav = (n, name, tags, extra = {}) => ({ created_at: `2026-11-${String(10 + n).padStart(2, "0")}`, tags, note: null, ...extra, places: { id: `00000000-0000-4000-8000-00000000d10${n}`, name, category: "restaurant", address: "Via Po 2, 00198 Roma RM, Italy", lat: 41.91, lng: 12.49 } });
+  await mc.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", reviews: [], saved: [
+    sav(1, "Trattoria Da Provare", ["Da provare"]),
+    sav(2, "Osteria Segreta", ["Da provare"], { solo_per_me: true }),
+    sav(3, "Bar Già Provato", ["Già visitato"]),
+  ] })), url: BASE }]);
+  await mc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true }, seguo: [], seguaci: 0 })), url: BASE }]);
+  const mp = await mc.newPage();
+  mp.on("pageerror", (e) => merr.push(e.message));
+  await mp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+  const lista = mp.getByTestId("profilo-lista");
+  ok((await lista.getByTestId("ci-sono-stato-riga").count()) === 2, `mia lista: '✓ Ci sono stato' solo sui Da provare (${await lista.getByTestId("ci-sono-stato-riga").count()})`);
+  { const b = await lista.getByTestId("ci-sono-stato-riga").first().boundingBox(); ok(b != null && b.width >= 44 && b.height >= 44, "mia lista: il ✓ è un tocco da 44px"); }
+  ok((await lista.getByTestId("posto-solo-per-me").count()) === 1 && (await lista.locator("li", { hasText: "Osteria Segreta" }).getByTestId("posto-solo-per-me").count()) === 1, "mia lista: lucchetto sul posto 'Solo per me', non sugli altri");
+  await mp.screenshot({ path: `${OUT}/mia-lista.png`, caret: "initial" });
+  const riga = lista.locator("li", { hasText: "Trattoria Da Provare" });
+  await riga.getByTestId("ci-sono-stato-riga").click();
+  await mp.getByTestId("diario-foglio").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(await mp.getByTestId("diario-foglio").isVisible() && patch.some((x) => JSON.stringify(x.tags) === '["Già visitato"]'), `mia lista: ✓ scrive 'Già visitato' e apre 'Com'è andata?' (${JSON.stringify(patch)})`);
+  await mp.screenshot({ path: `${OUT}/mia-lista-foglio.png`, caret: "initial" });
+  await mp.getByTestId("diario-voto").getByRole("button", { name: /Mi è piaciuto/ }).click();
+  await mp.getByTestId("diario-salva").click();
+  await mp.getByTestId("diario-foglio").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await mp.waitForTimeout(600);
+  ok(patch.some((x) => Array.isArray(x.tags) && x.tags.includes("Mi è piaciuto") && x.tags.includes("Già visitato")), `mia lista: il 👍 si salva con la visita (${JSON.stringify(patch.at(-1))})`);
+  { const r = mp.getByTestId("profilo-lista").locator("li", { hasText: "Trattoria Da Provare" });
+    ok((await r.getByTestId("ci-sono-stato-riga").count()) === 0 && (await r.getByTestId("posto-mi-piace").count()) === 1, "mia lista: dopo il foglio la riga è Provato con 👍, senza più ✓"); }
+  // Sul profilo di un altro niente ✓ né lucchetto (solo Salva).
+  ok(merr.length === 0, `mia lista: nessun errore nella pagina (${merr.join(" | ").slice(0, 200)})`);
+  await mc.close();
+}
+// FINE-MIA-LISTA
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);

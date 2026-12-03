@@ -216,6 +216,16 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
     if (vErr && !/\bvisite\b/.test(vErr.message ?? "")) console.error("[profilo] lettura posti fissi fallita:", vErr.message);
     if (!vErr) visite = new Map((vRaw ?? []).map((r) => [r.place_id as string, Number(r.visite)]));
   }
+  // Lucchetto "Solo per me" (proposta 59, colonna solo_per_me della 20261115f) sulla mia lista (3/12): letto a parte,
+  // senza la colonna nessun lucchetto.
+  let soloPerMe = new Set<string>();
+  if (fake) {
+    soloPerMe = new Set(fake.saved.flatMap((r) => (r.places && r.solo_per_me ? [r.places.id] : [])));
+  } else {
+    const { data: lRaw, error: lErr } = await supabase.from("saved_places").select("place_id").eq("user_id", user.id).eq("solo_per_me", true);
+    if (lErr && !/solo_per_me/.test(lErr.message ?? "")) console.error("[profilo] lettura lucchetti fallita:", lErr.message);
+    if (!lErr) soloPerMe = new Set((lRaw ?? []).map((r) => r.place_id as string));
+  }
   // Mappa del gusto (sprint 25/10): chi si è registrato prima non l'ha fatta. Un invito, finché manca.
   // Nella stessa lettura i gusti scelti (cucine, occasioni, prezzo) per le pillole "Il tuo gusto".
   let senzaGusto = false;
@@ -315,7 +325,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const recentMiei = recentVisited(mieiPosti);
   const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
   const verdettiMiei = mieiPosti.length ? await loadVerdetti([...likedMiei, ...recentMiei, ...wantMiei].map((p) => p.place_id)) : {};
-  const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags });
+  const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags, soloPerMe: soloPerMe.has(p.place_id) });
   const raccolteMie = summarizeCollections(mieiPosti).map((c) => ({ name: c.name, count: c.count, href: savedHref({ tag: c.name }) }));
   const handle = !("stato" in social) ? social.handle : null;
 
@@ -450,6 +460,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
             posizioni={posizioniMiei}
             raccolte={raccolteMie}
             senzaMappe
+            diario={{ withDate: diaryWithDate }}
           />
         </div>
       ) : (
