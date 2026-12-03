@@ -13,7 +13,7 @@ import type { MappaGusto } from "@/lib/mappa-gusto";
 // persone si dice solo da 2 in su. Ordine (VISIONE.md): i tuoi gusti e i poco conosciuti prima, mai la fama.
 
 export type Scoperto = {
-  id: string; // id Google se c'è (la pagina del locale accetta entrambi), altrimenti UUID Mapetite
+  id: string; // UUID Mapetite: la pagina del locale (/locali/[id]) accetta solo quello (con l'id Google dava 404)
   name: string;
   category: string | null;
   lat: number;
@@ -57,7 +57,7 @@ export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null): Sc
     return { c, punti, perche };
   });
   valutati.sort((a, b) => b.punti - a.punti);
-  return valutati.slice(0, MAX).map(({ c, perche }) => ({ id: c.google_place_id ?? c.id, name: c.name, category: c.category, lat: Number(c.lat), lng: Number(c.lng), verdict: c.verdict, perche }));
+  return valutati.slice(0, MAX).map(({ c, perche }) => ({ id: c.id, name: c.name, category: c.category, lat: Number(c.lat), lng: Number(c.lng), verdict: c.verdict, perche }));
 }
 
 async function finti(): Promise<Candidato[] | null> {
