@@ -5968,7 +5968,7 @@ else {
     ]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
     const sc = sp.getByTestId("home-scoperti");
-    const nomi = await sc.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".truncate")?.textContent));
+    const nomi = await sc.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent));
     const perche = await sc.getByTestId("home-scoperto-perche").allTextContents();
     ok(await sc.isVisible() && JSON.stringify(nomi) === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]', `home: 'Scoperti su Mapetite' con i miei gusti prima, i famosi in fondo, niente Milano né posti salvati da una persona sola (${JSON.stringify(nomi)})`);
     ok(perche.length === 3 && perche[0].includes("Tra i tuoi gusti: trattoria") && perche[1].includes("Salvato da 2 persone") && perche[2].includes("Salvato da 3 persone"), `home: 'Scoperti' dice il perché solo con dati veri (${JSON.stringify(perche)})`);
