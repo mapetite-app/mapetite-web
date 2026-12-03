@@ -37,7 +37,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Cosa fa:** sul profilo di un amico, il pulsante "Noi due": i posti che vogliamo provare entrambi (o che uno ha provato con 👍 e l'altro vuole provare), aperti adesso, con "Prenota" e il messaggio già scritto per due.
 - **Da dove nasce:** Corner fa seguire gli amici sulla mappa ([App Store](https://apps.apple.com/app/id1668282277)), ma nessuno incrocia le due liste per decidere una serata.
 - **Valore per l'utente:** la serata decisa in 10 secondi. **Per il ristoratore:** un tavolo da due già deciso, prenotato in anticipo.
-- **Sforzo:** S/M (le liste ci sono già: "In comune" del profilo pubblico + foglio Prenota). **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+- **Sforzo:** S/M (le liste ci sono già: "In comune" del profilo pubblico + foglio Prenota). **Costo Google/Haiku:** zero. **Stato proposto:** **3/12 notte: COSTRUITA, "Tu e Giulia" sul profilo di un amico, revisore 7,5 → corretto → 8,7 APPROVATA** (PR #233).
 
 ## 2/12/2026 (mercoledì, CEO che chiude — tema: regalare una cena a Natale)
 
