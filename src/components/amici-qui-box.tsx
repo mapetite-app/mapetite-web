@@ -6,7 +6,8 @@ import { personName, profilePath } from "@/lib/handle";
 // Usato dalla pagina pubblica del locale (dati dal server) e dalla scheda della mappa
 // (dati da /api/places/amici). Nessun dato → chi lo usa non lo mostra.
 
-export type FriendPerson = { user_id: string; handle: string; display_name: string | null };
+// piaciuto (proposta 108, 3/12): il 👍 pubblico che l'amico ha messo al posto (lo vede già sul suo profilo pubblico).
+export type FriendPerson = { user_id: string; handle: string; display_name: string | null; piaciuto?: boolean };
 
 function sentence(n: number, one: string, many: string): string {
   return n === 1 ? `1 amico ${one}` : `${n} amici ${many}`;
@@ -24,8 +25,13 @@ export default function AmiciQuiBox({
   const people = [...visitati, ...daProvare];
   if (people.length === 0) return null;
   const visited = new Set(visitati.map((p) => p.user_id));
+  // "👍 2 dei 3 amici che ci sono stati" (proposta 108, come il "friend rating" di Beli ma solo con i 👍 veri).
+  const piaciuti = visitati.filter((p) => p.piaciuto).length;
+  const provati = piaciuti === 0
+    ? sentence(visitati.length, "ci è stato", "ci sono stati")
+    : visitati.length === 1 ? `👍 A ${personName(visitati[0])} è piaciuto` : `👍 Piaciuto a ${piaciuti} dei ${visitati.length} amici che ci sono stati`;
   const line = [
-    visitati.length > 0 ? sentence(visitati.length, "ci è stato", "ci sono stati") : null,
+    visitati.length > 0 ? provati : null,
     daProvare.length > 0 ? sentence(daProvare.length, "lo vuole provare", "lo vogliono provare") : null,
   ].filter(Boolean).join(" · ");
 
@@ -44,7 +50,7 @@ export default function AmiciQuiBox({
           <span key={p.user_id}>
             {i > 0 && ", "}
             <Link href={profilePath(p.handle)} className="font-display font-semibold text-text">{personName(p)}</Link>
-            {visited.has(p.user_id) ? " (l'ha provato)" : " (vuole provarlo)"}
+            {visited.has(p.user_id) ? (p.piaciuto ? " (👍)" : " (l'ha provato)") : " (vuole provarlo)"}
           </span>
         ))}
         {people.length > 6 && ` e altri ${people.length - 6}`}
