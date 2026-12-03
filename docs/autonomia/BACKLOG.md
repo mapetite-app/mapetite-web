@@ -26,9 +26,9 @@ Lorenzo, 2/12: "Mi sembra che stiamo lavorando a vuoto, non vedo progressi grafi
 4. Feed di Amici rifatto come Places "People": "Giulia ha salvato X e altri 9", card grandi con verdetto, Salva in un tocco; stato vuoto con i creator.
 5. **FATTO (3/12, 8,5):** lucchetto sui posti "Solo per me" nella mia lista; "✓ Provato?" dalla riga con "Com'è andata?" e 👍.
 **Blocco 2 — Scoperta:**
-1. Home "Esplora" sotto la barra: "Salvati dai tuoi amici", "Chicche vicino a te" (dal catalogo già in Supabase: voto alto e poche recensioni, zero Google), "Liste dei creator".
-2. "Perché per te" sulle card di Esplora (dai gusti e dai salvati, solo dati veri).
-3. Pagina di una lista curata con "Salva tutta la lista".
+1. **FATTO in parte (3/12 sera, 8,5):** in home "Scoperti su Mapetite": posti veri salvati da almeno 2 persone nella tua città (Roma/Milano dal profilo), che tu non hai, col verdetto; zero Google. "Salvati dai tuoi amici" resta in prova; "Liste dei creator" quando ci saranno creator.
+2. **FATTO (3/12 sera):** "Perché per te" sulle card di Scoperti ("Tra i tuoi gusti: trattoria", "Poco conosciuto", "Salvato da 3 persone"), solo dati veri; ordine dai gusti, mai dalla fama.
+3. **FATTO (3/12 sera):** sulla raccolta di un amico "📌 Salva i N posti che non hai" in un tocco (Da provare, stessa raccolta, "consigliato da").
 **Blocco 3 — Prenotazione (solo strumenti gratuiti):**
 1. Tasto "Prenota" fisso nella scheda: link di prenotazione del locale se c'è, poi WhatsApp/telefono con messaggio precompilato; ogni richiesta finisce in "Le mie prenotazioni" (sul conto, non solo sul telefono).
 2. "Le mie prenotazioni" nel profilo come prossimo appuntamento; promemoria il giorno prima (avvisi push quando accesi, DA-FARE 8); "Com'è andata?" dopo.
@@ -45,6 +45,15 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 1. **Messaggio di domattina (sessione delle 03:05 di lunedì 23/11):** Lorenzo domani mattina si dedica a fare tutto quello che gli chiediamo. Il messaggio finale di quella sessione, e la sua notifica, riportano **per intero** le voci APERTA di `DA-FARE-LORENZO.md` (oggi 3, 8, 9, 10, 11, 12, 13, 14), ognuna con i passi concreti e il tempo stimato: prima le decisioni rapide, poi le cose lunghe. Non le solite righe brevi del "Ti ricordo": un elenco da eseguire, con il rimando a `ISTRUZIONI-LORENZO.md`.
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
+
+## SESSIONE DI GIOVEDÌ 3/12 (22:05) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 716 su 45.000 (2%). Esito delle #233–#235: **VALIDATE** (social e profilo, Tu e un amico, 👍 degli amici).
+- **Blocco 2, passi 1–2 — "Scoperti su Mapetite" in home:** posti veri (catalogo `places` + verdetto in `place_synthesis`), salvati da almeno 2 persone senza lucchetto né 👎, nella città del profilo, che non hai; perché per te dai gusti. Revisore: 8,0 (privacy: contava una persona sola; Roma indovinata; letture intere) → corretto → **8,5 APPROVATA**.
+- **Proposta 109 — Gusti in comune:** sul profilo di un amico «🤝 7 posti in comune · 3 piaciuti a entrambi», solo da 5 posti in su. Revisore **8,5 APPROVATA**.
+- **Blocco 2, passo 3 — Salva tutta la lista** dalla raccolta di un amico.
+- **Test:** il controllo 101 in Stasera ora chiede "Altri 3" finché esce il locale atteso (era instabile).
+- **CEO chiude:** seconda sessione del 3/12, niente ricerche web (fatte alle 03:05).
+- **Prossima sessione (in ordine):** (0) `scripts/admin/segnalazioni-aperte.mjs`, `scripts/admin/mapbox-uso.mjs`. (1) Blocco 3, passo 1–2: "Le mie prenotazioni" nel profilo come prossimo appuntamento. (2) Scoperti: funzione SQL con conteggio e cache di qualche minuto quando gli utenti crescono; ordinare i suggeriti di "Persone che potresti conoscere" con Gusti in comune. (3) "Dai tuoi amici" prima nella città di casa, poi riaccenderla. (4) Minori: "Segui già" toglie il follow senza conferma.
 
 ## SESSIONE DI GIOVEDÌ 3/12 (03:05) — CEO apre e chiude
 - **CEO apre:** nessun commento nuovo di Lorenzo sulle PR; segnalazioni da decidere: 0; Mapbox dicembre: 714 su 45.000 (2%). Esito della #232: **VALIDATA** (profilo = la mia mappa; "Dai tuoi amici" resta spenta).

@@ -30,7 +30,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Cosa fa:** sul profilo di un altro, sotto il nome, "Gusti in comune" calcolato solo da dati veri: posti salvati da entrambi, 👍 sugli stessi posti, stessi tipi di locale amati. Sotto i 5 posti in comune non si mostra (niente numeri a caso).
 - **Da dove nasce:** Beli ha un "Match Score" con gli amici ([App Store](https://apps.apple.com/app/id1478375386)). Lo usiamo anche in "Persone che potresti conoscere" per ordinare i suggeriti per gusto, non per popolarità (VISIONE).
 - **Valore per l'utente:** sa di chi fidarsi. **Per il ristoratore:** nessuno diretto.
-- **Sforzo:** M. **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+- **Sforzo:** M. **Costo Google/Haiku:** zero. **Stato:** FATTA (3/12 sera, «N posti in comune · N piaciuti a entrambi», senza percentuale). Resta: ordinare i suggeriti per gusto.
 
 ### 110. "Dove andiamo noi due?": i da provare in comune con un amico, verso il tavolo
 - **Problema:** `PROBLEMI.md`, 43 e 41: si salva per conto proprio, poi a cena si decide da zero; il tavolo prenotato all'ultimo salta.
