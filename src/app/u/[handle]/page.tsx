@@ -10,10 +10,11 @@ import ProfiloIndietro from "@/components/profilo-indietro";
 import SocialInArrivo from "@/components/social-in-arrivo";
 import ProfiloPosti from "@/components/profilo-posti";
 import { OPINION_DISLIKE } from "@/lib/tags";
-import { MAX_POSTI_PROFILO, loadProfilePage, loadScopritori, loadVerdetti, myPlaceIds } from "@/lib/social";
+import { MAX_POSTI_PROFILO, loadProfilePage, loadScopritori, loadVerdetti, myPlaceIds, myTagsFor } from "@/lib/social";
+import NoiDue from "@/components/noi-due";
 import { ScopritoreBadge } from "@/components/scopritore";
 import { personName, profileMapPath, profilePath } from "@/lib/handle";
-import { contaStati, likedPlaces, mapSpots, plural, publicCollections, recentVisited, topTypes } from "@/lib/social-view";
+import { contaStati, likedPlaces, mapSpots, noiDue, plural, publicCollections, recentVisited, topTypes } from "@/lib/social-view";
 import { categoryLabel } from "@/lib/category-label";
 import { tipoPlurale } from "@/lib/scaffali-salvati";
 import { publicCollectionPath } from "@/lib/raccolte";
@@ -110,6 +111,9 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
     loadScopritori([profile.id]),
     viewer && !isMe ? myPlaceIds(viewer) : Promise.resolve(new Set<string>()),
   ]);
+  // "Voi due" (proposta 110): solo per chi guarda con l'accesso il profilo di un altro, dai tag dei miei salvati in comune.
+  const inComune = places.filter((p) => mine.has(p.place_id)).map((p) => p.place_id);
+  const insieme = viewer && !isMe && inComune.length > 0 ? noiDue(places, await myTagsFor(viewer, inComune)) : [];
   const scopritore = scopritori?.find((s) => s.id === profile.id && s.gemme > 0) ?? null;
   // Posizione in classifica PER CITTÀ (1, 2, 3): il numero sulla card c'è solo se viene da qui.
   const perCitta = ranks
@@ -191,6 +195,8 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
         {/* Revisore 14/11: la mappa è l'immagine del profilo, subito sotto Segui (prima stava in fondo). */}
         <ProfiloMappa spots={spots.map((s) => ({ lat: s.lat, lng: s.lng, visited: s.visited }))} href={profileMapPath(profile.handle)} name={name} />
       </header>
+
+      <NoiDue nome={name.split(/\s+/)[0]} posti={insieme.map((p) => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, motivo: p.motivo }))} />
 
       {places.length === 0 ? (
         <p data-testid="profilo-vuoto" className="mx-4 mt-6 rounded-card border border-border bg-surface p-5 text-center text-sm font-sans text-text-muted">

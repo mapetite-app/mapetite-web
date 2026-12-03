@@ -73,6 +73,8 @@ type FakeSocial = {
   amici?: Amico[]; // amici reciproci (miei_amici), anche con il profilo privato
   invito?: string; // il mio codice d'invito (mio_invito)
   anteprime?: Record<string, { nome: string | null; handle: string | null; amico?: boolean }>; // codice → chi invita
+  persone?: PersonaMia[]; // righe di mie_persone (seguaci, seguiti, suggeriti)
+  mieiTag?: Record<string, string[]>; // UUID del locale → miei tag ("Noi due")
 };
 const dev = () => process.env.NODE_ENV === "development" && !!process.env.E2E_FAKE_USER;
 
@@ -127,6 +129,21 @@ export async function myPlaceIds(userId: string): Promise<Set<string>> {
     return new Set();
   }
   return new Set((data ?? []).map((r) => r.place_id as string));
+}
+
+// Tag dei miei salvati tra i locali dati (solo i propri, RLS): "Noi due" sul profilo di un amico (proposta 110).
+export async function myTagsFor(userId: string, placeIds: string[]): Promise<Record<string, string[]>> {
+  if (placeIds.length === 0) return {};
+  const f = await fake();
+  if (f === "in-arrivo") return {};
+  if (f) return Object.fromEntries(Object.entries(f.mieiTag ?? {}).filter(([k]) => placeIds.includes(k)));
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("saved_places").select("place_id, tags").eq("user_id", userId).in("place_id", placeIds.slice(0, MAX_POSTI_PROFILO));
+  if (error) {
+    console.error(`[social] miei tag: ${error.code ?? ""} ${error.message}`);
+    return {};
+  }
+  return Object.fromEntries((data ?? []).map((r) => [r.place_id as string, (r.tags as string[] | null) ?? []]));
 }
 
 // ── Profilo pubblico /u/<handle> ─────────────────────────────────────────────
@@ -453,4 +470,33 @@ export async function loadAmici(): Promise<Amico[]> {
   const { data, error } = await supabase.rpc("miei_amici");
   if (error) { console.error(`[social] miei_amici: ${error.code ?? ""} ${error.message}`); return []; }
   return (data as Amico[] | null) ?? [];
+}
+
+// ── Seguaci, seguiti e "Persone che potresti conoscere" (/profilo/persone, Blocco 1 passo 3, 3/12) ──────────
+// Una sola funzione nel database (mie_persone, migrazione 20261203_mie_persone): nome solo dei profili pubblici e
+// degli amici; i privati arrivano senza id né nome e si contano soltanto. Senza la migrazione: null.
+export type PersonaMia = {
+  gruppo: "seguace" | "seguito" | "suggerito";
+  id: string | null;
+  handle: string | null;
+  display_name: string | null;
+  is_public: boolean;
+  io_seguo: boolean;
+  mi_segue: boolean;
+  in_comune: number;
+  tramite: string | null;
+  quando: string | null;
+};
+
+export async function loadMiePersone(): Promise<PersonaMia[] | null> {
+  const f = await fake();
+  if (f === "in-arrivo") return null;
+  if (f) return f.persone ?? [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mie_persone");
+  if (error) {
+    console.error(`[social] mie_persone: ${error.code ?? ""} ${error.message} (migrazione 20261203_mie_persone non applicata?)`);
+    return null;
+  }
+  return (data as PersonaMia[] | null) ?? [];
 }

@@ -3,7 +3,12 @@
 import { useTestoGlutine } from "@/lib/glutine-schermo";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BookmarkCheck, BookmarkPlus, Search } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, Check, Lock, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import DiarioFoglio from "@/components/diario-foglio";
+import { dayKey, withVisited, withVoto } from "@/lib/diario";
+import { saveVisit } from "@/lib/diario-write";
+import { track, trackFeature } from "@/lib/track";
 import { browserClient } from "@/lib/supabase/client-lazy";
 import { getCategoryEmoji } from "@/lib/emoji";
 import { categoryLabel } from "@/lib/category-label";
@@ -27,6 +32,8 @@ export type PostoPersona = {
   lat: number | null;
   lng: number | null;
   tags: string[] | null;
+  note?: string | null; // solo sul proprio profilo: la nota privata, per non perderla nel foglio "Com'è andata?"
+  soloPerMe?: boolean; // solo sul proprio profilo: lucchetto "Solo per me" (gli altri non lo vedono mai)
   // Nessuna data: il giorno in cui un posto è stato salvato come "provato" dice quando ci è stato.
   // L'ordine ("Di recente") lo decide il server.
 };
@@ -83,6 +90,7 @@ export default function ProfiloPosti({
   posizioni = {},
   raccolte = [],
   senzaMappe = false,
+  diario = null,
 }: {
   isMe: boolean;
   viewer: string | null;
@@ -96,6 +104,8 @@ export default function ProfiloPosti({
   raccolte?: RaccoltaPersona[];
   // Il proprio profilo (2/12): copertine delle raccolte solo con le emoji, nessuna immagine Mapbox in più.
   senzaMappe?: boolean;
+  // Il proprio profilo (3/12, Blocco 1 passo 5): "✓ Ci sono stato" dalla riga e poi "Com'è andata?" (👍/👎, nota).
+  diario?: { withDate: boolean } | null;
 }) {
   // Proposta 91 (29/11): con la riga accesa i verdetti che parlano di glutine non si mostrano.
   const sulGlutine = useTestoGlutine();
@@ -105,6 +115,25 @@ export default function ProfiloPosti({
   const [filtro, setFiltro] = useState<Filtro>("tutti");
   const [aperta, setAperta] = useState(false);
   const canSave = !!viewer && !isMe;
+  const router = useRouter();
+  // Tag cambiati qui ("Ci sono stato", voto): valgono subito sulla riga, senza ricaricare.
+  const [tagsOra, setTagsOra] = useState<Record<string, string[]>>({});
+  const [segno, setSegno] = useState<Record<string, "busy" | "errore">>({});
+  const [foglio, setFoglio] = useState<PostoPersona | null>(null);
+  const tagsDi = (p: PostoPersona) => tagsOra[p.place_id] ?? p.tags ?? [];
+  const puoSegnare = isMe && !!viewer && !!diario;
+  const ciSonoStato = async (p: PostoPersona) => {
+    if (!viewer || segno[p.place_id] === "busy") return;
+    setSegno((x) => ({ ...x, [p.place_id]: "busy" }));
+    const tags = withVisited(tagsDi(p));
+    // Con la data già qui (revisore 3/12): anche con "Salta" nel foglio il diario sa quando.
+    const res = await saveVisit(viewer, p.place_id, { tags, ...(diario?.withDate ? { visited_at: dayKey(new Date()) } : {}) });
+    if (res === "errore") { setSegno((x) => ({ ...x, [p.place_id]: "errore" })); return; }
+    setSegno((x) => { const n = { ...x }; delete n[p.place_id]; return n; });
+    setTagsOra((t) => ({ ...t, [p.place_id]: tags }));
+    track("ci_sono_stato", { id: p.place_id }, { fonte: "profilo-lista" });
+    setFoglio({ ...p, tags });
+  };
   // "In comune" con i propri salvati di partenza: un posto appena salvato qui non sposta la pillola.
   const comuni = useMemo(() => (canSave ? all.filter((p) => mineInit.includes(p.place_id)) : []), [all, mineInit, canSave]);
   // Lista unica: prima i provati (dal più recente), poi i da provare; senza i preferiti già in alto.
@@ -168,7 +197,8 @@ export default function ProfiloPosti({
   const riga = (p: PostoPersona, primo: boolean, showState = false, badge: React.ReactNode = null, testId = "posto-persona") => {
     const meta = metaDi(p);
     const verdict = sulGlutine(verdetti[p.place_id]);
-    const provato = !!p.tags?.includes("Già visitato");
+    const provato = tagsDi(p).includes("Già visitato");
+    const piaciuto = isMe && tagsDi(p).includes("Mi è piaciuto") && !badge;
     return (
       <li key={p.place_id} className={`flex items-center gap-1 pr-2 ${primo ? "" : `border-t ${LINE}`}`}>
         <Link
@@ -181,17 +211,41 @@ export default function ProfiloPosti({
           </span>
           <span className="min-w-0 flex-1">
             <span className={`${SERIF} block truncate text-[19px] font-medium leading-tight tracking-[-0.01em] text-text`}>{p.name}</span>
-            {meta && <span className="mt-0.5 block truncate text-[13px] text-text-muted">{meta}</span>}
+            {(meta || (isMe && p.soloPerMe)) && (
+              <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-text-muted">
+                {isMe && p.soloPerMe && <Lock data-testid="posto-solo-per-me" aria-label="Solo per te: gli amici non lo vedono" size={12} strokeWidth={2.25} className="shrink-0" />}
+                <span className="truncate">{meta}</span>
+              </span>
+            )}
             {verdict && <span data-testid="posto-persona-verdetto" className={`${SERIF} mt-1 line-clamp-2 text-[15px] italic leading-snug text-[#4a4f55]`}>{verdict}</span>}
-            {(showState || badge) && (
+            {(showState || badge || piaciuto) && (
               <span className="mt-1 flex flex-wrap gap-1.5">
                 {badge}
+                {piaciuto && <span data-testid="posto-mi-piace" className="inline-flex items-center rounded-pill bg-accent-light px-2 py-0.5 text-[12px] font-display font-semibold text-accent">👍</span>}
                 {showState && <StatoPillola provato={provato} />}
               </span>
             )}
           </span>
         </Link>
         {salvaBtn(p)}
+        {puoSegnare && !provato && (
+          // Revisore 3/12: il cerchio da solo si capiva a metà, sotto c'è la parola; l'errore si legge, non solo l'anello.
+          <button
+            type="button"
+            data-testid="ci-sono-stato-riga"
+            aria-label={segno[p.place_id] === "errore" ? `Non riuscito, riprova: ${p.name}` : `Segna come provato: ${p.name}`}
+            disabled={segno[p.place_id] === "busy"}
+            onClick={() => void ciSonoStato(p)}
+            className="flex min-h-11 w-14 shrink-0 flex-col items-center justify-center gap-0.5 py-1 active:scale-95 transition-transform duration-150 disabled:opacity-60"
+          >
+            <span aria-hidden className={`flex h-9 w-9 items-center justify-center rounded-full border bg-white text-brand ${segno[p.place_id] === "errore" ? "border-error text-error" : "border-border"}`}>
+              <Check size={18} strokeWidth={2.25} />
+            </span>
+            <span data-testid="ci-sono-stato-etichetta" aria-live="polite" className={`text-[11px] font-medium leading-none ${segno[p.place_id] === "errore" ? "text-error" : "text-text-muted"}`}>
+              {segno[p.place_id] === "errore" ? "Riprova" : "Provato?"}
+            </span>
+          </button>
+        )}
       </li>
     );
   };
@@ -215,7 +269,7 @@ export default function ProfiloPosti({
     <ul className={`overflow-hidden rounded-card border ${LINE} bg-white shadow-card`}>{rows.map((p, i) => riga(p, i === 0, showState))}</ul>
   );
 
-  const isProvato = (p: PostoPersona) => !!p.tags?.includes("Già visitato");
+  const isProvato = (p: PostoPersona) => tagsDi(p).includes("Già visitato");
   const gruppi: Record<Filtro, PostoPersona[]> = {
     tutti: resto,
     provati: resto.filter(isProvato),
@@ -241,6 +295,26 @@ export default function ProfiloPosti({
 
   return (
     <div data-testid="profilo-posti">
+      {foglio && viewer && diario && (
+        <DiarioFoglio
+          place={{ name: foglio.name, category: foglio.category }}
+          initial={{ date: dayKey(new Date()), voto: null, note: foglio.note ?? null }}
+          withDate={diario.withDate}
+          mode="nuova"
+          onSave={async (v) => {
+            const tags = withVoto(tagsDi(foglio), v.voto);
+            const res = await saveVisit(viewer, foglio.place_id, { tags, ...(v.note !== (foglio.note ?? "") ? { note: v.note || null } : {}), ...(diario.withDate ? { visited_at: v.date } : {}) });
+            if (res === "errore") return false;
+            setTagsOra((t) => ({ ...t, [foglio.place_id]: tags }));
+            trackFeature("diario", { fonte: "profilo-lista", stato: "nuova", voto: v.voto ?? "nessuno" });
+            setFoglio(null);
+            router.refresh();
+            return true;
+          }}
+          onClose={() => { trackFeature("diario", { fonte: "profilo-lista", stato: "saltato" }); setFoglio(null); router.refresh(); }}
+          foto={{ userId: viewer, placeId: foglio.place_id, contesto: "profilo-lista" }}
+        />
+      )}
       {liked.length > 0 && (
         <section className="mt-6" aria-labelledby="piaciuti-titolo" data-testid="profilo-piaciuti">
           <div className="px-4"><Titolo mio={isMe} id="piaciuti-titolo">{isMe ? "I tuoi preferiti" : "I suoi preferiti"}</Titolo></div>

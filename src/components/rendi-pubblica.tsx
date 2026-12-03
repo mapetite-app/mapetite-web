@@ -18,10 +18,14 @@ export default function RendiPubblica({
   userId,
   handleIniziale,
   nomeIniziale,
+  etichetta = "Fai vedere la tua mappa",
+  leggero = false,
 }: {
   userId: string;
   handleIniziale: string;
   nomeIniziale: string;
+  etichetta?: string; // in home (3/12): "Rendila visibile", più corto
+  leggero?: boolean; // in home: un link, non un pulsante pieno
 }) {
   const router = useRouter();
   const [aperto, setAperto] = useState(false);
@@ -61,9 +65,11 @@ export default function RendiPubblica({
         type="button"
         data-testid="rendi-pubblica"
         onClick={() => setAperto(true)}
-        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill bg-brand px-4 text-sm font-display font-semibold text-white active:scale-[0.98] transition-transform duration-150"
+        className={leggero
+          ? "inline-flex min-h-11 items-center gap-0.5 px-1 text-[13px] font-display font-semibold text-brand active:opacity-60"
+          : "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill bg-brand px-4 text-sm font-display font-semibold text-white active:scale-[0.98] transition-transform duration-150"}
       >
-        <Globe size={16} aria-hidden /> Fai vedere la tua mappa
+        {!leggero && <Globe size={16} aria-hidden />} {etichetta}{leggero && <span aria-hidden> ›</span>}
       </button>
 
       {aperto && (

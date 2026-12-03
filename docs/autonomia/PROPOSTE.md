@@ -16,6 +16,29 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 3/12/2026 (giovedì, CEO che chiude — tema: far partire il social, dal gusto in comune alla cena insieme)
+
+### 108. "👍 da 2 amici su 3" sulla scheda del locale
+- **Problema:** `PROBLEMI.md`, 43: il social parte vuoto e, quando c'è, non aiuta a scegliere.
+- **Cosa fa:** nella scheda, la riga "Amici qui" diventa un giudizio: "👍 2 dei 3 amici che ci sono stati" (dai loro 👍/👎 pubblici), toccabile per vedere chi.
+- **Da dove nasce:** Beli mostra un "friend rating", la media dei voti degli amici ([Stanford Daily, 1/2026](https://stanforddaily.com/2026/01/20/from-one-beli-to-another-bringing-the-social-aspect-back-to-eating-out/)); noi senza voto da 1 a 10, solo 👍/👎 già salvati.
+- **Valore per l'utente:** il parere di chi conosci, in una riga. **Per il ristoratore:** il passaparola diventa visibile (in futuro nel suo pannello: "piace a N persone che si seguono").
+- **Sforzo:** S. **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+
+### 109. "Gusti in comune: 72%" sul profilo di una persona
+- **Problema:** `PROBLEMI.md`, 43: chi seguire? Senza un perché, nessuno segue nessuno.
+- **Cosa fa:** sul profilo di un altro, sotto il nome, "Gusti in comune" calcolato solo da dati veri: posti salvati da entrambi, 👍 sugli stessi posti, stessi tipi di locale amati. Sotto i 5 posti in comune non si mostra (niente numeri a caso).
+- **Da dove nasce:** Beli ha un "Match Score" con gli amici ([App Store](https://apps.apple.com/app/id1478375386)). Lo usiamo anche in "Persone che potresti conoscere" per ordinare i suggeriti per gusto, non per popolarità (VISIONE).
+- **Valore per l'utente:** sa di chi fidarsi. **Per il ristoratore:** nessuno diretto.
+- **Sforzo:** M. **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+
+### 110. "Dove andiamo noi due?": i da provare in comune con un amico, verso il tavolo
+- **Problema:** `PROBLEMI.md`, 43 e 41: si salva per conto proprio, poi a cena si decide da zero; il tavolo prenotato all'ultimo salta.
+- **Cosa fa:** sul profilo di un amico, il pulsante "Noi due": i posti che vogliamo provare entrambi (o che uno ha provato con 👍 e l'altro vuole provare), aperti adesso, con "Prenota" e il messaggio già scritto per due.
+- **Da dove nasce:** Corner fa seguire gli amici sulla mappa ([App Store](https://apps.apple.com/app/id1668282277)), ma nessuno incrocia le due liste per decidere una serata.
+- **Valore per l'utente:** la serata decisa in 10 secondi. **Per il ristoratore:** un tavolo da due già deciso, prenotato in anticipo.
+- **Sforzo:** S/M (le liste ci sono già: "In comune" del profilo pubblico + foglio Prenota). **Costo Google/Haiku:** zero. **Stato proposto:** **3/12 notte: COSTRUITA, "Tu e Giulia" sul profilo di un amico, revisore 7,5 → corretto → 8,7 APPROVATA** (PR #233).
+
 ## 2/12/2026 (mercoledì, CEO che chiude — tema: regalare una cena a Natale)
 
 ### 105. "Ti porto qui": regala un posto della tua mappa, senza soldi

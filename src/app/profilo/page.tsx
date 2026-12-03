@@ -216,6 +216,16 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
     if (vErr && !/\bvisite\b/.test(vErr.message ?? "")) console.error("[profilo] lettura posti fissi fallita:", vErr.message);
     if (!vErr) visite = new Map((vRaw ?? []).map((r) => [r.place_id as string, Number(r.visite)]));
   }
+  // Lucchetto "Solo per me" (proposta 59, colonna solo_per_me della 20261115f) sulla mia lista (3/12): letto a parte,
+  // senza la colonna nessun lucchetto.
+  let soloPerMe = new Set<string>();
+  if (fake) {
+    soloPerMe = new Set(fake.saved.flatMap((r) => (r.places && r.solo_per_me ? [r.places.id] : [])));
+  } else {
+    const { data: lRaw, error: lErr } = await supabase.from("saved_places").select("place_id").eq("user_id", user.id).eq("solo_per_me", true);
+    if (lErr && !/solo_per_me/.test(lErr.message ?? "")) console.error("[profilo] lettura lucchetti fallita:", lErr.message);
+    if (!lErr) soloPerMe = new Set((lRaw ?? []).map((r) => r.place_id as string));
+  }
   // Mappa del gusto (sprint 25/10): chi si è registrato prima non l'ha fatta. Un invito, finché manca.
   // Nella stessa lettura i gusti scelti (cucine, occasioni, prezzo) per le pillole "Il tuo gusto".
   let senzaGusto = false;
@@ -304,7 +314,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   // "Non fa per me". Zero chiamate Google: righe già lette, verdetti dalla cache di Mapetite.
   const mieiPosti = saved.flatMap((r) =>
     r.places && !r.tags?.includes(OPINION_DISLIKE)
-      ? [{ place_id: r.places.id, name: r.places.name, category: r.places.category, address: r.places.address, lat: r.places.lat ?? null, lng: r.places.lng ?? null, tags: r.tags ?? [], created_at: r.created_at }]
+      ? [{ place_id: r.places.id, name: r.places.name, category: r.places.category, address: r.places.address, lat: r.places.lat ?? null, lng: r.places.lng ?? null, tags: r.tags ?? [], created_at: r.created_at, note: r.note }]
       : [],
   );
   const topMiei = ranks
@@ -315,7 +325,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const recentMiei = recentVisited(mieiPosti);
   const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
   const verdettiMiei = mieiPosti.length ? await loadVerdetti([...likedMiei, ...recentMiei, ...wantMiei].map((p) => p.place_id)) : {};
-  const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags });
+  const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags, soloPerMe: soloPerMe.has(p.place_id), note: p.note });
   const raccolteMie = summarizeCollections(mieiPosti).map((c) => ({ name: c.name, count: c.count, href: savedHref({ tag: c.name }) }));
   const handle = !("stato" in social) ? social.handle : null;
 
@@ -387,13 +397,18 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-title text-[28px] leading-tight text-text">{name}</h1>
             {handle && <p data-testid="profilo-handle" className="truncate text-sm text-text-muted">@{handle}</p>}
-            {/* Seguaci e seguiti (2/12): portano ad Amici, dove si trovano e si seguono le persone. */}
+            {/* Seguaci e seguiti (3/12, Blocco 1 passo 3): ognuno apre il suo elenco, con Segui in un tocco e
+                "Persone che potresti conoscere". */}
             {follow && (
-              <Link href="/amici" data-testid="profilo-follow" className="-ml-1 flex min-h-9 items-center gap-1 px-1 text-[13px] text-text-muted active:opacity-70">
-                <span className="font-semibold text-text">{follow.seguaci}</span> {follow.seguaci === 1 ? "seguace" : "seguaci"}
-                <span aria-hidden className="px-0.5 text-[#c3cbcb]">·</span>
-                <span className="font-semibold text-text">{follow.seguiti}</span> {follow.seguiti === 1 ? "seguito" : "seguiti"}
-              </Link>
+              <p data-testid="profilo-follow" className="-ml-1 flex items-center text-[13px] text-text-muted">
+                <Link href="/profilo/persone?tab=seguaci" data-testid="profilo-seguaci" className="flex min-h-11 items-center gap-1 px-1 active:opacity-70">
+                  <span className="font-semibold text-text">{follow.seguaci}</span> {follow.seguaci === 1 ? "seguace" : "seguaci"}
+                </Link>
+                <span aria-hidden className="text-[#c3cbcb]">·</span>
+                <Link href="/profilo/persone?tab=seguiti" data-testid="profilo-seguiti" className="flex min-h-11 items-center gap-1 px-1 active:opacity-70">
+                  <span className="font-semibold text-text">{follow.seguiti}</span> {follow.seguiti === 1 ? "seguito" : "seguiti"}
+                </Link>
+              </p>
             )}
           </div>
         </div>
@@ -445,6 +460,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
             posizioni={posizioniMiei}
             raccolte={raccolteMie}
             senzaMappe
+            diario={{ withDate: diaryWithDate }}
           />
         </div>
       ) : (

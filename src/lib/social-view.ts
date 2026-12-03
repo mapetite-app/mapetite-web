@@ -121,3 +121,31 @@ export function matchesQuery(text: string, query: string): boolean {
   const q = norm(query.trim());
   return q === "" || norm(text).includes(q);
 }
+
+// "Noi due" (proposta 110, 3/12): per una serata con un amico, i posti dove andare insieme, solo dai dati di tutti e due
+// (i suoi posti pubblici, i miei tag). Prima quelli che volete provare tutti e due, poi un 👍 dell'uno sul "da provare"
+// dell'altro. Mai i "Non fa per me" di nessuno dei due.
+export type MotivoNoiDue = "entrambi" | "piaciuto-a-lui" | "piaciuto-a-me";
+export function noiDue<T extends { place_id: string; tags: string[] | null; created_at: string }>(
+  suoi: T[],
+  mieiTag: Record<string, string[]>,
+  max = 6,
+): (T & { motivo: MotivoNoiDue })[] {
+  const vuole = (t: string[] | null | undefined) => !(t ?? []).includes("Già visitato") && !(t ?? []).includes("Non fa per me");
+  const piace = (t: string[] | null | undefined) => !!t && t.includes("Già visitato") && t.includes(LIKED) && !t.includes("Non fa per me");
+  const out: (T & { motivo: MotivoNoiDue })[] = [];
+  const ordine: MotivoNoiDue[] = ["entrambi", "piaciuto-a-lui", "piaciuto-a-me"];
+  for (const motivo of ordine) {
+    const righe = suoi
+      .filter((p) => {
+        const miei = mieiTag[p.place_id];
+        if (!miei || out.some((o) => o.place_id === p.place_id)) return false;
+        if (motivo === "entrambi") return vuole(p.tags) && vuole(miei);
+        if (motivo === "piaciuto-a-lui") return piace(p.tags) && vuole(miei);
+        return vuole(p.tags) && piace(miei);
+      })
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    out.push(...righe.map((r) => ({ ...r, motivo })));
+  }
+  return out.slice(0, max);
+}

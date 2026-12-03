@@ -14097,6 +14097,228 @@ else {
   await cc.close();
 }
 // FINE-CELIACO
+// INIZIO-PERSONE
+// SEGUACI E SEGUITI (Blocco 1 passo 3, 3/12): i due numeri del profilo aprono /profilo/persone, con Segui in un tocco,
+// i privati solo contati e "Persone che potresti conoscere".
+if (fakeUser) {
+  console.log("\n— Seguaci e seguiti (3/12) —");
+  const pc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await pc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  const follows = [];
+  await pc.route("**/rest/v1/follows**", (r) => { follows.push(r.request().method()); return r.fulfill({ status: 201, json: [] }); });
+  const perr = [];
+  const P = (gruppo, id, handle, display_name, extra = {}) => ({ gruppo, id, handle, display_name, is_public: !!handle, io_seguo: false, mi_segue: false, in_comune: 0, tramite: null, quando: "2026-12-01T10:00:00Z", ...extra });
+  const GIU = "00000000-0000-4000-8000-00000000c001", ANNA = "00000000-0000-4000-8000-00000000c002", PIE = "00000000-0000-4000-8000-00000000c003", LUCA = "00000000-0000-4000-8000-00000000c004", SARA = "00000000-0000-4000-8000-00000000c005";
+  const persone = [
+    P("seguace", GIU, "giulia.rm", "Giulia", { io_seguo: true, mi_segue: true }),
+    P("seguace", ANNA, "anna.mangia", "Anna Maria Bonaventura De Santis", { mi_segue: true }),
+    P("seguace", PIE, null, "Pietro", { io_seguo: true, mi_segue: true }),
+    P("seguace", null, null, null, { mi_segue: true }),
+    P("seguace", null, null, null, { mi_segue: true }),
+    P("seguito", GIU, "giulia.rm", "Giulia", { io_seguo: true, mi_segue: true }),
+    P("seguito", PIE, null, "Pietro", { io_seguo: true, mi_segue: true }),
+    P("seguito", LUCA, "luca.bistrot", "Luca", { io_seguo: true }),
+    P("suggerito", SARA, "sara.vini", "Sara", { in_comune: 3, tramite: "Giulia" }),
+    P("suggerito", ANNA, "anna.mangia", "Anna Maria Bonaventura De Santis", { in_comune: 1, tramite: "Luca", mi_segue: true }),
+  ];
+  const mio = { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true };
+  const setP = (v) => pc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify(v)), url: BASE }]);
+  await pc.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", saved: [{ created_at: "2026-10-10", tags: ["Da provare"], note: null, places: { id: "00000000-0000-4000-8000-00000000c101", name: "Bar Prova", category: "bar", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } }], reviews: [] })), url: BASE }]);
+  await setP({ mio, seguo: [GIU, PIE, LUCA], seguaci: 5, persone });
+  const pp = await pc.newPage();
+  pp.on("pageerror", (e) => perr.push(e.message));
+  await pp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("profilo-seguaci").getAttribute("href")) === "/profilo/persone?tab=seguaci" && (await pp.getByTestId("profilo-seguiti").getAttribute("href")) === "/profilo/persone?tab=seguiti" && (await pp.getByTestId("profilo-seguaci").innerText()).includes("5"), "persone: nel profilo seguaci e seguiti sono due link, ognuno al suo elenco");
+  { const b = await pp.getByTestId("profilo-seguaci").boundingBox(); ok(b != null && b.height >= 44, `persone: il numero dei seguaci si tocca bene (${b && Math.round(b.height)}px)`); }
+  await pp.getByTestId("profilo-seguaci").click();
+  await pp.waitForURL(/\/profilo\/persone/);
+  await pp.getByTestId("persone").waitFor({ timeout: 6000 });
+  { const nomi = (await pp.getByTestId("persona-riga").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+    ok(nomi.length === 3 && nomi[0].includes("Giulia") && nomi[0].includes("Vi seguite") && !nomi[1].includes("Ti segue") && nomi[1].includes("Ricambia") && nomi[2].includes("Pietro") && nomi[2].includes("Profilo privato"), `persone: seguaci con nome, 'Vi seguite' / 'Ti segue', 'Ricambia' (${nomi.join(" | ")})`);
+    ok((await pp.getByTestId("persone-privati").innerText()).includes("2 persone con il profilo privato"), "persone: i privati non amici sono solo contati, mai nominati");
+    ok((await pp.getByTestId("persona-riga").nth(2).getByTestId("segui").count()) === 0 && (await pp.getByTestId("persona-riga").nth(2).locator("a").count()) === 0, "persone: l'amico con profilo privato non ha link né Segui");
+    ok((await pp.getByTestId("persone-tab-seguaci").innerText()).includes("5") && (await pp.getByTestId("persone-tab-seguiti").innerText()).includes("3"), "persone: le due schede con i numeri giusti (5 e 3)"); }
+  { const w = await pp.evaluate(() => document.documentElement.scrollWidth); ok(w <= 390, `persone: niente scorrimento orizzontale con un nome lunghissimo (${w})`); }
+  { const sug = pp.getByTestId("persona-suggerita");
+    const perche = await pp.getByTestId("persona-suggerita-perche").allInnerTexts();
+    ok((await sug.count()) === 1 && perche[0] === "Tra chi segui: Giulia e altre 2 persone", `persone: 'Persone che potresti conoscere' con il perché vero, senza ripetere chi ti segue già (${perche.join(" | ")})`); }
+  { const tab = await pp.getByTestId("persone-tab-seguaci").boundingBox(); const sb = await pp.getByTestId("persona-riga").first().getByTestId("segui").boundingBox(); ok(tab != null && tab.height >= 44 && sb != null && sb.height >= 44, `persone: schede e Segui da 44px (${tab && Math.round(tab.height)}, ${sb && Math.round(sb.height)})`); }
+  await pp.screenshot({ path: `${OUT}/persone-seguaci.png`, caret: "initial" });
+  await pp.getByTestId("persona-riga").nth(1).getByTestId("segui").click();
+  await pp.waitForTimeout(400);
+  ok(follows.includes("POST") && (await pp.getByTestId("persona-riga").nth(1).getByTestId("segui").innerText()).includes("Segui già"), "persone: 'Ricambia' segue in un tocco e diventa 'Segui già'");
+  await pp.getByTestId("persone-tab-seguiti").click();
+  { const nomi = (await pp.getByTestId("persona-riga").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+    ok(nomi.length === 3 && nomi[2].includes("Luca") && !nomi[2].includes("Ti segue") && (await pp.getByTestId("persone-privati").count()) === 0 && pp.url().endsWith("tab=seguiti"), `persone: la scheda Seguiti cambia senza ricaricare e l'indirizzo la ricorda (${nomi.join(" | ")})`); }
+  await pp.screenshot({ path: `${OUT}/persone-seguiti.png`, caret: "initial" });
+  // Stato vuoto: senza nessuno, l'invito a condividere la mappa (pubblica) o a renderla pubblica (privata).
+  await setP({ mio, seguo: [], seguaci: 0, persone: [] });
+  await pp.goto(`${BASE}/profilo/persone`, { waitUntil: "networkidle" });
+  ok(await pp.getByTestId("persone-vuoto").isVisible() && await pp.getByTestId("persone-condividi").isVisible() && (await pp.getByTestId("persone-suggerite").count()) === 0, "persone vuoto (seguaci): 'Condividi la mia mappa', niente suggeriti vuoti");
+  await pp.screenshot({ path: `${OUT}/persone-vuoto.png`, caret: "initial" });
+  await setP({ mio: { ...mio, is_public: false }, seguo: [], seguaci: 0, persone: [] });
+  await pp.goto(`${BASE}/profilo/persone?tab=seguiti`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("persone-trova").getAttribute("href")) === "/amici#trova", "persone vuoto (seguiti): 'Trova amici'");
+  await pp.goto(`${BASE}/profilo/persone`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("persone-rendi-pubblica").getAttribute("href")) === "/profilo#profilo-pubblico", "persone vuoto da privato: 'Fai vedere la tua mappa'");
+  // Senza la migrazione: la pagina non si rompe.
+  await pc.clearCookies({ name: "e2e_social" });
+  { const r = await pp.goto(`${BASE}/profilo/persone`, { waitUntil: "networkidle" }); ok(r?.status() === 200 && await pp.getByTestId("persone-in-arrivo").isVisible(), "persone: senza la parte social la pagina dice 'arriva a breve' e non si rompe"); }
+  ok(perr.length === 0, `persone: nessun errore nella pagina (${perr.join(" | ").slice(0, 200)})`);
+  await pc.close();
+}
+// FINE-PERSONE
+// INIZIO-MIA-LISTA
+// LA MIA LISTA NEL PROFILO (Blocco 1 passo 5, 3/12): "✓ Ci sono stato" dalla riga, poi "Com'è andata?" con 👍; lucchetto.
+if (fakeUser) {
+  console.log("\n— La mia lista: ✓ Ci sono stato e lucchetto (3/12) —");
+  const mc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await mc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await mc.route("**/api/foto-utenti**", (r) => r.fulfill({ json: { foto: [] } }));
+  const patch = [];
+  let rotto = false;
+  await mc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "PATCH") { if (rotto) return r.fulfill({ status: 500, json: { message: "giù" } }); patch.push(r.request().postDataJSON()); } return r.fulfill({ status: 204, body: "" }); });
+  const merr = [];
+  const sav = (n, name, tags, extra = {}) => ({ created_at: `2026-11-${String(10 + n).padStart(2, "0")}`, tags, note: null, ...extra, places: { id: `00000000-0000-4000-8000-00000000d10${n}`, name, category: "restaurant", address: "Via Po 2, 00198 Roma RM, Italy", lat: 41.91, lng: 12.49 } });
+  await mc.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", reviews: [], saved: [
+    sav(1, "Trattoria Da Provare", ["Da provare"], { note: "Chiedere la carbonara" }),
+    sav(2, "Osteria Segreta", ["Da provare"], { solo_per_me: true }),
+    sav(3, "Bar Già Provato", ["Già visitato"]),
+  ] })), url: BASE }]);
+  await mc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true }, seguo: [], seguaci: 0 })), url: BASE }]);
+  const mp = await mc.newPage();
+  mp.on("pageerror", (e) => merr.push(e.message));
+  await mp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+  const lista = mp.getByTestId("profilo-lista");
+  ok((await lista.getByTestId("ci-sono-stato-riga").count()) === 2, `mia lista: '✓ Ci sono stato' solo sui Da provare (${await lista.getByTestId("ci-sono-stato-riga").count()})`);
+  { const b = await lista.getByTestId("ci-sono-stato-riga").first().boundingBox(); ok(b != null && b.width >= 44 && b.height >= 44, "mia lista: il ✓ è un tocco da 44px"); }
+  ok((await lista.getByTestId("posto-solo-per-me").count()) === 1 && (await lista.locator("li", { hasText: "Osteria Segreta" }).getByTestId("posto-solo-per-me").count()) === 1, "mia lista: lucchetto sul posto 'Solo per me', non sugli altri");
+  await mp.screenshot({ path: `${OUT}/mia-lista.png`, caret: "initial" });
+  // Senza rete: niente foglio, "Riprova" scritto sotto il ✓ (revisore 3/12).
+  rotto = true;
+  { const r = lista.locator("li", { hasText: "Osteria Segreta" });
+    await r.getByTestId("ci-sono-stato-riga").click();
+    await mp.waitForTimeout(500);
+    ok((await r.getByTestId("ci-sono-stato-etichetta").innerText()) === "Riprova" && (await mp.getByTestId("diario-foglio").count()) === 0, "mia lista: se il salvataggio non va, 'Riprova' si legge e il foglio non si apre"); }
+  rotto = false;
+  const riga = lista.locator("li", { hasText: "Trattoria Da Provare" });
+  await riga.getByTestId("ci-sono-stato-riga").click();
+  await mp.getByTestId("diario-foglio").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(await mp.getByTestId("diario-foglio").isVisible() && patch.some((x) => JSON.stringify(x.tags) === '["Già visitato"]' && typeof x.visited_at === "string"), `mia lista: ✓ scrive 'Già visitato' e apre 'Com'è andata?' (${JSON.stringify(patch)})`);
+  await mp.screenshot({ path: `${OUT}/mia-lista-foglio.png`, caret: "initial" });
+  await mp.getByTestId("diario-voto").getByRole("button", { name: /Mi è piaciuto/ }).click();
+  await mp.getByTestId("diario-salva").click();
+  await mp.getByTestId("diario-foglio").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await mp.waitForTimeout(600);
+  ok(patch.some((x) => Array.isArray(x.tags) && x.tags.includes("Mi è piaciuto") && x.tags.includes("Già visitato")), `mia lista: il 👍 si salva con la visita (${JSON.stringify(patch.at(-1))})`);
+  ok(!("note" in (patch.at(-1) ?? {})), "mia lista: la nota già scritta non si tocca se non la cambi");
+  { const r = mp.getByTestId("profilo-lista").locator("li", { hasText: "Trattoria Da Provare" });
+    ok((await r.getByTestId("ci-sono-stato-riga").count()) === 0 && (await r.getByTestId("posto-mi-piace").count()) === 1, "mia lista: dopo il foglio la riga è Provato con 👍, senza più ✓"); }
+  // Sul profilo di un altro niente ✓ né lucchetto (solo Salva).
+  ok(merr.length === 0, `mia lista: nessun errore nella pagina (${merr.join(" | ").slice(0, 200)})`);
+  await mc.close();
+}
+// FINE-MIA-LISTA
+// INIZIO-HOME-PUBBLICA
+// "Falla vedere agli amici" in home (3/12): dentro "I tuoi posti", da 3 posti in su e solo con la mappa privata.
+if (fakeUser) {
+  console.log("\n— Home: falla vedere agli amici (3/12) —");
+  const hc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await hc.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch { /* ignorato */ } });
+  const hev = [];
+  await hc.route("**/api/events", (r) => { hev.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+  const prof = [];
+  await hc.route("**/rest/v1/profiles**", (r) => { if (r.request().method() === "PATCH") prof.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+  const herr = [];
+  const sav = (n) => ({ created_at: "2026-11-10", tags: ["Da provare"], note: null, places: { id: `00000000-0000-4000-8000-00000000e10${n}`, name: `Posto ${n}`, category: "restaurant", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } });
+  const setH = (n, privata) => hc.addCookies([
+    { name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", reviews: [], saved: Array.from({ length: n }, (_, i) => sav(i + 1)) })), url: BASE },
+    { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], su: ["trattoria"], nome: "Lia", ...(privata ? { privata: { handle: "", nome: "Lia" } } : {}) })), url: BASE },
+  ]);
+  const hp = await hc.newPage();
+  hp.on("pageerror", (e) => herr.push(e.message));
+  await setH(4, true);
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  const card = hp.getByTestId("home-salvati");
+  ok(await card.getByTestId("home-mappa-pubblica").isVisible() && await card.getByTestId("rendi-pubblica").isVisible(), "home pubblica: con 4 posti e la mappa privata, l'invito sta dentro 'I tuoi posti'");
+  { const w = await hp.evaluate(() => document.documentElement.scrollWidth); const b = await card.getByTestId("rendi-pubblica").boundingBox(); const x = await card.getByTestId("home-mappa-pubblica-chiudi").boundingBox();
+    ok(w <= 390 && b != null && b.height >= 44 && x != null && x.height >= 44, `home pubblica: niente scorrimento, tocchi da 44px (${w}, ${b && Math.round(b.height)}, ${x && Math.round(x.height)})`); }
+  await card.scrollIntoViewIfNeeded();
+  await hp.screenshot({ path: `${OUT}/home-mappa-pubblica.png`, caret: "initial" });
+  await card.getByTestId("rendi-pubblica").click();
+  ok(await hp.getByTestId("rendi-pubblica-foglio").isVisible() && prof.length === 0 && hev.some((e) => JSON.stringify(e).includes("home_mappa_pubblica")), "home pubblica: il tocco apre il foglio con cosa vedono gli altri, niente si accende da solo");
+  await hp.screenshot({ path: `${OUT}/home-mappa-pubblica-foglio.png`, caret: "initial" });
+  await hp.mouse.click(195, 40); // il velo sopra il foglio = Annulla
+  await hp.getByTestId("rendi-pubblica-foglio").waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  await card.getByTestId("home-mappa-pubblica-chiudi").click();
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0, "home pubblica: 'Non ora' la nasconde anche dopo aver ricaricato");
+  await hp.evaluate(() => localStorage.removeItem("mapetite.home-mappa-pubblica"));
+  await setH(2, true);
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0, "home pubblica: con meno di 3 posti niente invito");
+  await setH(5, false);
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0 && await hp.getByTestId("home-salvati").isVisible(), "home pubblica: con la mappa già pubblica niente invito");
+  await hc.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Lia", privata: { handle: "", nome: "Lia" } })), url: BASE }]);
+  await setH(5, true).then(() => hc.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Lia", privata: { handle: "", nome: "Lia" } })), url: BASE }]));
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-mappa-pubblica").count()) === 0 && await hp.getByTestId("home-invito-gusto").isVisible(), "home pubblica: un invito alla volta, prima la mappa del gusto");
+  ok(herr.length === 0, `home pubblica: nessun errore nella pagina (${herr.join(" | ").slice(0, 200)})`);
+  await hc.close();
+}
+// FINE-HOME-PUBBLICA
+// INIZIO-NOI-DUE
+// "Tu e Giulia" (proposta 110, 3/12): sul profilo di un amico i posti per una serata insieme, solo dai dati di tutti e due.
+if (fakeUser) {
+  console.log("\n— Tu e un amico: dove andare insieme (proposta 110) —");
+  const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await nc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await nc.route("**/rest/v1/saved_places**", (r) => r.fulfill({ json: [] }));
+  const nerr = [];
+  const GIU = "00000000-0000-4000-8000-00000000f001";
+  const L = (n) => `00000000-0000-4000-8000-0000000f10${n}`;
+  const sv = (n, name, tags, created_at = "2026-11-20T10:00:00Z") => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia", place_id: L(n), name, category: "restaurant", tags, created_at, address: "Roma", lat: 41.9, lng: 12.5 });
+  const salvati = [
+    sv(1, "Entrambi Vecchio", ["Da provare"], "2026-11-01T10:00:00Z"),
+    sv(2, "Entrambi Nuovo", ["Da provare"], "2026-11-25T10:00:00Z"),
+    sv(3, "Piace a Giulia", ["Già visitato", "Mi è piaciuto"]),
+    sv(4, "Piace a Me", ["Da provare"]),
+    sv(5, "Provato senza voto", ["Già visitato"]),
+    sv(6, "Non per me", ["Da provare"]),
+    sv(7, "Solo suo", ["Da provare"]),
+  ];
+  const mieiTag = { [L(1)]: ["Da provare"], [L(2)]: [], [L(3)]: ["Da provare"], [L(4)]: ["Già visitato", "Mi è piaciuto"], [L(5)]: ["Da provare"], [L(6)]: ["Già visitato", "Non fa per me"] };
+  const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia", bio: null, city: "Roma", visitati: 2, da_provare: 5, seguaci: 1, seguiti: 1 };
+  // Cookie leggero (come il blocco social): solo i caratteri che servono codificati, sennò supera i 4 KB.
+  const setN = (v) => nc.addCookies([{ name: "e2e_social", value: JSON.stringify(v).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
+  await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(mieiTag), mieiTag, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+  const np = await nc.newPage();
+  np.on("pageerror", (e) => nerr.push(e.message));
+  await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+  const box = np.getByTestId("noi-due");
+  { const nomi = await box.getByTestId("noi-due-nome").allInnerTexts();
+    const motivi = await box.getByTestId("noi-due-motivo").allInnerTexts();
+    ok(await box.isVisible() && JSON.stringify(nomi) === '["Entrambi Nuovo","Entrambi Vecchio","Piace a Giulia","Piace a Me"]', `tu e un amico: prima i da provare di tutti e due (i più recenti), poi i 👍 dell'uno sui da provare dell'altro; mai 'Non fa per me' né i posti solo suoi (${JSON.stringify(nomi)})`);
+    ok(motivi[0] === "Da provare per entrambi" && motivi[2] === "👍 Piaciuto a Giulia" && motivi[3] === "👍 Piaciuto a te", `tu e un amico: il perché di ogni posto, vero (${motivi.join(" | ")})`);
+    ok((await box.getByTestId("noi-due-posto").first().getAttribute("href")) === `/mappa?salvato=${L(2)}&prenota=2` && (await box.locator("h2").innerText()).includes("Tu e Giulia"), "tu e un amico: ogni posto apre la mia scheda con Prenota per 2 già aperto");
+    { const h = (await box.boundingBox())?.height ?? 999; ok(h <= 260, `tu e un amico: carosello compatto, il profilo resta dell'amico (${Math.round(h)}px)`); }
+    const b = await box.getByTestId("noi-due-posto").first().boundingBox(); const w = await np.evaluate(() => document.documentElement.scrollWidth);
+    ok(b != null && b.height >= 44 && w <= 390, `tu e un amico: card da 44px, niente scorrimento (${b && Math.round(b.height)}, ${w})`); }
+  await box.scrollIntoViewIfNeeded();
+  await np.screenshot({ path: `${OUT}/noi-due.png`, caret: "initial" });
+  // Senza niente in comune, e senza accesso: la sezione non c'è.
+  await setN({ profili: [giu], salvati, seguo: [GIU], miei: [], mieiTag: {}, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+  await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+  ok((await np.getByTestId("noi-due").count()) === 0 && await np.getByTestId("profilo-pubblico").isVisible(), "tu e un amico: senza posti in comune nessuna sezione");
+  await nc.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
+  await setN({ profili: [giu], salvati, seguo: [], miei: Object.keys(mieiTag), mieiTag });
+  await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+  ok((await np.getByTestId("noi-due").count()) === 0, "tu e un amico: chi apre il link senza accesso non la vede");
+  ok(nerr.length === 0, `tu e un amico: nessun errore nella pagina (${nerr.join(" | ").slice(0, 200)})`);
+  await nc.close();
+}
+// FINE-NOI-DUE
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);

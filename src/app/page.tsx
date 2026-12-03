@@ -18,6 +18,7 @@ import DomandaSettimanale from "@/components/domanda-settimanale";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { isWanted } from "@/lib/tags";
 import HomeAmici from "@/components/home-amici";
+import HomeMappaPubblica from "@/components/home-mappa-pubblica";
 
 type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null } | null };
 
@@ -40,20 +41,28 @@ async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, 
 }
 
 // Nome, città e mappa del gusto per il saluto e le proposte. Senza colonne o senza profilo: niente.
-async function profilo(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | null): Promise<{ nome: string | null; citta: string | null; gusto: MappaGusto | null; iniziato: boolean }> {
+type Profilo = { nome: string | null; citta: string | null; gusto: MappaGusto | null; iniziato: boolean; privata?: { handle: string; nome: string } | null };
+async function profilo(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | null): Promise<Profilo> {
   const zonaNota = (z: string) => ZONE.some((x) => x.nome === z);
   if (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER) {
     const raw = (await cookies()).get("e2e_gusto")?.value;
     try {
       const g = raw ? JSON.parse(decodeURIComponent(raw)) : null;
-      return { nome: g?.nome ?? null, citta: g?.city ?? null, gusto: g ? pulisciMappa(g, zonaNota) : null, iniziato: Boolean(g) };
+      return { nome: g?.nome ?? null, citta: g?.city ?? null, gusto: g ? pulisciMappa(g, zonaNota) : null, iniziato: Boolean(g), privata: g?.privata ? { handle: g.privata.handle ?? "", nome: g.privata.nome ?? "" } : null };
     } catch { return { nome: null, citta: null, gusto: null, iniziato: false }; }
   }
   if (!userId) return { nome: null, citta: null, gusto: null, iniziato: false };
-  const { data, error } = await supabase.from("profiles").select("display_name, city, gusto, onboarding_completed").eq("id", userId).maybeSingle();
+  // Mappa privata? (colonne della parte social, lette a parte e in parallelo: senza la migrazione 20261015_social
+  // nessun invito).
+  const [{ data, error }, { data: soc, error: socErr }] = await Promise.all([
+    supabase.from("profiles").select("display_name, city, gusto, onboarding_completed").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("handle, is_public").eq("id", userId).maybeSingle(),
+  ]);
   if (error || !data) return { nome: null, citta: null, gusto: null, iniziato: false };
   const r = data as { display_name?: string | null; city?: string | null; gusto?: unknown; onboarding_completed?: boolean | null };
-  return { nome: r.display_name?.trim().split(/\s+/)[0] ?? null, citta: r.city ?? null, gusto: r.gusto ? pulisciMappa(r.gusto, zonaNota) : null, iniziato: Boolean(r.onboarding_completed) || Boolean(r.gusto) };
+  const s = soc as { handle?: string | null; is_public?: boolean | null } | null;
+  const privata = !socErr && s && !s.is_public ? { handle: s.handle ?? "", nome: r.display_name?.trim() ?? "" } : null;
+  return { nome: r.display_name?.trim().split(/\s+/)[0] ?? null, citta: r.city ?? null, gusto: r.gusto ? pulisciMappa(r.gusto, zonaNota) : null, iniziato: Boolean(r.onboarding_completed) || Boolean(r.gusto), privata };
 }
 
 // Home (mockup A del 21/10, scelto da Lorenzo): saluto con l'ora e il nome, un campo "Cosa cerchi?",
@@ -154,7 +163,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         )}
 
         {saved.total > 0 && (
-          <section data-testid="home-salvati" className="mt-6 flex items-center gap-3 rounded-card border border-border bg-white p-3 shadow-sm">
+          <section data-testid="home-salvati" className="mt-6 flex flex-wrap items-center gap-3 rounded-card border border-border bg-white p-3 shadow-sm">
             <Link href="/mappa?vista=salvati" data-testid="home-salvati-tutti" className="flex min-h-12 min-w-0 flex-1 items-center gap-3 active:scale-[0.99]">
               <span aria-hidden className="flex shrink-0 -space-x-2">
                 {saved.emoji.map((e) => (
@@ -172,6 +181,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
               <Link href="/stasera" data-testid="home-salvati-stasera" className="flex min-h-11 shrink-0 items-center rounded-pill bg-accent px-3.5 text-sm font-display font-semibold text-white active:scale-95">
                 Stasera?
               </Link>
+            )}
+            {/* Un invito alla volta (revisore 3/12): finché c'è "Fai la tua mappa del gusto" questo aspetta. */}
+            {saved.total >= 3 && prof.privata && prof.gusto && prof.gusto.su.length > 0 && (userId || utenteFinto) && (
+              <div className="basis-full">
+                <HomeMappaPubblica userId={userId ?? process.env.E2E_FAKE_USER!} handle={prof.privata.handle} nome={prof.privata.nome} />
+              </div>
             )}
           </section>
         )}
