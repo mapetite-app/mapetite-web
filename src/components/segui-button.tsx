@@ -17,6 +17,7 @@ export default function SeguiButton({
   returnPath,
   onChange,
   compact = false,
+  etichetta = "Segui",
 }: {
   viewerId: string | null;
   targetId: string;
@@ -25,6 +26,7 @@ export default function SeguiButton({
   returnPath: string;
   onChange?: (following: boolean) => void;
   compact?: boolean;
+  etichetta?: string; // "Ricambia" a chi ti segue già (/profilo/persone)
 }) {
   const [following, setFollowing] = useState(initialFollowing);
   const [busy, setBusy] = useState(false);
@@ -84,7 +86,7 @@ export default function SeguiButton({
         }`}
       >
         {following ? <UserCheck size={16} aria-hidden className="shrink-0" /> : <UserPlus size={16} aria-hidden className="shrink-0" />}
-        {following ? "Segui già" : "Segui"}
+        {following ? "Segui già" : etichetta}
       </button>
       {error && (
         <span role="alert" className="mt-1 text-xs font-sans text-error">

@@ -387,13 +387,18 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-title text-[28px] leading-tight text-text">{name}</h1>
             {handle && <p data-testid="profilo-handle" className="truncate text-sm text-text-muted">@{handle}</p>}
-            {/* Seguaci e seguiti (2/12): portano ad Amici, dove si trovano e si seguono le persone. */}
+            {/* Seguaci e seguiti (3/12, Blocco 1 passo 3): ognuno apre il suo elenco, con Segui in un tocco e
+                "Persone che potresti conoscere". */}
             {follow && (
-              <Link href="/amici" data-testid="profilo-follow" className="-ml-1 flex min-h-9 items-center gap-1 px-1 text-[13px] text-text-muted active:opacity-70">
-                <span className="font-semibold text-text">{follow.seguaci}</span> {follow.seguaci === 1 ? "seguace" : "seguaci"}
-                <span aria-hidden className="px-0.5 text-[#c3cbcb]">·</span>
-                <span className="font-semibold text-text">{follow.seguiti}</span> {follow.seguiti === 1 ? "seguito" : "seguiti"}
-              </Link>
+              <p data-testid="profilo-follow" className="-ml-1 flex items-center text-[13px] text-text-muted">
+                <Link href="/profilo/persone?tab=seguaci" data-testid="profilo-seguaci" className="flex min-h-9 items-center gap-1 px-1 active:opacity-70">
+                  <span className="font-semibold text-text">{follow.seguaci}</span> {follow.seguaci === 1 ? "seguace" : "seguaci"}
+                </Link>
+                <span aria-hidden className="text-[#c3cbcb]">·</span>
+                <Link href="/profilo/persone?tab=seguiti" data-testid="profilo-seguiti" className="flex min-h-9 items-center gap-1 px-1 active:opacity-70">
+                  <span className="font-semibold text-text">{follow.seguiti}</span> {follow.seguiti === 1 ? "seguito" : "seguiti"}
+                </Link>
+              </p>
             )}
           </div>
         </div>

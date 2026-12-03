@@ -73,6 +73,7 @@ type FakeSocial = {
   amici?: Amico[]; // amici reciproci (miei_amici), anche con il profilo privato
   invito?: string; // il mio codice d'invito (mio_invito)
   anteprime?: Record<string, { nome: string | null; handle: string | null; amico?: boolean }>; // codice → chi invita
+  persone?: PersonaMia[]; // righe di mie_persone (seguaci, seguiti, suggeriti)
 };
 const dev = () => process.env.NODE_ENV === "development" && !!process.env.E2E_FAKE_USER;
 
@@ -453,4 +454,33 @@ export async function loadAmici(): Promise<Amico[]> {
   const { data, error } = await supabase.rpc("miei_amici");
   if (error) { console.error(`[social] miei_amici: ${error.code ?? ""} ${error.message}`); return []; }
   return (data as Amico[] | null) ?? [];
+}
+
+// ── Seguaci, seguiti e "Persone che potresti conoscere" (/profilo/persone, Blocco 1 passo 3, 3/12) ──────────
+// Una sola funzione nel database (mie_persone, migrazione 20261203_mie_persone): nome solo dei profili pubblici e
+// degli amici; i privati arrivano senza id né nome e si contano soltanto. Senza la migrazione: null.
+export type PersonaMia = {
+  gruppo: "seguace" | "seguito" | "suggerito";
+  id: string | null;
+  handle: string | null;
+  display_name: string | null;
+  is_public: boolean;
+  io_seguo: boolean;
+  mi_segue: boolean;
+  in_comune: number;
+  tramite: string | null;
+  quando: string | null;
+};
+
+export async function loadMiePersone(): Promise<PersonaMia[] | null> {
+  const f = await fake();
+  if (f === "in-arrivo") return null;
+  if (f) return f.persone ?? [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mie_persone");
+  if (error) {
+    console.error(`[social] mie_persone: ${error.code ?? ""} ${error.message} (migrazione 20261203_mie_persone non applicata?)`);
+    return null;
+  }
+  return (data as PersonaMia[] | null) ?? [];
 }

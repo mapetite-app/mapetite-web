@@ -14097,6 +14097,77 @@ else {
   await cc.close();
 }
 // FINE-CELIACO
+// INIZIO-PERSONE
+// SEGUACI E SEGUITI (Blocco 1 passo 3, 3/12): i due numeri del profilo aprono /profilo/persone, con Segui in un tocco,
+// i privati solo contati e "Persone che potresti conoscere".
+if (fakeUser) {
+  console.log("\n— Seguaci e seguiti (3/12) —");
+  const pc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await pc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  const follows = [];
+  await pc.route("**/rest/v1/follows**", (r) => { follows.push(r.request().method()); return r.fulfill({ status: 201, json: [] }); });
+  const perr = [];
+  const P = (gruppo, id, handle, display_name, extra = {}) => ({ gruppo, id, handle, display_name, is_public: !!handle, io_seguo: false, mi_segue: false, in_comune: 0, tramite: null, quando: "2026-12-01T10:00:00Z", ...extra });
+  const GIU = "00000000-0000-4000-8000-00000000c001", ANNA = "00000000-0000-4000-8000-00000000c002", PIE = "00000000-0000-4000-8000-00000000c003", LUCA = "00000000-0000-4000-8000-00000000c004", SARA = "00000000-0000-4000-8000-00000000c005";
+  const persone = [
+    P("seguace", GIU, "giulia.rm", "Giulia", { io_seguo: true, mi_segue: true }),
+    P("seguace", ANNA, "anna.mangia", "Anna Maria Bonaventura De Santis", { mi_segue: true }),
+    P("seguace", PIE, null, "Pietro", { io_seguo: true, mi_segue: true }),
+    P("seguace", null, null, null, { mi_segue: true }),
+    P("seguace", null, null, null, { mi_segue: true }),
+    P("seguito", GIU, "giulia.rm", "Giulia", { io_seguo: true, mi_segue: true }),
+    P("seguito", PIE, null, "Pietro", { io_seguo: true, mi_segue: true }),
+    P("seguito", LUCA, "luca.bistrot", "Luca", { io_seguo: true }),
+    P("suggerito", SARA, "sara.vini", "Sara", { in_comune: 3, tramite: "Giulia" }),
+    P("suggerito", ANNA, "anna.mangia", "Anna Maria Bonaventura De Santis", { in_comune: 1, tramite: "Luca", mi_segue: true }),
+  ];
+  const mio = { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true };
+  const setP = (v) => pc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify(v)), url: BASE }]);
+  await pc.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", saved: [{ created_at: "2026-10-10", tags: ["Da provare"], note: null, places: { id: "00000000-0000-4000-8000-00000000c101", name: "Bar Prova", category: "bar", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } }], reviews: [] })), url: BASE }]);
+  await setP({ mio, seguo: [GIU, PIE, LUCA], seguaci: 5, persone });
+  const pp = await pc.newPage();
+  pp.on("pageerror", (e) => perr.push(e.message));
+  await pp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("profilo-seguaci").getAttribute("href")) === "/profilo/persone?tab=seguaci" && (await pp.getByTestId("profilo-seguiti").getAttribute("href")) === "/profilo/persone?tab=seguiti" && (await pp.getByTestId("profilo-seguaci").innerText()).includes("5"), "persone: nel profilo seguaci e seguiti sono due link, ognuno al suo elenco");
+  { const b = await pp.getByTestId("profilo-seguaci").boundingBox(); ok(b != null && b.height >= 36, `persone: il numero dei seguaci si tocca bene (${b && Math.round(b.height)}px)`); }
+  await pp.getByTestId("profilo-seguaci").click();
+  await pp.waitForURL(/\/profilo\/persone/);
+  await pp.getByTestId("persone").waitFor({ timeout: 6000 });
+  { const nomi = (await pp.getByTestId("persona-riga").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+    ok(nomi.length === 3 && nomi[0].includes("Giulia") && nomi[0].includes("Vi seguite") && nomi[1].includes("Ti segue") && nomi[1].includes("Ricambia") && nomi[2].includes("Pietro") && nomi[2].includes("Profilo privato"), `persone: seguaci con nome, 'Vi seguite' / 'Ti segue', 'Ricambia' (${nomi.join(" | ")})`);
+    ok((await pp.getByTestId("persone-privati").innerText()).includes("2 persone con il profilo privato"), "persone: i privati non amici sono solo contati, mai nominati");
+    ok((await pp.getByTestId("persona-riga").nth(2).getByTestId("segui").count()) === 0 && (await pp.getByTestId("persona-riga").nth(2).locator("a").count()) === 0, "persone: l'amico con profilo privato non ha link né Segui");
+    ok((await pp.getByTestId("persone-tab-seguaci").innerText()).includes("5") && (await pp.getByTestId("persone-tab-seguiti").innerText()).includes("3"), "persone: le due schede con i numeri giusti (5 e 3)"); }
+  { const w = await pp.evaluate(() => document.documentElement.scrollWidth); ok(w <= 390, `persone: niente scorrimento orizzontale con un nome lunghissimo (${w})`); }
+  { const sug = pp.getByTestId("persona-suggerita");
+    const perche = await pp.getByTestId("persona-suggerita-perche").allInnerTexts();
+    ok((await sug.count()) === 1 && perche[0] === "Tra chi segui: Giulia e altri 2", `persone: 'Persone che potresti conoscere' con il perché vero, senza ripetere chi ti segue già (${perche.join(" | ")})`); }
+  { const t = await pp.getByTestId("persona-riga").nth(1).innerText(); ok(t.includes("Ti segue"), `persone: con un nome lungo 'Ti segue' resta intero, si accorcia il @nome (${t.replace(/\s+/g, " ")})`); }
+  await pp.screenshot({ path: `${OUT}/persone-seguaci.png`, caret: "initial" });
+  await pp.getByTestId("persona-riga").nth(1).getByTestId("segui").click();
+  await pp.waitForTimeout(400);
+  ok(follows.includes("POST") && (await pp.getByTestId("persona-riga").nth(1).getByTestId("segui").innerText()).includes("Segui già"), "persone: 'Ricambia' segue in un tocco e diventa 'Segui già'");
+  await pp.getByTestId("persone-tab-seguiti").click();
+  { const nomi = (await pp.getByTestId("persona-riga").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+    ok(nomi.length === 3 && nomi[2].includes("Luca") && !nomi[2].includes("Ti segue") && (await pp.getByTestId("persone-privati").count()) === 0 && pp.url().endsWith("tab=seguiti"), `persone: la scheda Seguiti cambia senza ricaricare e l'indirizzo la ricorda (${nomi.join(" | ")})`); }
+  await pp.screenshot({ path: `${OUT}/persone-seguiti.png`, caret: "initial" });
+  // Stato vuoto: senza nessuno, l'invito a condividere la mappa (pubblica) o a renderla pubblica (privata).
+  await setP({ mio, seguo: [], seguaci: 0, persone: [] });
+  await pp.goto(`${BASE}/profilo/persone`, { waitUntil: "networkidle" });
+  ok(await pp.getByTestId("persone-vuoto").isVisible() && await pp.getByTestId("persone-condividi").isVisible() && (await pp.getByTestId("persone-suggerite").count()) === 0, "persone vuoto (seguaci): 'Condividi la mia mappa', niente suggeriti vuoti");
+  await pp.screenshot({ path: `${OUT}/persone-vuoto.png`, caret: "initial" });
+  await setP({ mio: { ...mio, is_public: false }, seguo: [], seguaci: 0, persone: [] });
+  await pp.goto(`${BASE}/profilo/persone?tab=seguiti`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("persone-trova").getAttribute("href")) === "/amici#trova", "persone vuoto (seguiti): 'Trova amici'");
+  await pp.goto(`${BASE}/profilo/persone`, { waitUntil: "networkidle" });
+  ok((await pp.getByTestId("persone-rendi-pubblica").getAttribute("href")) === "/profilo#profilo-pubblico", "persone vuoto da privato: 'Fai vedere la tua mappa'");
+  // Senza la migrazione: la pagina non si rompe.
+  await pc.clearCookies({ name: "e2e_social" });
+  { const r = await pp.goto(`${BASE}/profilo/persone`, { waitUntil: "networkidle" }); ok(r?.status() === 200 && await pp.getByTestId("persone-in-arrivo").isVisible(), "persone: senza la parte social la pagina dice 'arriva a breve' e non si rompe"); }
+  ok(perr.length === 0, `persone: nessun errore nella pagina (${perr.join(" | ").slice(0, 200)})`);
+  await pc.close();
+}
+// FINE-PERSONE
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);
