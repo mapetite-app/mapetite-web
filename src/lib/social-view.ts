@@ -149,3 +149,19 @@ export function noiDue<T extends { place_id: string; tags: string[] | null; crea
   }
   return out.slice(0, max);
 }
+
+/**
+ * "Gusti in comune" (proposta 109, Beli "Match Score"): sul profilo di un altro, quanti posti abbiamo salvato tutti
+ * e due e quanti sono piaciuti (👍 dopo esserci stati) a entrambi. Solo dati veri, niente percentuali inventate:
+ * sotto i 5 posti in comune null (il numero direbbe poco). "Non fa per me" non conta come gusto in comune.
+ */
+export const MIN_IN_COMUNE = 5;
+export function gustiInComune(suoi: { place_id: string; tags: string[] | null }[], mieiTag: Record<string, string[]>): { posti: number; piaciuti: number } | null {
+  const no = (t: string[] | null | undefined) => (t ?? []).includes("Non fa per me");
+  const piace = (t: string[] | null | undefined) => !!t && t.includes("Già visitato") && t.includes(LIKED) && !no(t);
+  const comuni = suoi.filter((p) => mieiTag[p.place_id] && !no(p.tags) && !no(mieiTag[p.place_id]));
+  const posti = new Set(comuni.map((p) => p.place_id)).size;
+  if (posti < MIN_IN_COMUNE) return null;
+  const piaciuti = new Set(comuni.filter((p) => piace(p.tags) && piace(mieiTag[p.place_id])).map((p) => p.place_id)).size;
+  return { posti, piaciuti };
+}

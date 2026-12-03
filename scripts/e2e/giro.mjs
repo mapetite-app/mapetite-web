@@ -4337,9 +4337,19 @@ else {
         await op.getByTestId("stasera-ora").getByRole("button", { name: "Adesso" }).click();
         await op.getByTestId("stasera-proponi").click();
         await op.getByTestId("stasera-proposta").first().waitFor({ timeout: 4000 });
-        await op.getByTestId("stasera-proposta-giorno").first().waitFor({ timeout: 4000 }).catch(() => {});
-        const righe = await op.getByTestId("stasera-proposta-giorno").allInnerTexts();
+        // Le 3 idee cambiano a ogni giro (3/12: a volte Terrazza Uno non c'era e il controllo falliva): si chiede
+        // "Altri 3" finché non compare, al massimo 8 volte; la riga di domani (GS03) non deve mai uscire.
         const card = op.getByTestId("stasera-proposta").filter({ hasText: "Terrazza Uno" });
+        let domani = false;
+        for (let i = 0; i < 8 && (await card.count()) === 0; i++) {
+          if ((await op.getByTestId("stasera-proposta-giorno").allInnerTexts()).some((x) => x.includes("menu fisso"))) domani = true;
+          const altri = op.getByTestId("stasera-altri");
+          if (!(await altri.isVisible().catch(() => false))) break;
+          await altri.click();
+          await op.waitForTimeout(400);
+        }
+        await card.getByTestId("stasera-proposta-giorno").waitFor({ timeout: 4000 }).catch(() => {});
+        const righe = domani ? ["menu fisso", "x"] : await op.getByTestId("stasera-proposta-giorno").allInnerTexts();
         const t = ((await card.getByTestId("stasera-proposta-giorno").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim();
         ok(righe.length === 1 && /^🍽️\s?(Il|La)\s\S+: pasta e vino, 18\s€\s?dice il locale$/.test(t), `proposta del giorno (101): in Stasera la riga del locale verificato solo per oggi, non quella di domani (${righe.length} / ${t})`);
         { const o = await op.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, `proposta del giorno (101) a 390 px: niente sbordamenti (${o})`); }
@@ -14328,6 +14338,18 @@ if (fakeUser) {
     ok(b != null && b.height >= 44 && w <= 390, `tu e un amico: card da 44px, niente scorrimento (${b && Math.round(b.height)}, ${w})`); }
   await box.scrollIntoViewIfNeeded();
   await np.screenshot({ path: `${OUT}/noi-due.png`, caret: "initial" });
+  // "Gusti in comune" (proposta 109, 3/12): 5 posti salvati da tutti e due (il 👎 non conta), nessun 👍 di entrambi.
+  { const gc = np.getByTestId("profilo-gusti-comune");
+    const t1 = ((await gc.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    ok(await gc.isVisible() && t1.includes("Gusti in comune: 5 posti salvati da tutti e due") && !t1.includes("piaciut"), `gusti in comune: 5 posti, il 👎 non conta, niente 'piaciuti' se non ce ne sono (${t1})`);
+    await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(mieiTag), mieiTag: { ...mieiTag, [L(3)]: ["Già visitato", "Mi è piaciuto"] }, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+    await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+    const t2 = ((await gc.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    ok(t2.includes("5 posti salvati da tutti e due, 1 piaciuto a entrambi"), `gusti in comune: il 👍 di tutti e due sullo stesso posto si conta (${t2})`);
+    const { [L(5)]: _tolto, ...quattro } = mieiTag;
+    await setN({ profili: [giu], salvati, seguo: [GIU], miei: Object.keys(quattro), mieiTag: quattro, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+    await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+    ok((await gc.count()) === 0 && await np.getByTestId("noi-due").isVisible(), "gusti in comune: sotto i 5 posti in comune non compare (Tu e Giulia resta)"); }
   // Senza niente in comune, e senza accesso: la sezione non c'è.
   await setN({ profili: [giu], salvati, seguo: [GIU], miei: [], mieiTag: {}, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
   await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
