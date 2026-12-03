@@ -32,6 +32,7 @@ export default function AmiciQuiBox({
   const line = piaciuti > 0
     ? visitati.length === 1 ? `👍 A ${personName(visitati[0])} è piaciuto`
       : piaciuti === visitati.length ? `👍 Piaciuto a tutti e ${piaciuti} gli amici che ci sono stati`
+      : piaciuti === 1 ? `👍 A ${personName(visitati.find((p) => p.piaciuto)!)} è piaciuto (1 su ${visitati.length})`
       : `👍 A ${piaciuti} amici su ${visitati.length} è piaciuto`
     : [
       visitati.length > 0 ? sentence(visitati.length, "ci è stato", "ci sono stati") : null,
