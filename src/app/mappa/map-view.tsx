@@ -1117,6 +1117,8 @@ export default function MapView({
   const [pendingSaveTags, setPendingSaveTags] = useState<string[]>([]);
   // Salvato da aprire appena arrivano i salvati (link dal profilo: /mappa?salvato=UUID).
   const openSavedRef = useRef<string | null>(null);
+  // "Tu e un amico" (proposta 110): /mappa?salvato=UUID&prenota=2 apre la scheda con il foglio Prenota per 2 persone.
+  const openBookRef = useRef<number | null>(null);
   // Dal reel appena salvato (/mappa?come=UUID, proposta 35): "Altri come questo" appena i salvati
   // e i loro verdetti sono letti (servono tipo, punti forti e atmosfera del posto).
   const comeRef = useRef<string | null>(null);
@@ -1913,6 +1915,8 @@ export default function MapView({
       if (wanted) {
         setTimeout(() => {
           setFocusedId(wanted.id);
+          if (openBookRef.current) setPendingBooking({ placeId: wanted.id, details: { date: null, time: null, people: openBookRef.current, special: null } });
+          openBookRef.current = null;
           dispatch({ type: "OPEN_VENUE", placeId: wanted.id });
           const map = (mapRef.current as { getMap?: () => { jumpTo: (opts: { center: [number, number]; zoom: number }) => void } } | null)?.getMap?.();
           if (map) map.jumpTo({ center: [wanted.lng, wanted.lat], zoom: 15 });
@@ -3250,7 +3254,10 @@ export default function MapView({
     const savedId = params.get("salvato");
     if (savedId && /^[0-9a-f-]{36}$/i.test(savedId)) {
       openSavedRef.current = savedId;
+      const persone = Number(params.get("prenota"));
+      openBookRef.current = Number.isInteger(persone) && persone >= 1 && persone <= 20 ? persone : null;
       params.delete("salvato");
+      params.delete("prenota");
       const rest = params.toString();
       window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
       setTimeout(() => { setWelcomeDismissed(true); setView("saved"); dispatch({ type: "OPEN_LIST" }); }, 0);

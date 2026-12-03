@@ -131,7 +131,7 @@ export function noiDue<T extends { place_id: string; tags: string[] | null; crea
   mieiTag: Record<string, string[]>,
   max = 6,
 ): (T & { motivo: MotivoNoiDue })[] {
-  const vuole = (t: string[] | null | undefined) => !!t && !t.includes("Già visitato") && !t.includes("Non fa per me");
+  const vuole = (t: string[] | null | undefined) => !(t ?? []).includes("Già visitato") && !(t ?? []).includes("Non fa per me");
   const piace = (t: string[] | null | undefined) => !!t && t.includes("Già visitato") && t.includes(LIKED) && !t.includes("Non fa per me");
   const out: (T & { motivo: MotivoNoiDue })[] = [];
   const ordine: MotivoNoiDue[] = ["entrambi", "piaciuto-a-lui", "piaciuto-a-me"];

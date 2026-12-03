@@ -14297,13 +14297,14 @@ if (fakeUser) {
   np.on("pageerror", (e) => nerr.push(e.message));
   await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
   const box = np.getByTestId("noi-due");
-  { const nomi = await box.getByTestId("noi-due-posto").evaluateAll((els) => els.map((e) => e.querySelector(".truncate")?.textContent));
+  { const nomi = await box.getByTestId("noi-due-nome").allInnerTexts();
     const motivi = await box.getByTestId("noi-due-motivo").allInnerTexts();
     ok(await box.isVisible() && JSON.stringify(nomi) === '["Entrambi Nuovo","Entrambi Vecchio","Piace a Giulia","Piace a Me"]', `tu e un amico: prima i da provare di tutti e due (i più recenti), poi i 👍 dell'uno sui da provare dell'altro; mai 'Non fa per me' né i posti solo suoi (${JSON.stringify(nomi)})`);
-    ok(motivi[0] === "Da provare per tutti e due" && motivi[2] === "Piace a Giulia, tu vuoi provarlo" && motivi[3] === "Piace a te, Giulia vuole provarlo", `tu e un amico: il perché di ogni posto, vero (${motivi.join(" | ")})`);
-    ok((await box.getByTestId("noi-due-posto").first().getAttribute("href")) === `/mappa?salvato=${L(2)}` && (await box.locator("h2").innerText()).includes("Tu e Giulia"), "tu e un amico: ogni posto apre la mia scheda, dove c'è Prenota");
+    ok(motivi[0] === "Da provare per entrambi" && motivi[2] === "👍 Piaciuto a Giulia" && motivi[3] === "👍 Piaciuto a te", `tu e un amico: il perché di ogni posto, vero (${motivi.join(" | ")})`);
+    ok((await box.getByTestId("noi-due-posto").first().getAttribute("href")) === `/mappa?salvato=${L(2)}&prenota=2` && (await box.locator("h2").innerText()).includes("Tu e Giulia"), "tu e un amico: ogni posto apre la mia scheda con Prenota per 2 già aperto");
+    { const h = (await box.boundingBox())?.height ?? 999; ok(h <= 260, `tu e un amico: carosello compatto, il profilo resta dell'amico (${Math.round(h)}px)`); }
     const b = await box.getByTestId("noi-due-posto").first().boundingBox(); const w = await np.evaluate(() => document.documentElement.scrollWidth);
-    ok(b != null && b.height >= 44 && w <= 390, `tu e un amico: righe da 44px, niente scorrimento (${b && Math.round(b.height)}, ${w})`); }
+    ok(b != null && b.height >= 44 && w <= 390, `tu e un amico: card da 44px, niente scorrimento (${b && Math.round(b.height)}, ${w})`); }
   await box.scrollIntoViewIfNeeded();
   await np.screenshot({ path: `${OUT}/noi-due.png`, caret: "initial" });
   // Senza niente in comune, e senza accesso: la sezione non c'è.

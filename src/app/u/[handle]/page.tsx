@@ -196,7 +196,7 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
         <ProfiloMappa spots={spots.map((s) => ({ lat: s.lat, lng: s.lng, visited: s.visited }))} href={profileMapPath(profile.handle)} name={name} />
       </header>
 
-      <NoiDue nome={name} posti={insieme.map((p) => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, motivo: p.motivo }))} />
+      <NoiDue nome={name.split(/\s+/)[0]} posti={insieme.map((p) => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, motivo: p.motivo }))} />
 
       {places.length === 0 ? (
         <p data-testid="profilo-vuoto" className="mx-4 mt-6 rounded-card border border-border bg-surface p-5 text-center text-sm font-sans text-text-muted">
