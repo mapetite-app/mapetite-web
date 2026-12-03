@@ -14319,6 +14319,43 @@ if (fakeUser) {
   await nc.close();
 }
 // FINE-NOI-DUE
+// INIZIO-AMICI-PIACIUTO
+// "👍 Piaciuto a 2 dei 3 amici che ci sono stati" (proposta 108, 3/12): sulla pagina del locale e nella scheda, solo 👍 pubblici.
+if (fakeUser) {
+  console.log("\n— 👍 degli amici sul locale (proposta 108) —");
+  const ac = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await ac.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await ac.route("**/api/places/photo**", (r) => r.fulfill({ status: 429, json: {} }));
+  await ac.route("**/rest/v1/**", (r) => r.fulfill({ json: [] }));
+  const aerr = [];
+  const LOC = "00000000-0000-4000-8000-0000000a0108";
+  const U = (n) => `00000000-0000-4000-8000-0000000a010${n}`;
+  const sv = (n, nome, tags) => ({ user_id: U(n), handle: `amico${n}`, display_name: nome, place_id: LOC, tags, created_at: "2026-11-20T10:00:00Z", name: "Osteria Prova", category: "restaurant", address: "Roma", lat: 41.9, lng: 12.5 });
+  const setA = (salvati, seguo) => ac.addCookies([{ name: "e2e_social", value: JSON.stringify({ salvati, seguo, profili: [] }).replace(/[%;, \\\u0080-￿]/g, (c) => encodeURIComponent(c)), url: BASE }]);
+  await ac.addCookies([{ name: "e2e_locale", value: encodeURIComponent(JSON.stringify({ place: { id: LOC, name: "Osteria Prova", address: "Via Po 2, Roma", lat: 41.9, lng: 12.5, category: "restaurant", rating: 4.5, price_level: 2, google_place_id: "GPROVA108" }, synthesis: null })), url: BASE }]);
+  await setA([sv(1, "Giulia", ["Già visitato", "Mi è piaciuto"]), sv(2, "Marco", ["Già visitato", "Mi è piaciuto"]), sv(3, "Lia", ["Già visitato"]), sv(4, "Sara", ["Da provare"])], [U(1), U(2), U(3), U(4)]);
+  const ap = await ac.newPage();
+  ap.on("pageerror", (e) => aerr.push(e.message));
+  await ap.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
+  { const t = ((await ap.getByTestId("amici-qui").textContent()) ?? "").replace(/\s+/g, " ");
+    ok(t.includes("👍 A 2 amici su 3 è piaciuto") && !t.includes("lo vuole provare") && t.includes("Sara (vuole provarlo)") && t.includes("Giulia (👍)") && t.includes("Lia (l'ha provato)"), `amici 👍: la riga dice a quanti è piaciuto, tra chi c'è stato (${t})`); }
+  await ap.getByTestId("amici-qui").scrollIntoViewIfNeeded();
+  await ap.screenshot({ path: `${OUT}/amici-piaciuto.png`, caret: "initial" });
+  await setA([sv(1, "Giulia", ["Già visitato"]), sv(2, "Marco", ["Già visitato", "Mi è piaciuto"]), sv(3, "Lia", ["Già visitato"])], [U(1), U(2), U(3)]);
+  await ap.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
+  { const t = ((await ap.getByTestId("amici-qui").textContent()) ?? "").replace(/\s+/g, " "); ok(t.includes("👍 A Marco è piaciuto (1 su 3)") && !t.includes("1 amici"), `amici 👍: con un solo 👍 su più amici, il nome (${t})`); }
+  await setA([sv(1, "Giulia", ["Già visitato", "Mi è piaciuto"]), sv(2, "Marco", ["Già visitato", "Mi è piaciuto"])], [U(1), U(2)]);
+  await ap.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
+  { const t = ((await ap.getByTestId("amici-qui").textContent()) ?? "").replace(/\s+/g, " "); ok(t.includes("👍 Piaciuto a tutti e 2 gli amici che ci sono stati"), `amici 👍: quando è piaciuto a tutti lo dice così (${t})`); }
+  await setA([sv(1, "Giulia", ["Già visitato", "Mi è piaciuto"])], [U(1)]);
+  await ap.goto(`${BASE}/locali/${LOC}`, { waitUntil: "networkidle" });
+  { const t = ((await ap.getByTestId("amici-qui").textContent()) ?? "").replace(/\s+/g, " "); ok(t.includes("👍 A Giulia è piaciuto"), `amici 👍: con un solo amico, il suo nome (${t})`); }
+  { const r = await ap.request.get(`${BASE}/api/places/amici?id=${LOC}`); const j = await r.json();
+    ok(j.amici?.visitati?.[0]?.piaciuto === true && !("tags" in (j.amici?.visitati?.[0] ?? {})), `amici 👍: l'API manda solo il 👍, mai i tag (${JSON.stringify(j.amici?.visitati?.[0])})`); }
+  ok(aerr.length === 0, `amici 👍: nessun errore nella pagina (${aerr.join(" | ").slice(0, 200)})`);
+  await ac.close();
+}
+// FINE-AMICI-PIACIUTO
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);

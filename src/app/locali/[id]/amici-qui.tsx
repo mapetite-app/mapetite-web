@@ -8,5 +8,7 @@ import { loadFriendsAtPlace } from "@/lib/social";
 export default async function AmiciQui({ placeId }: { placeId: string }) {
   const friends = await loadFriendsAtPlace(placeId);
   if (!friends) return null;
-  return <AmiciQuiBox visitati={friends.visitati} daProvare={friends.daProvare} />;
+  // Al componente solo il 👍, mai gli altri tag (proposta 108).
+  const slim = (p: (typeof friends.visitati)[number]) => ({ user_id: p.user_id, handle: p.handle, display_name: p.display_name, piaciuto: !!p.tags?.includes("Mi è piaciuto") });
+  return <AmiciQuiBox visitati={friends.visitati.map(slim)} daProvare={friends.daProvare.map(slim)} />;
 }

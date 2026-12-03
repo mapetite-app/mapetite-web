@@ -23,7 +23,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Cosa fa:** nella scheda, la riga "Amici qui" diventa un giudizio: "👍 2 dei 3 amici che ci sono stati" (dai loro 👍/👎 pubblici), toccabile per vedere chi.
 - **Da dove nasce:** Beli mostra un "friend rating", la media dei voti degli amici ([Stanford Daily, 1/2026](https://stanforddaily.com/2026/01/20/from-one-beli-to-another-bringing-the-social-aspect-back-to-eating-out/)); noi senza voto da 1 a 10, solo 👍/👎 già salvati.
 - **Valore per l'utente:** il parere di chi conosci, in una riga. **Per il ristoratore:** il passaparola diventa visibile (in futuro nel suo pannello: "piace a N persone che si seguono").
-- **Sforzo:** S. **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+- **Sforzo:** S. **Costo Google/Haiku:** zero. **Stato proposto:** **3/12 notte: COSTRUITA** («👍 A 2 amici su 3 è piaciuto» sulla scheda e sulla pagina del locale). Revisore 7,5 → 8,7 → singolare corretto → **APPROVATA**.
 
 ### 109. "Gusti in comune: 72%" sul profilo di una persona
 - **Problema:** `PROBLEMI.md`, 43: chi seguire? Senza un perché, nessuno segue nessuno.

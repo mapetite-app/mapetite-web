@@ -5,10 +5,11 @@ import { loadFriendsAtAnyPlace } from "@/lib/social";
 // pagina pubblica del locale (src/lib/social.ts, solo viste pubbliche e propri follow).
 // GET ?id=<UUID Supabase o Place ID Google>. Risponde sempre 200: { amici: null } se non c'è
 // niente da mostrare (nessun accesso, nessun amico, migrazione social non applicata).
-// Si restituiscono solo i campi che servono a disegnare la riga: mai tag o note.
+// Si restituiscono solo i campi che servono a disegnare la riga: mai tag o note. Unica cosa dai tag: il 👍
+// (proposta 108), già pubblico sul profilo dell'amico.
 
-type Person = { user_id: string; handle: string; display_name: string | null };
-const slim = (p: Person): Person => ({ user_id: p.user_id, handle: p.handle, display_name: p.display_name });
+type Person = { user_id: string; handle: string; display_name: string | null; tags?: string[] | null };
+const slim = (p: Person) => ({ user_id: p.user_id, handle: p.handle, display_name: p.display_name, piaciuto: !!p.tags?.includes("Mi è piaciuto") });
 const NO_STORE = { headers: { "Cache-Control": "private, no-store" } };
 
 export async function GET(request: Request) {

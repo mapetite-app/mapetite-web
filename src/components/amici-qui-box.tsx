@@ -6,7 +6,8 @@ import { personName, profilePath } from "@/lib/handle";
 // Usato dalla pagina pubblica del locale (dati dal server) e dalla scheda della mappa
 // (dati da /api/places/amici). Nessun dato → chi lo usa non lo mostra.
 
-export type FriendPerson = { user_id: string; handle: string; display_name: string | null };
+// piaciuto (proposta 108, 3/12): il 👍 pubblico che l'amico ha messo al posto (lo vede già sul suo profilo pubblico).
+export type FriendPerson = { user_id: string; handle: string; display_name: string | null; piaciuto?: boolean };
 
 function sentence(n: number, one: string, many: string): string {
   return n === 1 ? `1 amico ${one}` : `${n} amici ${many}`;
@@ -21,13 +22,22 @@ export default function AmiciQuiBox({
   daProvare: FriendPerson[];
   className?: string;
 }) {
-  const people = [...visitati, ...daProvare];
+  // Prima chi ha messo 👍, poi gli altri che ci sono stati, poi chi vuole provarlo (revisore 3/12).
+  const people = [...visitati.filter((p) => p.piaciuto), ...visitati.filter((p) => !p.piaciuto), ...daProvare];
   if (people.length === 0) return null;
   const visited = new Set(visitati.map((p) => p.user_id));
-  const line = [
-    visitati.length > 0 ? sentence(visitati.length, "ci è stato", "ci sono stati") : null,
-    daProvare.length > 0 ? sentence(daProvare.length, "lo vuole provare", "lo vogliono provare") : null,
-  ].filter(Boolean).join(" · ");
+  // "👍 A 2 amici su 3 è piaciuto" (proposta 108, come il "friend rating" di Beli ma solo con i 👍 veri; su al massimo
+  // 50 amici letti, vedi loadFriendsAtPlace). Con un 👍 la riga dice solo quello: chi vuole provarlo resta nei nomi sotto.
+  const piaciuti = visitati.filter((p) => p.piaciuto).length;
+  const line = piaciuti > 0
+    ? visitati.length === 1 ? `👍 A ${personName(visitati[0])} è piaciuto`
+      : piaciuti === visitati.length ? `👍 Piaciuto a tutti e ${piaciuti} gli amici che ci sono stati`
+      : piaciuti === 1 ? `👍 A ${personName(visitati.find((p) => p.piaciuto)!)} è piaciuto (1 su ${visitati.length})`
+      : `👍 A ${piaciuti} amici su ${visitati.length} è piaciuto`
+    : [
+      visitati.length > 0 ? sentence(visitati.length, "ci è stato", "ci sono stati") : null,
+      daProvare.length > 0 ? sentence(daProvare.length, "lo vuole provare", "lo vogliono provare") : null,
+    ].filter(Boolean).join(" · ");
 
   return (
     <section data-testid="amici-qui" className={`${className} rounded-card border border-border bg-surface p-4`}>
@@ -44,7 +54,7 @@ export default function AmiciQuiBox({
           <span key={p.user_id}>
             {i > 0 && ", "}
             <Link href={profilePath(p.handle)} className="font-display font-semibold text-text">{personName(p)}</Link>
-            {visited.has(p.user_id) ? " (l'ha provato)" : " (vuole provarlo)"}
+            {visited.has(p.user_id) ? (p.piaciuto ? " (👍)" : " (l'ha provato)") : " (vuole provarlo)"}
           </span>
         ))}
         {people.length > 6 && ` e altri ${people.length - 6}`}
