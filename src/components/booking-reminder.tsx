@@ -14,8 +14,9 @@ const EMPTY: BookingRequest[] = [];
 
 // "Portami lì" (indicazioni con la destinazione già messa) e "Chiama": le due cose che servono il giorno
 // del tavolo. Le usano il promemoria in home, il banner sulla mappa e il foglio "Tra 2 ore".
-export function AzioniTavolo({ b, fonte, chiaro = false }: { b: BookingRequest; fonte: string; chiaro?: boolean }) {
-  const dir = portamiLiUrl(b);
+// soloChiama: tavolo ancora in attesa di conferma (profilo, 4/12): niente percorso, solo la chiamata.
+export function AzioniTavolo({ b, fonte, chiaro = false, soloChiama = false }: { b: BookingRequest; fonte: string; chiaro?: boolean; soloChiama?: boolean }) {
+  const dir = soloChiama ? null : portamiLiUrl(b);
   if (!dir && !b.phone) return null;
   const base = "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-pill px-3 text-sm font-display font-semibold active:scale-[0.98]";
   return (

@@ -91,7 +91,7 @@ export default function ProfiloPrenotazioni() {
           {/* Il giorno del tavolo (o il giorno prima): prenotato → "Portami lì" e "Chiama"; ancora in attesa → solo
               "Chiama" (revisore 4/12: è proprio quando serve chiamare). Senza coordinate né Place ID niente percorso. */}
           {vicino && popup !== primo.id && (
-            <AzioniTavolo b={primo.confirmed ? primo : { ...primo, lat: null, lng: null, placeId: "" }} fonte="profilo" chiaro />
+            <AzioniTavolo b={primo} fonte="profilo" chiaro soloChiama={!primo.confirmed} />
           )}
         </div>
         {altri.length > 0 && (
