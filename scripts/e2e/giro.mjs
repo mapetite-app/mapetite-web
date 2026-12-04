@@ -14478,9 +14478,15 @@ if (fakeUser) {
   { const t = ((await sez.textContent()) ?? "").replace(/\s+/g, " ");
     ok(t.includes("I prossimi tavoli") && t.includes("Trattoria Uno") && t.includes("4 persone") && t.includes("Prenotato") && !t.includes("Disdetta Quattro") && !t.includes("Tolta Cinque") && !t.includes("Passata Sei"), `prossimi tavoli: il primo è quello di oggi, prenotato; né disdette, né tolte, né passate (${t.slice(0, 160)})`);
     ok(/^(Oggi|Stasera) alle \d\d:\d\d · 4 persone$/.test(((await tp.getByTestId("profilo-prossimo-quando").textContent()) ?? "").trim()), `prossimi tavoli: 'Stasera alle …' con le persone (${await tp.getByTestId("profilo-prossimo-quando").textContent()})`); }
+  { const pop = tp.getByTestId("popup-prenotazione");
+    await pop.waitFor({ timeout: 4000 }).catch(() => {});
+    const aperto = await pop.isVisible().catch(() => false);
+    ok(!aperto || (await sez.getByTestId("portami-li").count()) === 0, `prossimi tavoli: con il foglio 'Tra 2 ore' aperto la card non ripete 'Portami lì' (foglio ${aperto ? "aperto" : "chiuso"})`);
+    await tp.screenshot({ path: `${OUT}/profilo-prossimi-tavoli-foglio.png`, caret: "initial" });
+    if (aperto) { await pop.getByRole("button", { name: "Chiudi" }).click(); await pop.waitFor({ state: "hidden", timeout: 4000 }).catch(() => {}); } }
   ok(await sez.getByTestId("portami-li").isVisible() && await sez.getByTestId("promemoria-chiama").isVisible(), "prossimi tavoli: il giorno del tavolo 'Portami lì' e 'Chiama'");
   { const altri = sez.getByTestId("profilo-altro-tavolo");
-    ok((await altri.count()) === 2 && ((await altri.first().textContent()) ?? "").includes("Osteria Due") && (await altri.first().getByLabel("In attesa di conferma").count()) === 1, "prossimi tavoli: sotto le altre due, in ordine, con l'orologio se non confermata"); }
+    ok((await altri.count()) === 2 && ((await altri.first().textContent()) ?? "").includes("Osteria Due") && (await altri.first().getByTestId("profilo-altro-attesa").count()) === 1 && (await altri.nth(1).getByTestId("profilo-altro-attesa").count()) === 0, "prossimi tavoli: sotto le altre due, in ordine, con l'orologio se non confermata"); }
   { const y = async (id) => (await tp.getByTestId(id).first().boundingBox())?.y ?? -1;
     const [tav, vuoto, cose] = [await y("profilo-prenotazioni"), await y("profilo-posti-vuoto"), await y("profilo-mie-cose")];
     ok(tav > 0 && tav < vuoto && vuoto < cose && tav < 844, `prossimi tavoli: subito sotto chi sei, prima dei posti, nel primo schermo (${[tav, vuoto, cose].map(Math.round).join(" < ")})`); }
@@ -14521,12 +14527,14 @@ if (fakeUser) {
   ok((await box.count()) === 3 && (await fp.getByTestId("salva-amico").count()) === 2 && (await fp.getByTestId("salva-amico-gia").count()) === 1 && ((await box.filter({ hasText: "Già Mio" }).getByTestId("salva-amico-gia").count()) === 1), `salva dal feed: '+' sui 2 posti che non ho, '✓ Già tuo' su quello che ho (${await fp.getByTestId("salva-amico").count()})`);
   { const b = await box.nth(1).getByTestId("salva-amico").boundingBox(); const c = await box.nth(1).getByTestId("card-attivita").boundingBox();
     ok(!!b && !!c && b.width >= 44 && b.height >= 44 && b.x + b.width <= c.x + c.width && b.y >= c.y, `salva dal feed: tondo di 44 px dentro la card, in alto a destra (${Math.round(b?.width ?? 0)} px)`); }
+  { const g = box.filter({ hasText: "Già Mio" }); const pill = await g.getByTestId("salva-amico-gia").boundingBox(); const t = await g.locator(".font-title").boundingBox();
+    ok(!!pill && !!t && t.x + t.width <= pill.x + 1, `salva dal feed: '✓ Già tuo' non copre il nome (${Math.round((t?.x ?? 0) + (t?.width ?? 0))} ≤ ${Math.round(pill?.x ?? 0)})`); }
   ok((await fp.locator('[data-testid="card-attivita"] button').count()) === 0, "salva dal feed: il tasto non è dentro il link della card");
   await fp.screenshot({ path: `${OUT}/amici-salva.png`, caret: "initial" });
   rispondi = 500;
   await box.nth(1).getByTestId("salva-amico").click();
   await fp.waitForTimeout(600);
-  ok(((await box.nth(1).getByTestId("salva-amico").getAttribute("aria-label")) ?? "").startsWith("Non salvato"), "salva dal feed: se non va lo dice e il tasto resta");
+  ok(((await box.nth(1).getByTestId("salva-amico").getAttribute("aria-label")) ?? "").startsWith("Non salvato") && ((await box.nth(1).getByTestId("salva-amico").textContent()) ?? "").includes("Riprova") && await box.nth(1).getByTestId("salva-amico").isEnabled(), "salva dal feed: se non va lo dice a parole ('Non salvato · Riprova') e il tasto resta");
   rispondi = 201;
   await box.nth(1).getByTestId("salva-amico").click();
   await box.nth(1).getByTestId("salva-amico-fatto").waitFor({ timeout: 4000 }).catch(() => {});

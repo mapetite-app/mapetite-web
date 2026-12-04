@@ -173,7 +173,7 @@ export default async function AmiciPage() {
                       <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
                         {group.slice(0, 10).map((s) => (
                           <div key={s.place_id} data-testid="card-attivita-box" className="relative w-[78%] max-w-[280px] shrink-0 snap-start">
-                            <PostoCard spot={s} verdict={verdetti[s.place_id] ?? null} pieno />
+                            <PostoCard spot={s} verdict={verdetti[s.place_id] ?? null} pieno={miei.has(s.place_id) ? "pillola" : "tondo"} />
                             <SalvaDaAmico userId={viewer} placeId={s.place_id} nome={s.name} chi={name.split(/\s+/)[0]} giaMio={miei.has(s.place_id)} />
                           </div>
                         ))}

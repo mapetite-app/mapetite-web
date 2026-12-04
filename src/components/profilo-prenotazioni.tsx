@@ -1,9 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Check, ChevronRight, Clock } from "lucide-react";
-import { dateKey, fromKey, inizioLocale, loadBookings, quandoTavolo, splitBookings, subscribeBookings, type BookingRequest } from "@/lib/booking";
+import { dateKey, fromKey, inizioLocale, loadBookings, popupPrenotazione, quandoTavolo, splitBookings, subscribeBookings, subscribePopupPrenotazione, type BookingRequest } from "@/lib/booking";
 import { AzioniTavolo } from "@/components/booking-reminder";
 
 // "I prossimi tavoli" in cima al profilo (blocco 3 "Prenotazione", passo 2, Lorenzo 2/12): la prossima
@@ -31,7 +31,7 @@ function Giorno({ date }: { date: string }) {
   const d = fromKey(date);
   return (
     <span aria-hidden className="flex w-14 shrink-0 flex-col items-center justify-center rounded-btn bg-brand py-2 text-white">
-      <span className="text-[11px] font-display font-semibold uppercase tracking-wide text-accent">{WEEK[d.getDay()]}</span>
+      <span className="text-[11px] font-display font-semibold uppercase tracking-wide text-white/80">{WEEK[d.getDay()]}</span>
       <span className="font-title text-2xl font-semibold leading-none">{d.getDate()}</span>
       <span className="mt-0.5 text-[11px] font-sans">{MESI[d.getMonth()]}</span>
     </span>
@@ -40,7 +40,17 @@ function Giorno({ date }: { date: string }) {
 
 export default function ProfiloPrenotazioni() {
   const list = useSyncExternalStore(subscribeBookings, loadBookings, () => EMPTY);
-  const now = new Date();
+  // Il foglio "Tra 2 ore" aperto ha già "Portami lì" (revisore 4/12): finché c'è, la card non lo ripete.
+  const popup = useSyncExternalStore(subscribePopupPrenotazione, popupPrenotazione, () => null);
+  // Revisore 4/12: la card si aggiorna da sola ogni minuto (mezzanotte, tavolo passato) e quando la pagina torna in vista.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const id = window.setInterval(tick, 60_000);
+    const vis = () => { if (document.visibilityState === "visible") tick(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", vis); };
+  }, []);
   const prossimi = prossimiTavoli(list, now);
   if (prossimi.length === 0) return null;
   const [primo, ...altri] = prossimi;
@@ -72,13 +82,17 @@ export default function ProfiloPrenotazioni() {
                   <Check size={12} aria-hidden /> {primo.piattaforma ? `Prenotato su ${primo.piattaforma}` : "Prenotato"}
                 </span>
               ) : (
-                <span data-testid="profilo-prossimo-stato" className="mt-1.5 inline-flex items-center gap-1 rounded-pill bg-accent-light px-2.5 py-1 text-xs font-display font-semibold text-accent">
+                <span data-testid="profilo-prossimo-stato" className="mt-1.5 inline-flex items-center gap-1 rounded-pill bg-accent-light px-2.5 py-1 text-xs font-display font-semibold text-[#a3381f]">
                   <Clock size={12} aria-hidden /> In attesa di conferma
                 </span>
               )}
             </span>
           </Link>
-          {vicino && primo.confirmed && <AzioniTavolo b={primo} fonte="profilo" chiaro />}
+          {/* Il giorno del tavolo (o il giorno prima): prenotato → "Portami lì" e "Chiama"; ancora in attesa → solo
+              "Chiama" (revisore 4/12: è proprio quando serve chiamare). Senza coordinate né Place ID niente percorso. */}
+          {vicino && popup !== primo.id && (
+            <AzioniTavolo b={primo.confirmed ? primo : { ...primo, lat: null, lng: null, placeId: "" }} fonte="profilo" chiaro />
+          )}
         </div>
         {altri.length > 0 && (
           <ul className="border-t border-[#eef1f1]">
@@ -90,7 +104,7 @@ export default function ProfiloPrenotazioni() {
                     <span className="w-14 shrink-0 text-center font-display text-[12px] font-semibold uppercase text-brand">{WEEK[d.getDay()]} {d.getDate()}</span>
                     <span className="min-w-0 flex-1 truncate font-medium text-text">{b.placeName}</span>
                     <span className="shrink-0 text-text-muted">{[b.time, b.people ? `${b.people} pers.` : null].filter(Boolean).join(" · ")}</span>
-                    {!b.confirmed && <Clock size={13} aria-label="In attesa di conferma" className="shrink-0 text-accent" />}
+                    {!b.confirmed && <><Clock size={13} aria-hidden className="shrink-0 text-[#a3381f]" /><span data-testid="profilo-altro-attesa" className="sr-only">in attesa di conferma</span></>}
                   </Link>
                 </li>
               );
