@@ -14565,6 +14565,13 @@ if (fakeUser) {
   { const g = box.filter({ hasText: "Già Mio" }); const pill = await g.getByTestId("salva-amico-gia").boundingBox(); const t = await g.locator(".font-title").boundingBox();
     ok(!!pill && !!t && t.x + t.width <= pill.x + 1, `salva dal feed: '✓ Già tuo' non copre il nome (${Math.round((t?.x ?? 0) + (t?.width ?? 0))} ≤ ${Math.round(pill?.x ?? 0)})`); }
   ok((await fp.locator('[data-testid="card-attivita"] button').count()) === 0, "salva dal feed: il tasto non è dentro il link della card");
+  // "Ci andiamo?" (proposta 111): WhatsApp senza numero, messaggio con il nome del posto e il link a Mapetite.
+  { const ca = box.nth(1).getByTestId("ci-andiamo"); const href = (await ca.getAttribute("href").catch(() => null)) ?? "";
+    const testo = href.startsWith("https://wa.me/?text=") ? decodeURIComponent(href.slice("https://wa.me/?text=".length)) : "";
+    ok((await fp.getByTestId("ci-andiamo").count()) === 3 && testo.includes("Nuovo Due") && testo.includes(`/locali/${L(2)}`) && testo.includes("ci andiamo insieme"), `ci andiamo: su ogni card, apre WhatsApp col nome del posto e il link (${testo.slice(0, 120)})`);
+    const b = await ca.boundingBox(); const c = await box.nth(1).getByTestId("card-attivita").boundingBox();
+    ok(!!b && !!c && b.height >= 44 && b.y >= c.y + c.height - 1, `ci andiamo: sotto la card, tocco di 44 px (${Math.round(b?.height ?? 0)} px)`);
+    ok((await fp.locator('[data-testid="card-attivita"] [data-testid="ci-andiamo"]').count()) === 0, "ci andiamo: non è dentro il link della card"); }
   await fp.screenshot({ path: `${OUT}/amici-salva.png`, caret: "initial" });
   rispondi = 500;
   await box.nth(1).getByTestId("salva-amico").click();
