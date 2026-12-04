@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { browserClient } from "@/lib/supabase/client-lazy";
 import { trackFeature } from "@/lib/track";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 
 // "Salva" in un tocco sulle card del feed Amici (blocco 1, passo 4, Lorenzo 2/12): il posto di un amico finisce
 // tra i tuoi "Da provare" con "Te l'ha consigliato <nome>". Sta sopra la card (fratello del link, mai dentro:
@@ -48,6 +49,7 @@ export default function SalvaDaAmico({ userId, placeId, nome, chi, giaMio }: { u
     }
     trackFeature("salva_da_amico", { stato: "salvato" });
     setStato("fatto");
+    segnalaSalvato();
     // Lo stesso posto può stare in due gruppi del feed: la pagina si rilegge e l'altra card dice "Già tuo".
     router.refresh();
   };

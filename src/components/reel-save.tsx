@@ -14,6 +14,7 @@ import { findSocialLink, placeHintFromText } from "@/lib/social-link";
 import { confidentMatch, stessoLocale } from "@/lib/reel-match";
 import { screenshotForUpload } from "@/lib/screenshot-upload";
 import { trackFeature } from "@/lib/track";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 import PlacePhoto from "@/components/place-photo";
 import QuandoCiVai from "@/components/quando-ci-vai";
 import { getCategoryEmoji } from "@/lib/emoji";
@@ -328,6 +329,7 @@ function PlaceRow({
       const done: RowState = { s: "saved", top, rest, out, auto: isAuto };
       setSt(done);
       remember(savedKey, done);
+      if (out.place && !out.alreadySaved) segnalaSalvato();
       trackFeature("reel_salva", { stato: isAuto ? "auto" : "confermato", fonte });
       if (reelUrl && out.place) {
         setLinking(true);

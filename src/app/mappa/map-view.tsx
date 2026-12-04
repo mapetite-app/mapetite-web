@@ -60,6 +60,7 @@ import { circlePolygon, nearNowQuery, radiusLabel } from "@/lib/vicino";
 import { grantedPosition, readLastView, saveLastView } from "@/lib/last-view";
 import { zoneDeiSalvati, zonaIniziale, type Zona } from "@/lib/salvati-zone";
 import { firmaPer, rememberFirme } from "@/lib/catalog-firme";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 import { aperturaRipetuta, arrotonda, chiaveRicerca, ricorda, ricordata } from "@/lib/ricerca-memoria";
 
 // Versione da computer (piano 6.5): da 1024px la mappa sta a sinistra e ricerca, lista e scheda
@@ -1816,6 +1817,7 @@ export default function MapView({
       const uuid: string = (await addRes.json()).place.id;
       const { error } = await (await browserClient()).from("saved_places").insert({ user_id: userId, place_id: uuid, tags, note: null });
       if (error && error.code !== "23505") throw new Error("insert");
+      if (!error) segnalaSalvato();
       setPlaceUuids((prev) => ({ ...prev, [place.id]: uuid }));
       setSavedIds((prev) => new Set(prev).add(uuid));
       const saved = { ...place, id: uuid, tags, note: null };
@@ -4572,6 +4574,7 @@ export default function MapView({
             photoRef={carouselOrder.indexOf(pendingPlace.id) > -1 && carouselOrder.indexOf(pendingPlace.id) < PHOTO_CARDS ? venueDetails[pendingPlace.id]?.photoRef ?? null : null}
             userId={userId}
             onSaved={(tags, note, uuid, _da, soloPerMe) => {
+              segnalaSalvato();
               track("salva", { id: uuid ?? pendingPlace.id, lat: pendingPlace.lat, lng: pendingPlace.lng }, { fonte: "finestra", ...((tags ?? []).includes(VISIT_DONE) ? { stato: VISIT_DONE } : (tags ?? []).includes(VISIT_WANT) ? { stato: VISIT_WANT } : {}) });
               // Mai i nomi delle raccolte: sono testo scritto dall'utente ("Cena con Giulia").
               if (uuid) {

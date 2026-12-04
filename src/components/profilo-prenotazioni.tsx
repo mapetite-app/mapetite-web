@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, Clock } from "lucide-react";
-import { dateKey, fromKey, inizioLocale, loadBookings, popupPrenotazione, quandoTavolo, splitBookings, subscribeBookings, subscribePopupPrenotazione, type BookingRequest } from "@/lib/booking";
+import { Check, ChevronRight, Clock, MessageCircle, Phone } from "lucide-react";
+import { chiediRisposta, dateKey, fromKey, inizioLocale, loadBookings, popupPrenotazione, quandoTavolo, sollecitoMessage, splitBookings, subscribeBookings, subscribePopupPrenotazione, telHref, updateBooking, whatsappNumber, type BookingRequest } from "@/lib/booking";
+import { track } from "@/lib/track";
 import { AzioniTavolo } from "@/components/booking-reminder";
 
 // "I prossimi tavoli" in cima al profilo (blocco 3 "Prenotazione", passo 2, Lorenzo 2/12): la prossima
@@ -57,6 +58,10 @@ export default function ProfiloPrenotazioni() {
   const domani = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const vicino = primo.date === dateKey(now) || primo.date === dateKey(domani);
   const quando = quandoTavolo(primo, now);
+  // "Ti hanno risposto?" ha già Riscrivi/Chiama: con la domanda aperta la riga "Chiama" sotto non si ripete.
+  const chiedi = chiediRisposta(primo, now);
+  // Revisore 4/12: si toglie la riga sotto solo quando la domanda ha già il suo "Chiama" (numero fisso, senza piattaforma).
+  const chiamaNellaDomanda = chiedi && !primo.piattaforma && !whatsappNumber(primo.phone) && !!primo.phone;
   return (
     <section aria-labelledby="prossimi-tavoli-titolo" data-testid="profilo-prenotazioni" className="mb-6">
       <div className="mb-2 flex items-center justify-between">
@@ -88,9 +93,10 @@ export default function ProfiloPrenotazioni() {
               )}
             </span>
           </Link>
+          {chiedi && <TiHannoRisposto b={primo} />}
           {/* Il giorno del tavolo (o il giorno prima): prenotato → "Portami lì" e "Chiama"; ancora in attesa → solo
               "Chiama" (revisore 4/12: è proprio quando serve chiamare). Senza coordinate né Place ID niente percorso. */}
-          {vicino && popup !== primo.id && (
+          {vicino && popup !== primo.id && !chiamaNellaDomanda && (
             <AzioniTavolo b={primo} fonte="profilo" chiaro soloChiama={!primo.confirmed} />
           )}
         </div>
@@ -113,5 +119,57 @@ export default function ProfiloPrenotazioni() {
         )}
       </div>
     </section>
+  );
+}
+
+// Proposta 112 "Ti hanno risposto?": la richiesta è in attesa da più di 12 ore. "Sì, confermato" la segna
+// prenotata; "Riscrivi" apre WhatsApp (o la chiamata) con un sollecito gentile già scritto. Con una
+// piattaforma (TheFork…) la conferma arriva da lì: si chiede solo se è arrivata, senza riscrivere al locale.
+function TiHannoRisposto({ b }: { b: BookingRequest }) {
+  let nome = "";
+  try { nome = window.localStorage.getItem("mapetite.nome") ?? ""; } catch { /* storage non disponibile */ }
+  const wa = b.piattaforma ? null : whatsappNumber(b.phone);
+  const tel = !b.piattaforma && !wa && b.phone ? telHref(b.phone) : null;
+  const pos = b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {};
+  const si = () => {
+    track("funzione", { id: b.placeId, ...pos }, { nome: "ti_hanno_risposto", contesto: "si" });
+    updateBooking(b.id, { confirmed: true });
+  };
+  const riscritto = (contesto: string) => {
+    track("funzione", { id: b.placeId, ...pos }, { nome: "ti_hanno_risposto", contesto });
+    updateBooking(b.id, { nonAncora: Date.now() });
+  };
+  const base = "flex min-h-11 flex-1 whitespace-nowrap items-center justify-center gap-1.5 rounded-pill px-3 text-sm font-display font-semibold active:scale-[0.98]";
+  return (
+    <div data-testid="ti-hanno-risposto" className="mt-3 rounded-btn bg-surface p-3">
+      <p className="text-sm font-display font-semibold text-text">
+        {b.piattaforma ? `È arrivata la conferma da ${b.piattaforma}?` : "Ti hanno risposto?"}
+      </p>
+      <div className="mt-2 flex gap-2">
+        <button type="button" data-testid="ti-hanno-risposto-si" onClick={si} className={`${base} bg-brand text-white`}>
+          <Check size={15} aria-hidden /> Confermato
+        </button>
+        {wa ? (
+          <a
+            data-testid="ti-hanno-risposto-riscrivi"
+            href={`https://wa.me/${wa}?text=${encodeURIComponent(sollecitoMessage(b, nome))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => riscritto("whatsapp")}
+            className={`${base} border border-border bg-white text-brand`}
+          >
+            <MessageCircle size={15} aria-hidden /> Riscrivi
+          </a>
+        ) : tel ? (
+          <a data-testid="ti-hanno-risposto-chiama" href={tel} onClick={() => riscritto("telefono")} className={`${base} border border-border bg-white text-brand`}>
+            <Phone size={15} aria-hidden /> Chiama
+          </a>
+        ) : (
+          <button type="button" data-testid="ti-hanno-risposto-non-ancora" onClick={() => riscritto("non_ancora")} className={`${base} border border-border bg-white text-brand`}>
+            Non ancora
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

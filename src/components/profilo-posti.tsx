@@ -10,6 +10,7 @@ import { dayKey, withVisited, withVoto } from "@/lib/diario";
 import { saveVisit } from "@/lib/diario-write";
 import { track, trackFeature } from "@/lib/track";
 import { browserClient } from "@/lib/supabase/client-lazy";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 import { getCategoryEmoji } from "@/lib/emoji";
 import { categoryLabel } from "@/lib/category-label";
 import { cityFromAddress } from "@/lib/city";
@@ -159,6 +160,7 @@ export default function ProfiloPosti({
       ? (await client.from("saved_places").insert({ user_id: viewer, place_id: placeId, tags: ["Da provare"], note: null })).error
       : { code: "offline" };
     if (!error || error.code === "23505") {
+      if (!error) segnalaSalvato();
       setMine((m) => new Set(m).add(placeId));
       setStato((s) => { const next = { ...s }; delete next[placeId]; return next; });
     } else {

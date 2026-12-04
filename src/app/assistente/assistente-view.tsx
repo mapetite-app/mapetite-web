@@ -20,6 +20,7 @@ import { personeDallaRicerca } from "@/lib/tavolate";
 import { track, trackFeature } from "@/lib/track";
 import { prefetchIntent, intentFor } from "@/lib/intent-prefetch";
 import { quickSavePlace, savedGoogleIds } from "@/lib/quick-save";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 import { loginToSaveUrl, rememberPendingSave } from "@/lib/pending-save";
 import { rememberFirme } from "@/lib/catalog-firme";
 import { aggiungiGusti, fraseConZona, gustiDichiarati, gustiPerRicerca, gustoDa, inFondoPerGusti, metri, type Zona } from "@/lib/gusti";
@@ -621,6 +622,7 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
       setUuidDi((m) => ({ ...m, [p.id]: uuid }));
       setSaving((s) => { const next = { ...s }; delete next[p.id]; return next; });
       if (!already) track("salva", { id: uuid, lat: p.lat, lng: p.lng }, { fonte: "assistente", stato: tag });
+      if (!already) segnalaSalvato();
       setSavedToast({ name: p.name, uuid, visitato: tag === "Già visitato" });
       if (toastTimer.current) clearTimeout(toastTimer.current);
       toastTimer.current = setTimeout(() => setSavedToast(null), 5000);

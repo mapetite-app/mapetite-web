@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/client-lazy";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 import { withNext } from "@/lib/next-path";
 import { CONSIGLIATO_MAX, NOME_NON_VALIDO, leggiCampoNome, stessoNome } from "@/lib/consigliato-da";
 import { mioNome } from "@/lib/share-place";
@@ -108,7 +109,7 @@ export default function SalvaLocale({
       setState("already");
     }
     else if (error) setState("error");
-    else setState("saved");
+    else { setState("saved"); segnalaSalvato(); }
   };
 
   const done = state === "saved" || state === "already" || state === "visitato";

@@ -11,6 +11,7 @@ import { cityFromAddress } from "@/lib/city";
 import { distanceLabel } from "@/lib/distance";
 import { cityNear, cityArea } from "@/lib/named-city";
 import { quickSavePlace } from "@/lib/quick-save";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 import { grantedPosition, readLastView } from "@/lib/last-view";
 import { track, trackFeature } from "@/lib/track";
 import { rememberFirme } from "@/lib/catalog-firme";
@@ -290,12 +291,13 @@ export default function SorprendimiView({ userId }: { userId: string | null }) {
     if (!userId || p.lat == null || p.lng == null || saveState[p.id] === "saving") return;
     setSaveState((s) => ({ ...s, [p.id]: "saving" }));
     try {
-      const { uuid } = await quickSavePlace(userId, {
+      const { uuid, already } = await quickSavePlace(userId, {
         id: p.id, name: p.name, address: p.address, lat: p.lat, lng: p.lng,
         category: p.category, rating: p.rating, priceLevel: p.priceLevel, userRatingCount: p.userRatingCount,
         firma: p.firma,
       }, [WANT_TAG]);
       setSaveState((s) => ({ ...s, [p.id]: "saved" }));
+      if (!already) segnalaSalvato();
       trackFeature("sorpresa_salva", { fonte: from });
       track("salva", { id: uuid, lat: p.lat, lng: p.lng }, { fonte: "sorprendimi", stato: "voglio" });
     } catch {
