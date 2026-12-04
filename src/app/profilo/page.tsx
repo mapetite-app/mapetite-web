@@ -444,6 +444,9 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
         )}
       </header>
 
+      {/* I prossimi tavoli (4/12, blocco 3 passo 2): la prossima prenotazione come un appuntamento, subito sotto chi sei.
+          Era una tessera con il numero in "Le mie cose". Senza prenotazioni in arrivo non c'è. */}
+      <ProfiloPrenotazioni />
       {senzaGusto && mieiPosti.length > 0 && cardGusto}
       {/* I miei posti (2/12): la cosa principale del profilo. */}
       {mieiPosti.length > 0 ? (
@@ -509,7 +512,6 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
               <TileBody icon={<History {...icon} />} label="Ricerche" sub="Da rifare" />
             </a>
           )}
-          <ProfiloPrenotazioni />
           {/* "Importa" non è più nella barra in basso: si raggiunge da qui. */}
           <Link href="/importa" data-testid="profilo-importa" className={TILE_CLASS}>
             <TileBody icon={<Download {...icon} />} label="Importa" sub="Link e file" />
