@@ -214,6 +214,28 @@ export function bookingMessage(b: BookingDetails, name: string | null, now: Date
   return `${parts.join("")} ${sign}`;
 }
 
+// "Ti hanno risposto?" (proposta 112): il sollecito gentile al locale, se dopo 12 ore la richiesta è ancora
+// in attesa. Stessi dati della richiesta, nessun dato nuovo.
+export function sollecitoMessage(b: BookingDetails & { aNome?: string | null }, name: string | null, now: Date = new Date()): string {
+  const greeting = now.getHours() < 13 ? "Buongiorno" : "Buonasera";
+  const parts = [`${greeting}, vi avevo scritto per un tavolo`];
+  if (b.people) parts.push(` per ${b.people} ${b.people === 1 ? "persona" : "persone"}`);
+  if (b.date) parts.push(` ${dayLabel(b.date, now)}`);
+  if (b.time) parts.push(` alle ${b.time}`);
+  if (b.aNome?.trim()) parts.push(` a nome ${b.aNome.trim()}`);
+  parts.push(": è ancora disponibile?");
+  const sign = name?.trim() && !b.aNome?.trim() ? `Grazie, ${name.trim()}` : "Grazie";
+  return `${parts.join("")} ${sign}`;
+}
+
+// Proposta 112: la card "Il prossimo tavolo" chiede "Ti hanno risposto?" a una richiesta ancora in attesa
+// partita da almeno 12 ore. Dopo "Riscrivi" (nonAncora) la domanda torna solo 12 ore dopo.
+export function chiediRisposta(b: BookingRequest, now: Date = new Date()): boolean {
+  if (b.confirmed || b.outcome || b.dismissed || b.disdetta != null || b.dismissedRisposta) return false;
+  if (typeof b.createdAt !== "number" || now.getTime() - b.createdAt < DOMANDA_DOPO_MS) return false;
+  return b.nonAncora == null || now.getTime() - b.nonAncora >= DOMANDA_DOPO_MS;
+}
+
 // "I tuoi dati per prenotare" (8/11): nome e cognome, cellulare, email facoltativa, chiesti una volta
 // nel foglio Prenota e usati solo con il consenso esplicito. Restano sul telefono; sull'account va solo
 // nome e cellulare della singola prenotazione, e solo se la persona ha già acceso "Tienile sul tuo account".
