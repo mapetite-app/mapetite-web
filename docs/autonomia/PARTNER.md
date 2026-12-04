@@ -237,3 +237,6 @@ Le proposte 100–102 non richiedono partner. I locali milanesi citati per il Dr
 ## Nota del 3/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
 - Ricerche del giorno su Beli, Corner e no-show: nessun partner nuovo. Per il no-show (12,8% medio, fonte in `COMPETITOR.md` 3/12) i partner restano TheFork e Quandoo (`DA-FARE-LORENZO.md`, 10).
 
+
+## Nota del 4/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
+Corner ora integra prenotazioni ed eventi nei piani con gli amici ([DNYUZ](https://dnyuz.com/?p=225468)): conferma che il passo dopo per noi è TheFork/Quandoo con disponibilità vera, già in `DA-FARE-LORENZO.md` (10). Nessuna bozza nuova.

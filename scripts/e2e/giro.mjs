@@ -9280,8 +9280,8 @@ else {
   await pctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "giulia@example.com", saved: [], reviews: [] })), url: BASE }]);
   await pp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
   await pp.getByTestId("profilo-prenotazioni").waitFor({ timeout: 5000 }).catch(() => {});
-  ok((await pp.getByTestId("profilo-prenotazioni-conteggio").textContent()) === "2 in arrivo", "profilo: 'Le mie prenotazioni (2 in arrivo)'");
-  await pp.getByTestId("profilo-prenotazioni").click();
+  ok(await pp.getByTestId("profilo-prossimo-tavolo").isVisible() && (await pp.getByTestId("profilo-prenotazioni-tutte").getAttribute("href")) === "/prenotazioni" && (await pp.getByTestId("profilo-mie-cose").getByTestId("profilo-prenotazioni").count()) === 0, "profilo: 'I prossimi tavoli' in cima (non più una tessera in 'Le mie cose'), con 'Tutte'");
+  await pp.getByTestId("profilo-prossimo-tavolo").click();
   await pp.waitForURL(/\/prenotazioni$/, { timeout: 8000 }).then(() => ok(true, "profilo → Le mie prenotazioni"), () => ok(false, "profilo → Le mie prenotazioni"));
   await pctx.clearCookies({ name: "e2e_profilo" });
   await pp.goto(`${BASE}/`, { waitUntil: "networkidle" });
@@ -14446,6 +14446,105 @@ if (fakeUser) {
   await ac.close();
 }
 // FINE-AMICI-PIACIUTO
+// INIZIO-PROSSIMI-TAVOLI
+// "I prossimi tavoli" in cima al profilo (4/12, blocco 3 passo 2): la prossima prenotazione come un appuntamento.
+if (fakeUser) {
+  console.log("\n— I prossimi tavoli nel profilo —");
+  const tc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await tc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await tc.route("**/api/prenotazioni**", (r) => r.fulfill({ status: 401, json: {} }));
+  await tc.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "giulia@example.com", saved: [], reviews: [] })), url: BASE }]);
+  const terr = [];
+  const tp = await tc.newPage();
+  tp.on("pageerror", (e) => terr.push(e.message));
+  await tp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+  ok((await tp.getByTestId("profilo-prenotazioni").count()) === 0, "prossimi tavoli: senza prenotazioni non c'è niente (nessun invito vuoto)");
+  await tp.evaluate(() => {
+    const k = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+    const hh = (h) => { const x = new Date(Date.now() + h * 3_600_000); return x.getDate() === new Date().getDate() ? `${String(x.getHours()).padStart(2, "0")}:${String(x.getMinutes()).padStart(2, "0")}` : "23:59"; };
+    const base = { lat: 41.9, lng: 12.47, via: "whatsapp", special: null, createdAt: Date.now(), phone: "+39 06 1234567" };
+    localStorage.setItem("mapetite.prenotazioni", JSON.stringify([
+      { ...base, id: "pt1", placeId: "P1", placeName: "Trattoria Uno", date: k(0), time: hh(2), people: 4, confirmed: true },
+      { ...base, id: "pt2", placeId: "P2", placeName: "Osteria Due", date: k(5), time: "20:30", people: 2 },
+      { ...base, id: "pt3", placeId: "P3", placeName: "Pizzeria Tre", date: k(9), time: "13:00", people: 3, confirmed: true },
+      { ...base, id: "pt4", placeId: "P4", placeName: "Disdetta Quattro", date: k(3), time: "21:00", people: 2, disdetta: Date.now() },
+      { ...base, id: "pt5", placeId: "P5", placeName: "Tolta Cinque", date: k(4), time: "21:00", people: 2, dismissed: true },
+      { ...base, id: "pt6", placeId: "P6", placeName: "Passata Sei", date: k(-2), time: "21:00", people: 2, confirmed: true },
+    ]));
+  });
+  await tp.reload({ waitUntil: "networkidle" });
+  await tp.getByTestId("profilo-prenotazioni").waitFor({ timeout: 5000 }).catch(() => {});
+  const sez = tp.getByTestId("profilo-prenotazioni");
+  { const t = ((await sez.textContent()) ?? "").replace(/\s+/g, " ");
+    ok(t.includes("I prossimi tavoli") && t.includes("Trattoria Uno") && t.includes("4 persone") && t.includes("Prenotato") && !t.includes("Disdetta Quattro") && !t.includes("Tolta Cinque") && !t.includes("Passata Sei"), `prossimi tavoli: il primo è quello di oggi, prenotato; né disdette, né tolte, né passate (${t.slice(0, 160)})`);
+    ok(/^(Oggi|Stasera) alle \d\d:\d\d · 4 persone$/.test(((await tp.getByTestId("profilo-prossimo-quando").textContent()) ?? "").trim()), `prossimi tavoli: 'Stasera alle …' con le persone (${await tp.getByTestId("profilo-prossimo-quando").textContent()})`); }
+  { const pop = tp.getByTestId("popup-prenotazione");
+    await pop.waitFor({ timeout: 4000 }).catch(() => {});
+    const aperto = await pop.isVisible().catch(() => false);
+    ok(!aperto || (await sez.getByTestId("portami-li").count()) === 0, `prossimi tavoli: con il foglio 'Tra 2 ore' aperto la card non ripete 'Portami lì' (foglio ${aperto ? "aperto" : "chiuso"})`);
+    await tp.screenshot({ path: `${OUT}/profilo-prossimi-tavoli-foglio.png`, caret: "initial" });
+    if (aperto) { await pop.getByRole("button", { name: "Chiudi" }).click(); await pop.waitFor({ state: "hidden", timeout: 4000 }).catch(() => {}); } }
+  ok(await sez.getByTestId("portami-li").isVisible() && await sez.getByTestId("promemoria-chiama").isVisible(), "prossimi tavoli: il giorno del tavolo 'Portami lì' e 'Chiama'");
+  { const altri = sez.getByTestId("profilo-altro-tavolo");
+    ok((await altri.count()) === 2 && ((await altri.first().textContent()) ?? "").includes("Osteria Due") && (await altri.first().getByTestId("profilo-altro-attesa").count()) === 1 && (await altri.nth(1).getByTestId("profilo-altro-attesa").count()) === 0, "prossimi tavoli: sotto le altre due, in ordine, con l'orologio se non confermata"); }
+  { const y = async (id) => (await tp.getByTestId(id).first().boundingBox())?.y ?? -1;
+    const [tav, vuoto, cose] = [await y("profilo-prenotazioni"), await y("profilo-posti-vuoto"), await y("profilo-mie-cose")];
+    ok(tav > 0 && tav < vuoto && vuoto < cose && tav < 844, `prossimi tavoli: subito sotto chi sei, prima dei posti, nel primo schermo (${[tav, vuoto, cose].map(Math.round).join(" < ")})`); }
+  await tp.screenshot({ path: `${OUT}/profilo-prossimi-tavoli.png`, caret: "initial" });
+  await tp.evaluate(() => {
+    const x = new Date(); x.setDate(x.getDate() + 6); const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    localStorage.setItem("mapetite.prenotazioni", JSON.stringify([{ id: "q1", placeId: "P1", placeName: "Terrazza Uno", lat: 41.9, lng: 12.49, date: d, time: "21:00", people: 2, special: null, via: "sito", piattaforma: "TheFork", confirmed: true, createdAt: Date.now() }]));
+  });
+  await tp.reload({ waitUntil: "networkidle" });
+  await tp.getByTestId("profilo-prenotazioni").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(((await tp.getByTestId("profilo-prenotazioni").textContent()) ?? "").includes("Il prossimo tavolo") && ((await tp.getByTestId("profilo-prossimo-stato").textContent()) ?? "").includes("Prenotato su TheFork") && (await tp.getByTestId("profilo-prenotazioni").getByTestId("portami-li").count()) === 0 && (await tp.getByTestId("profilo-altro-tavolo").count()) === 0, "prossimi tavoli: una sola → 'Il prossimo tavolo', 'Prenotato su TheFork', senza 'Portami lì' a una settimana");
+  await tp.setViewportSize({ width: 360, height: 780 });
+  { const w = await tp.evaluate(() => document.documentElement.scrollWidth); ok(w <= 360, `prossimi tavoli a 360 px: niente scorrimento orizzontale (${w}px)`); }
+  ok(terr.length === 0, `prossimi tavoli: nessun errore nella pagina (${terr.join(" | ").slice(0, 200)})`);
+  await tc.close();
+}
+// FINE-PROSSIMI-TAVOLI
+// INIZIO-SALVA-DA-AMICO
+// "Salva" in un tocco sulle card del feed Amici (4/12, blocco 1 passo 4).
+if (fakeUser) {
+  console.log("\n— Salva dal feed Amici —");
+  const fc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await fc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  let corpo = null;
+  let rispondi = 201;
+  await fc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { corpo = r.request().postDataJSON(); return r.fulfill({ status: rispondi, json: rispondi === 201 ? [] : { code: "XX", message: "no" } }); } return r.fulfill({ json: [] }); });
+  await fc.route("**/rest/v1/**", (r) => r.fallback());
+  const ferr = [];
+  const GIU = "00000000-0000-4000-8000-00000000f401";
+  const L = (n) => `00000000-0000-4000-8000-0000000f40${n}`;
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date().toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
+  const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
+  await fc.addCookies([{ name: "e2e_social", value: JSON.stringify({ profili: [giu], salvati: [sv(1, "Già Mio"), sv(2, "Nuovo Due"), sv(3, "Nuovo Tre")], seguo: [GIU], miei: [L(1)], mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } }).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
+  const fp = await fc.newPage();
+  fp.on("pageerror", (e) => ferr.push(e.message));
+  await fp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+  const box = fp.getByTestId("card-attivita-box");
+  ok((await box.count()) === 3 && (await fp.getByTestId("salva-amico").count()) === 2 && (await fp.getByTestId("salva-amico-gia").count()) === 1 && ((await box.filter({ hasText: "Già Mio" }).getByTestId("salva-amico-gia").count()) === 1), `salva dal feed: '+' sui 2 posti che non ho, '✓ Già tuo' su quello che ho (${await fp.getByTestId("salva-amico").count()})`);
+  { const b = await box.nth(1).getByTestId("salva-amico").boundingBox(); const c = await box.nth(1).getByTestId("card-attivita").boundingBox();
+    ok(!!b && !!c && b.width >= 44 && b.height >= 44 && b.x + b.width <= c.x + c.width && b.y >= c.y, `salva dal feed: tondo di 44 px dentro la card, in alto a destra (${Math.round(b?.width ?? 0)} px)`); }
+  { const g = box.filter({ hasText: "Già Mio" }); const pill = await g.getByTestId("salva-amico-gia").boundingBox(); const t = await g.locator(".font-title").boundingBox();
+    ok(!!pill && !!t && t.x + t.width <= pill.x + 1, `salva dal feed: '✓ Già tuo' non copre il nome (${Math.round((t?.x ?? 0) + (t?.width ?? 0))} ≤ ${Math.round(pill?.x ?? 0)})`); }
+  ok((await fp.locator('[data-testid="card-attivita"] button').count()) === 0, "salva dal feed: il tasto non è dentro il link della card");
+  await fp.screenshot({ path: `${OUT}/amici-salva.png`, caret: "initial" });
+  rispondi = 500;
+  await box.nth(1).getByTestId("salva-amico").click();
+  await fp.waitForTimeout(600);
+  ok(((await box.nth(1).getByTestId("salva-amico").getAttribute("aria-label")) ?? "").startsWith("Non salvato") && ((await box.nth(1).getByTestId("salva-amico").textContent()) ?? "").includes("Riprova") && await box.nth(1).getByTestId("salva-amico").isEnabled(), "salva dal feed: se non va lo dice a parole ('Non salvato · Riprova') e il tasto resta");
+  rispondi = 201;
+  await box.nth(1).getByTestId("salva-amico").click();
+  await box.nth(1).getByTestId("salva-amico-fatto").waitFor({ timeout: 4000 }).catch(() => {});
+  const r = Array.isArray(corpo) ? corpo[0] : corpo;
+  ok(!!r && r.place_id === L(2) && r.tags?.join("|") === "Da provare" && r.consigliato_da === "Giulia" && r.user_id === "00000000-0000-0000-0000-000000000001" && await box.nth(1).getByTestId("salva-amico-fatto").isVisible(), `salva dal feed: salvato tra i Da provare, consigliato da Giulia (${JSON.stringify(r).slice(0, 160)})`);
+  ok(fp.url().endsWith("/amici"), "salva dal feed: il tocco su '+' non apre il locale");
+  ok(ferr.length === 0, `salva dal feed: nessun errore nella pagina (${ferr.join(" | ").slice(0, 200)})`);
+  await fc.close();
+}
+// FINE-SALVA-DA-AMICO
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);

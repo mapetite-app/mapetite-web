@@ -489,7 +489,8 @@ export function doubleBookings(list: BookingRequest[], now: Date = new Date()): 
 // Senza giorno (non dovrebbe succedere: il foglio lo chiede) restano in arrivo, in fondo.
 export function splitBookings(list: BookingRequest[], now: Date = new Date()): { upcoming: BookingRequest[]; past: BookingRequest[] } {
   const todayKey = dateKey(now);
-  const when = (b: BookingRequest) => `${b.date ?? "9999-99-99"} ${b.time ?? "99:99"}`;
+  // Ore a due cifre (revisore 4/12): "9:00" veniva dopo "13:00" nel confronto come testo.
+  const when = (b: BookingRequest) => `${b.date ?? "9999-99-99"} ${(b.time ?? "99:99").padStart(5, "0")}`;
   const upcoming = list.filter((b) => !b.date || b.date >= todayKey).sort((a, b) => when(a).localeCompare(when(b)));
   const past = list.filter((b) => !!b.date && b.date < todayKey).sort((a, b) => when(b).localeCompare(when(a)));
   return { upcoming, past };
