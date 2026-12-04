@@ -8,7 +8,8 @@ import Avatar from "@/components/avatar";
 import AmiciIntanto from "./amici-intanto";
 import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
-import { loadAmici, loadCreatorLists, loadFeed, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mioInvito, viewerId } from "@/lib/social";
+import { loadAmici, loadCreatorLists, loadFeed, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
+import SalvaDaAmico from "@/components/salva-da-amico";
 import ScopritoriAmici from "./scopritori-amici";
 import { personName, profilePath } from "@/lib/handle";
 import { groupActivity, isVisited, whenLabel } from "@/lib/social-view";
@@ -53,9 +54,10 @@ export default async function AmiciPage() {
   const mioSocial = feed.stato === "in-arrivo" ? await loadMySocial(viewer) : feed.mio;
   const senzaNome = !!mioSocial && !("stato" in mioSocial) && !mioSocial.display_name?.trim();
   // Scopritori (5.6): null senza la migrazione 20261016_scopritori → la sezione non compare.
-  const [scopritori, mieGemme, verdettiTutti] = seguo.length > 0 && feed.stato !== "in-arrivo"
-    ? await Promise.all([loadScopritori(seguo), loadMyGems(viewer), loadVerdetti(feed.attivita.map((s) => s.place_id))])
-    : [null, null, {} as Record<string, string>];
+  // Miei posti (4/12, Salva in un tocco dal feed): "✓ Già tuo" al posto del tasto.
+  const [scopritori, mieGemme, verdettiTutti, miei] = seguo.length > 0 && feed.stato !== "in-arrivo"
+    ? await Promise.all([loadScopritori(seguo), loadMyGems(viewer), loadVerdetti(feed.attivita.map((s) => s.place_id)), feed.attivita.length > 0 ? myPlaceIds(viewer) : Promise.resolve(new Set<string>())])
+    : [null, null, {} as Record<string, string>, new Set<string>()];
   // Proposta 91: con la riga "celiaco" accesa su questo telefono i verdetti che parlano di glutine non si mostrano.
   const verdetti: Record<string, string> = optInServer("celiaco", null, (await cookies()).get("mapetite.beta")?.value) ? Object.fromEntries(Object.entries(verdettiTutti).map(([k, v]) => [k, testoSulGlutine(v)]).filter((e): e is [string, string] => e[1] != null)) : verdettiTutti;
   const hasCreators = creators.some((c) => c.places.length > 0);
@@ -170,7 +172,10 @@ export default async function AmiciPage() {
                       </div>
                       <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
                         {group.slice(0, 10).map((s) => (
-                          <PostoCard key={s.place_id} spot={s} verdict={verdetti[s.place_id] ?? null} />
+                          <div key={s.place_id} data-testid="card-attivita-box" className="relative w-[78%] max-w-[280px] shrink-0 snap-start">
+                            <PostoCard spot={s} verdict={verdetti[s.place_id] ?? null} pieno />
+                            <SalvaDaAmico userId={viewer} placeId={s.place_id} nome={s.name} chi={name.split(/\s+/)[0]} giaMio={miei.has(s.place_id)} />
+                          </div>
                         ))}
                       </div>
                     </li>

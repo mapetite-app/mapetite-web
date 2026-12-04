@@ -70,7 +70,8 @@ export function PostoRiga({ spot, verdict = null, showState = true }: { spot: Sp
 }
 
 /** Card a tutta altezza per il feed (stile Places: fondo scuro, nome grande, tipo in maiuscoletto). */
-export function PostoCard({ spot, verdict = null, di = null }: { spot: Spot; verdict?: string | null; di?: string | null }) {
+// pieno: la card riempie il suo contenitore (feed Amici, dove accanto c'è il tasto Salva).
+export function PostoCard({ spot, verdict = null, di = null, pieno = false }: { spot: Spot; verdict?: string | null; di?: string | null; pieno?: boolean }) {
   const visited = !!spot.tags?.includes("Già visitato");
   const city = cityFromAddress(spot.address);
   const kind = categoryLabel(spot.category);
@@ -78,12 +79,12 @@ export function PostoCard({ spot, verdict = null, di = null }: { spot: Spot; ver
     <Link
       href={`/locali/${spot.place_id}`}
       data-testid="card-attivita"
-      className="relative flex min-h-40 w-[78%] max-w-[280px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-card bg-brand p-4 text-white shadow-card active:scale-[0.99] transition-transform duration-150"
+      className={`relative flex min-h-40 ${pieno ? "h-full w-full" : "w-[78%] max-w-[280px] shrink-0 snap-start"} flex-col justify-between overflow-hidden rounded-card bg-brand p-4 text-white shadow-card active:scale-[0.99] transition-transform duration-150`}
     >
       <span aria-hidden className="pointer-events-none absolute -right-3 -bottom-4 text-[88px] leading-none opacity-25">
         {getCategoryEmoji(spot.category, spot.name)}
       </span>
-      <span className="relative min-w-0">
+      <span className={`relative min-w-0 ${pieno ? "pr-10" : ""}`}>
         <span className="line-clamp-2 font-title text-xl font-semibold leading-tight">{spot.name}</span>
         {kind && <span className="mt-1 block truncate text-[11px] font-display font-semibold uppercase tracking-wider text-white/70">{kind}</span>}
         {/* In home (2/12, "Dai tuoi amici"): di chi è il posto, in alto dove c'è tutta la larghezza (revisore: in basso a 360 px diventava "di Ma…"). */}
