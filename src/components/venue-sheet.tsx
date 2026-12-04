@@ -505,7 +505,7 @@ export default function VenueSheet({
     fetch(`/api/prenota/canale?u=${encodeURIComponent(websiteUri)}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => setPiattaforma({ sito: websiteUri, nome: j?.canale && typeof j.canale.url === "string" && typeof j.canale.nome === "string" ? j.canale.nome : null }))
-      .catch(() => { /* senza rete resta il canale dal telefono */ });
+      .catch((e) => { if (e?.name !== "AbortError") setPiattaforma({ sito: websiteUri, nome: null }); /* senza rete resta il canale dal telefono */ });
     return () => ctrl.abort();
   }, [lead, websiteUri]);
   const piattaformaQui = piattaforma && piattaforma.sito === websiteUri ? piattaforma.nome : null;
