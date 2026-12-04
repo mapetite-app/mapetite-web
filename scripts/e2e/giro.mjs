@@ -6516,6 +6516,10 @@ else {
   await s.waitForTimeout(600);
   ok(staticMaps === 1 && (await s.getByTestId("carosello-mappa").getAttribute("href"))?.startsWith("https://www.google.com/maps/dir/?api=1&destination=41.889,12.469"), `carosello: seconda pagina con la mappa e il percorso (${staticMaps} mappa)`);
   await s.screenshot({ path: `${OUT}/62-scheda-carosello-mappa.png`, caret: "initial" });
+  // Blocco 3, passo 1: sotto "Prenota" il canale già scelto (piattaforma, WhatsApp, telefono o sito).
+  { const c = ((await bar.getByTestId("prenota-canale").textContent().catch(() => "")) ?? "").trim();
+    const pb = await bar.getByTestId("prenota-scheda").boundingBox();
+    ok(/^(su |al telefono$|dal sito$)/.test(c) && !!pb && pb.height <= 52, `prenota: sotto il tasto il canale già scelto ('${c}'), tasto sempre alto 50 px`); }
   // Segnali: percorso dalla barra, apertura di Prenota.
   sEvents.length = 0;
   await bar.locator("a[aria-label^='Indicazioni']").click();
@@ -14498,6 +14502,37 @@ if (fakeUser) {
   await tp.reload({ waitUntil: "networkidle" });
   await tp.getByTestId("profilo-prenotazioni").waitFor({ timeout: 5000 }).catch(() => {});
   ok(((await tp.getByTestId("profilo-prenotazioni").textContent()) ?? "").includes("Il prossimo tavolo") && ((await tp.getByTestId("profilo-prossimo-stato").textContent()) ?? "").includes("Prenotato su TheFork") && (await tp.getByTestId("profilo-prenotazioni").getByTestId("portami-li").count()) === 0 && (await tp.getByTestId("profilo-altro-tavolo").count()) === 0, "prossimi tavoli: una sola → 'Il prossimo tavolo', 'Prenotato su TheFork', senza 'Portami lì' a una settimana");
+  // Proposta 112 "Ti hanno risposto?": in attesa da più di 12 ore → Sì / Riscrivi (WhatsApp col sollecito).
+  const semina112 = (lista) => tp.evaluate((l) => {
+    const x = new Date(); x.setDate(x.getDate() + 3); const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    localStorage.setItem("mapetite.prenotazioni", JSON.stringify(l.map((b) => ({ placeId: "P9", placeName: "Osteria Nove", lat: 41.9, lng: 12.49, date: d, time: "20:30", people: 2, special: null, via: "whatsapp", ...b, createdAt: Date.now() - b.ore * 3_600_000 }))));
+  }, lista);
+  await semina112([{ id: "r1", ore: 2, phone: "+39 333 1234567" }]);
+  await tp.reload({ waitUntil: "networkidle" });
+  await tp.getByTestId("profilo-prenotazioni").waitFor({ timeout: 5000 }).catch(() => {});
+  ok((await tp.getByTestId("ti-hanno-risposto").count()) === 0, "ti hanno risposto (112): richiesta di 2 ore fa → nessuna domanda");
+  await semina112([{ id: "r1", ore: 13, phone: "+39 333 1234567" }]);
+  await tp.reload({ waitUntil: "networkidle" });
+  await tp.getByTestId("ti-hanno-risposto").waitFor({ timeout: 5000 }).catch(() => {});
+  { const href = (await tp.getByTestId("ti-hanno-risposto-riscrivi").getAttribute("href").catch(() => null)) ?? "";
+    ok(((await tp.getByTestId("ti-hanno-risposto").textContent()) ?? "").includes("Ti hanno risposto?") && href.startsWith("https://wa.me/393331234567?text=") && decodeURIComponent(href).includes("vi avevo scritto per un tavolo per 2 persone") && (await tp.getByTestId("profilo-prenotazioni").getByTestId("promemoria-chiama").count()) === 0, `ti hanno risposto (112): dopo 13 ore 'Ti hanno risposto?' con Riscrivi su WhatsApp e il sollecito già scritto (${decodeURIComponent(href).slice(0, 120)})`); }
+  await tp.getByTestId("ti-hanno-risposto").scrollIntoViewIfNeeded();
+  await tp.screenshot({ path: `${OUT}/profilo-ti-hanno-risposto.png`, caret: "initial" });
+  await tp.getByTestId("ti-hanno-risposto-si").click();
+  await tp.getByTestId("ti-hanno-risposto").waitFor({ state: "hidden", timeout: 4000 }).catch(() => {});
+  ok((await tp.getByTestId("ti-hanno-risposto").count()) === 0 && ((await tp.getByTestId("profilo-prossimo-stato").textContent()) ?? "").includes("Prenotato") && await tp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni"))[0].confirmed === true), "ti hanno risposto (112): 'Confermato' → Prenotato, domanda sparita, salvato");
+  await semina112([{ id: "r2", ore: 13, phone: "06 1234567" }]);
+  await tp.reload({ waitUntil: "networkidle" });
+  await tp.getByTestId("ti-hanno-risposto").waitFor({ timeout: 5000 }).catch(() => {});
+  ok((await tp.getByTestId("ti-hanno-risposto-chiama").getAttribute("href").catch(() => null)) === "tel:061234567" && (await tp.getByTestId("ti-hanno-risposto-riscrivi").count()) === 0, "ti hanno risposto (112): numero fisso → Chiama al posto di Riscrivi");
+  await tp.getByTestId("ti-hanno-risposto-chiama").evaluate((a) => a.removeAttribute("href"));
+  await tp.getByTestId("ti-hanno-risposto-chiama").click();
+  await tp.getByTestId("ti-hanno-risposto").waitFor({ state: "hidden", timeout: 4000 }).catch(() => {});
+  ok((await tp.getByTestId("ti-hanno-risposto").count()) === 0 && ((await tp.getByTestId("profilo-prossimo-stato").textContent()) ?? "").includes("In attesa"), "ti hanno risposto (112): dopo Chiama la domanda si nasconde (torna fra 12 ore), resta 'In attesa'");
+  await semina112([{ id: "r3", ore: 13, via: "sito", piattaforma: "TheFork" }]);
+  await tp.reload({ waitUntil: "networkidle" });
+  await tp.getByTestId("ti-hanno-risposto").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(((await tp.getByTestId("ti-hanno-risposto").textContent()) ?? "").includes("È arrivata la conferma da TheFork?") && (await tp.getByTestId("ti-hanno-risposto-riscrivi").count()) === 0 && (await tp.getByTestId("ti-hanno-risposto-non-ancora").isVisible()), "ti hanno risposto (112): con TheFork chiede se è arrivata la conferma, senza riscrivere al locale");
   await tp.setViewportSize({ width: 360, height: 780 });
   { const w = await tp.evaluate(() => document.documentElement.scrollWidth); ok(w <= 360, `prossimi tavoli a 360 px: niente scorrimento orizzontale (${w}px)`); }
   ok(terr.length === 0, `prossimi tavoli: nessun errore nella pagina (${terr.join(" | ").slice(0, 200)})`);
