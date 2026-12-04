@@ -23,6 +23,10 @@ import {
 //   e con lei la riga "La tua mappa è privata" in home (e viceversa: il "Non ora" in home ferma anche questa).
 // - Una proposta alla volta: se in quel momento è aperto un altro foglio (es. "Com'è andata?"), questa aspetta.
 const DURATA_MS = 15_000;
+// Sulla mappa la card copre la barra di ricerca (revisore 4/12): lì dura meno.
+const DURATA_MAPPA_MS = 8_000;
+// Mappa già pubblica: lo si ricorda per la visita, così i salvataggi dopo non rileggono il profilo (revisore 4/12).
+let giaPubblica = false;
 
 type Privata = { handle: string; nome: string };
 
@@ -47,11 +51,12 @@ export default function InvitoMappa({ userId }: { userId: string | null }) {
     const onSalvato = async () => {
       if (occupato.current || paginaSenzaInvito(window.location.pathname)) return;
       const visto = leggiInvitoMappa();
-      if (visto === "no" || visto === "3" || homeMappaInPausa()) return;
+      if (giaPubblica || visto === "no" || visto === "3" || homeMappaInPausa()) return;
       occupato.current = true;
       try {
         const r = await fetch("/api/invito-mappa", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
         const privata = r?.privata as Privata | null | undefined;
+        if (r && r.privata === null) giaPubblica = true;
         const tipo = privata ? daProporre(Number(r.salvati) || 0, visto) : null;
         if (!privata || !tipo) return;
         // Lascia chiudere la finestra del salvataggio; se intanto si è aperto un altro foglio, niente invito ora.
@@ -62,7 +67,7 @@ export default function InvitoMappa({ userId }: { userId: string | null }) {
         setInvito(privata);
         trackFeature("invito_mappa_pubblica", { stato: "mostrato", quando: tipo });
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => setInvito(null), DURATA_MS);
+        timer.current = setTimeout(() => setInvito(null), window.location.pathname.startsWith("/mappa") ? DURATA_MAPPA_MS : DURATA_MS);
       } finally {
         occupato.current = false;
       }

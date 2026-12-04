@@ -60,6 +60,8 @@ export default function ProfiloPrenotazioni() {
   const quando = quandoTavolo(primo, now);
   // "Ti hanno risposto?" ha già Riscrivi/Chiama: con la domanda aperta la riga "Chiama" sotto non si ripete.
   const chiedi = chiediRisposta(primo, now);
+  // Revisore 4/12: si toglie la riga sotto solo quando la domanda ha già il suo "Chiama" (numero fisso, senza piattaforma).
+  const chiamaNellaDomanda = chiedi && !primo.piattaforma && !whatsappNumber(primo.phone) && !!primo.phone;
   return (
     <section aria-labelledby="prossimi-tavoli-titolo" data-testid="profilo-prenotazioni" className="mb-6">
       <div className="mb-2 flex items-center justify-between">
@@ -94,7 +96,7 @@ export default function ProfiloPrenotazioni() {
           {chiedi && <TiHannoRisposto b={primo} />}
           {/* Il giorno del tavolo (o il giorno prima): prenotato → "Portami lì" e "Chiama"; ancora in attesa → solo
               "Chiama" (revisore 4/12: è proprio quando serve chiamare). Senza coordinate né Place ID niente percorso. */}
-          {vicino && popup !== primo.id && !chiedi && (
+          {vicino && popup !== primo.id && !chiamaNellaDomanda && (
             <AzioniTavolo b={primo} fonte="profilo" chiaro soloChiama={!primo.confirmed} />
           )}
         </div>

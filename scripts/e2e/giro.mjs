@@ -6454,7 +6454,7 @@ else {
   await s.waitForTimeout(800);
   const bar = s.getByTestId("barra-azioni");
   { const labels = await bar.locator("a:not([data-testid=scheda-nav] *), button:not([data-testid=scheda-nav] *)").evaluateAll((els) => els.map((e) => e.textContent.trim()));
-    ok(labels.length === 3 && labels[0] === "Prenota" && /^\d+ min$/.test(labels[1]) && labels[2] === "Salva", `scheda: barra Prenota / minuti a piedi / Salva per un ristorante (${labels.join(" / ")})`); }
+    ok(labels.length === 3 && /^Prenota(su |al |dal |$)/.test(labels[0]) && /^\d+ min$/.test(labels[1]) && labels[2] === "Salva", `scheda: barra Prenota / minuti a piedi / Salva per un ristorante (${labels.join(" / ")})`); }
   const barCheck = async (pg) => pg.getByTestId("barra-azioni").evaluate((el) => {
     const tiles = [...el.querySelectorAll("a:not([data-testid=scheda-nav] *), button:not([data-testid=scheda-nav] *)")].map((t) => t.getBoundingClientRect());
     const nav = (() => { const n = document.querySelector("nav.fixed"); return n && getComputedStyle(n).display !== "none" ? n.getBoundingClientRect().top : innerHeight; })();
@@ -6517,9 +6517,10 @@ else {
   ok(staticMaps === 1 && (await s.getByTestId("carosello-mappa").getAttribute("href"))?.startsWith("https://www.google.com/maps/dir/?api=1&destination=41.889,12.469"), `carosello: seconda pagina con la mappa e il percorso (${staticMaps} mappa)`);
   await s.screenshot({ path: `${OUT}/62-scheda-carosello-mappa.png`, caret: "initial" });
   // Blocco 3, passo 1: sotto "Prenota" il canale già scelto (piattaforma, WhatsApp, telefono o sito).
+  await bar.getByTestId("prenota-canale").waitFor({ timeout: 4000 }).catch(() => {});
   { const c = ((await bar.getByTestId("prenota-canale").textContent().catch(() => "")) ?? "").trim();
     const pb = await bar.getByTestId("prenota-scheda").boundingBox();
-    ok(/^(su |al telefono$|dal sito$)/.test(c) && !!pb && pb.height <= 52, `prenota: sotto il tasto il canale già scelto ('${c}'), tasto sempre alto 50 px`); }
+    ok(/^(su [A-Z]\S*|al telefono|dal sito)$/.test(c) && !!pb && pb.height <= 52, `prenota: sotto il tasto il canale già scelto ('${c}'), tasto sempre alto 50 px`); }
   // Segnali: percorso dalla barra, apertura di Prenota.
   sEvents.length = 0;
   await bar.locator("a[aria-label^='Indicazioni']").click();

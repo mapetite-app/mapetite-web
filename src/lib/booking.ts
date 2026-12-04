@@ -233,6 +233,9 @@ export function sollecitoMessage(b: BookingDetails & { aNome?: string | null }, 
 export function chiediRisposta(b: BookingRequest, now: Date = new Date()): boolean {
   if (b.confirmed || b.outcome || b.dismissed || b.disdetta != null || b.dismissedRisposta) return false;
   if (typeof b.createdAt !== "number" || now.getTime() - b.createdAt < DOMANDA_DOPO_MS) return false;
+  // Ora del tavolo già passata: "è ancora disponibile?" non ha più senso (revisore 4/12).
+  const t = inizioLocale(b);
+  if (t && t.getTime() <= now.getTime()) return false;
   return b.nonAncora == null || now.getTime() - b.nonAncora >= DOMANDA_DOPO_MS;
 }
 

@@ -504,12 +504,14 @@ export default function VenueSheet({
     const ctrl = new AbortController();
     fetch(`/api/prenota/canale?u=${encodeURIComponent(websiteUri)}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => setPiattaforma({ sito: websiteUri, nome: j?.canale && typeof j.canale.url === "string" && typeof j.canale.piattaforma === "string" ? j.canale.piattaforma : null }))
+      .then((j) => setPiattaforma({ sito: websiteUri, nome: j?.canale && typeof j.canale.url === "string" && typeof j.canale.nome === "string" ? j.canale.nome : null }))
       .catch(() => { /* senza rete resta il canale dal telefono */ });
     return () => ctrl.abort();
   }, [lead, websiteUri]);
   const piattaformaQui = piattaforma && piattaforma.sito === websiteUri ? piattaforma.nome : null;
-  const canaleScelto = piattaformaQui ? `su ${piattaformaQui}` : whatsappNumber(phone) ? "su WhatsApp" : phone ? "al telefono" : websiteUri ? "dal sito" : null;
+  // Finché la lettura del sito non risponde non si scrive niente (revisore 4/12: "su WhatsApp" che diventava "su TheFork").
+  const inLettura = lead === "prenota" && websiteUri != null && !(piattaforma && piattaforma.sito === websiteUri);
+  const canaleScelto = inLettura ? null : piattaformaQui ? `su ${piattaformaQui}` : whatsappNumber(phone) ? "su WhatsApp" : phone ? "al telefono" : websiteUri ? "dal sito" : null;
   const openBooking = (da: string) => {
     track("funzione", { id: venue.id, lat, lng }, { nome: "prenota", fonte: da });
     setBookingOpen(true);
