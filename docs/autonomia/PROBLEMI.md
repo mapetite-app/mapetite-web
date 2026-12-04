@@ -382,3 +382,10 @@ Ultimo aggiornamento: 1/12/2026.
 - **DAVVERO, in futuro:** un motivo per seguire (109, gusti in comune), un motivo per tornare dagli amici (108, 👍 degli amici sulla scheda), un motivo per uscire insieme (110, "Noi due").
 - **Primo passo:** Lorenzo rende pubblica la sua mappa e la manda a 3 amici (`DA-FARE-LORENZO.md`, 16); team 108–110.
 
+
+## 44. "Ho prenotato via WhatsApp e poi me ne dimentico: non so più per quando, per quanti, se mi hanno confermato" — 4/12 (CEO che chiude)
+- **Chi lo ha:** il cliente (e il locale, che resta col tavolo vuoto).
+- **Quanto pesa:** in Italia il telefono porta il 21% delle prenotazioni e WhatsApp il 9% ([Beverfood](https://www.beverfood.com/ristorazione-2025-prenotazioni-digitali-e-fidelizzazione/)): quasi un terzo dei tavoli non lascia traccia in nessuna app. No-show al 12,8% ([Panorama](https://www.panorama.it/attualita/economia/prenotazioni-online-e-cancellazioni-lampo-otto-ristoranti-su-dieci-rischiano-di-perdere-la-meta-dei-clienti), Osservatorio Incrementoo 2025).
+- **OGGI nell'app (4/12):** ogni richiesta partita dalla scheda (WhatsApp, telefono, sito) finisce in "Le mie prenotazioni"; da stanotte la prossima è in cima al profilo come un appuntamento (giorno, ora, persone, "Prenotato" o "In attesa di conferma"), con "Portami lì" e "Chiama" il giorno stesso.
+- **DAVVERO, in futuro:** promemoria push il giorno prima (DA-FARE 8), "Non vado più" con il messaggio già scritto (c'è già) e, coi locali verificati, la conferma che arriva dal locale invece che dalla persona.
+- **Primo passo:** fatto stanotte (prossimo tavolo nel profilo); poi proposta 112.

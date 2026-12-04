@@ -339,6 +339,12 @@ Metro di giudizio (VISIONE): raccogli, organizza, ritrova, scegli. E il differen
 - **Mapstr:** nessuna novità di novembre trovata (ricerca senza risultati pertinenti). Ultimo controllo: 30/11/2026.
 - **Places, Albo, BestieBite, Corner:** non cercati questa volta.
 
+### Controllo del 4/12/2026 (venerdì, CEO che chiude — tema prenotazione e feed degli amici, 3 ricerche)
+- **Corner:** a luglio ha raddoppiato i fondi e ora fa aggiungere prenotazioni ed eventi ai piani con gli amici, più una raccolta dei posti di cui parlano gli amici ([DNYUZ, 21/7/2026](https://dnyuz.com/?p=225468)); ultima versione 5.16.0 del 26/9, solo correzioni ([AppGoblin](https://appgoblin.info/apps/1668282277)). È il concorrente più vicino al nostro "dal salvato al tavolo". Noi: il prossimo tavolo nel profilo e il Salva in un tocco dal feed (questa sessione). Ultimo controllo: 4/12/2026.
+- **Beli:** nessuna novità di dicembre trovata; le recensioni continuano a lamentare funzioni chiuse finché non inviti amici ([mwm.ai](https://mwm.ai/it/apps/beli/1478375386)). Ultimo controllo: 4/12/2026.
+- **Prenotazioni in Italia (contesto):** su circa 300 ristoranti, WhatsApp porta il 9% delle prenotazioni, il telefono il 21%, le piattaforme il 38% ([Beverfood](https://www.beverfood.com/ristorazione-2025-prenotazioni-digitali-e-fidelizzazione/)); no-show 12,8% delle prenotazioni secondo l'Osservatorio Incrementoo 2025 ([Panorama](https://www.panorama.it/attualita/economia/prenotazioni-online-e-cancellazioni-lampo-otto-ristoranti-su-dieci-rischiano-di-perdere-la-meta-dei-clienti)).
+- **Places, Mapstr, Albo, BestieBite, Google Maps, TheFork:** non cercati questa volta.
+
 ## In sintesi: dove nessuno arriva
 1. **Ricerca su tutta Google + verdetto onesto per ogni posto**: Places e Corner cercano solo tra i propri posti; Google ordina per fama.
 2. **Dal salvato al tavolo**: nessuno tiene insieme social → salvato → "sei vicino" → prenotazione → "com'è andata".

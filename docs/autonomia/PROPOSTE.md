@@ -16,6 +16,22 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 4/12/2026 (venerdì, CEO che chiude — tema: dal feed degli amici al tavolo)
+
+### 111. "Ci andiamo insieme?" dalla card del feed
+- **Problema:** `PROBLEMI.md`, 43: il social non porta a uscire.
+- **Cosa fa:** sulla card di un posto nel feed Amici, dopo "Salva", un tocco "Ci andiamo?" apre WhatsApp verso l'amico con il messaggio già scritto ("Ho visto che vuoi provare X: ci andiamo sabato?") e il link alla scheda.
+- **Da dove nasce:** Corner fa fare piani con gli amici dentro l'app ([DNYUZ](https://dnyuz.com/?p=225468)); noi senza chat nostra, sul canale che tutti usano già.
+- **Valore per l'utente:** dal "lo voglio provare anche io" all'uscita in un tocco. **Per il ristoratore:** tavoli da due o più che nascono dal passaparola.
+- **Sforzo:** S. **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+
+### 112. "Ti hanno confermato?" il giorno dopo la richiesta, dal profilo
+- **Problema:** `PROBLEMI.md`, 44.
+- **Cosa fa:** se il prossimo tavolo è "In attesa di conferma" da più di 12 ore, la card del profilo chiede "Ti hanno risposto?" con Sì / Riscrivi (WhatsApp col messaggio di prima).
+- **Da dove nasce:** nessuno lo fa per le prenotazioni fuori piattaforma (un terzo del totale in Italia, [Beverfood](https://www.beverfood.com/ristorazione-2025-prenotazioni-digitali-e-fidelizzazione/)).
+- **Valore per l'utente:** nessun tavolo nel limbo. **Per il ristoratore:** meno doppie prenotazioni e no-show.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+
 ## 3/12/2026 (giovedì, CEO che chiude — tema: far partire il social, dal gusto in comune alla cena insieme)
 
 ### 108. "👍 da 2 amici su 3" sulla scheda del locale
