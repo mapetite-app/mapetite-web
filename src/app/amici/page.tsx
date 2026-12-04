@@ -13,6 +13,8 @@ import SalvaDaAmico from "@/components/salva-da-amico";
 import ScopritoriAmici from "./scopritori-amici";
 import { personName, profilePath } from "@/lib/handle";
 import { groupActivity, isVisited, whenLabel } from "@/lib/social-view";
+import { OPINION_LIKE } from "@/lib/tags";
+import CiAndiamo from "@/components/ci-andiamo";
 import CercaPersone from "./cerca-persone";
 import AmicoRiga from "./amico";
 import InvitoSospeso from "./invito-sospeso";
@@ -172,9 +174,13 @@ export default async function AmiciPage() {
                       </div>
                       <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
                         {group.slice(0, 10).map((s) => (
-                          <div key={s.place_id} data-testid="card-attivita-box" className="relative w-[78%] max-w-[280px] shrink-0 snap-start">
-                            <PostoCard spot={s} verdict={verdetti[s.place_id] ?? null} pieno={miei.has(s.place_id) ? "pillola" : "tondo"} />
-                            <SalvaDaAmico userId={viewer} placeId={s.place_id} nome={s.name} chi={name.split(/\s+/)[0]} giaMio={miei.has(s.place_id)} />
+                          <div key={s.place_id} data-testid="card-attivita-box" className="flex w-[78%] max-w-[280px] shrink-0 snap-start flex-col">
+                            <div className="relative flex-1">
+                              <PostoCard spot={s} verdict={verdetti[s.place_id] ?? null} pieno={miei.has(s.place_id) ? "pillola" : "tondo"} />
+                              <SalvaDaAmico userId={viewer} placeId={s.place_id} nome={s.name} chi={name.split(/\s+/)[0]} giaMio={miei.has(s.place_id)} />
+                            </div>
+                            {/* Proposta 111: sotto la card, secondario rispetto a "＋ Salva". */}
+                            <CiAndiamo placeId={s.place_id} nome={s.name} provato={isVisited(s)} piaciuto={!!s.tags?.includes(OPINION_LIKE)} />
                           </div>
                         ))}
                       </div>
