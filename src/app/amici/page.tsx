@@ -195,7 +195,7 @@ export default async function AmiciPage() {
               profilo si rende pubblico da /profilo, dove si vede prima cosa vedranno gli altri.
               Revisore 15/11: nello stato vuoto una cosa sola, "Manda il tuo link"; "Fatti trovare" quando c'è qualcuno. */}
           {privato && !vuota && (
-            <section data-testid="amici-fatti-trovare" className="mt-6 flex items-center gap-3 rounded-card border border-[#e3e7e7] bg-white px-4 py-3">
+            <section data-testid="amici-fatti-trovare" data-invito-mappa className="mt-6 flex items-center gap-3 rounded-card border border-[#e3e7e7] bg-white px-4 py-3">
               <span aria-hidden className="text-xl">🙋</span>
               <p className="min-w-0 flex-1 text-[13px] font-sans leading-snug text-text-muted">
                 <span className="block font-display text-[14px] font-semibold text-text">Fatti trovare</span>

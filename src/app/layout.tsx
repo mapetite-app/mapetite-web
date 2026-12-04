@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import OfflineBanner from "@/components/offline-banner";
 import { PrenotazionePopup } from "@/components/prenotazione-avvisi";
+import InvitoMappa from "@/components/invito-mappa";
 import NavBar from "@/components/nav-bar";
 import { getUser } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -111,6 +112,8 @@ export default async function RootLayout({
         <OfflineBanner />
         {/* "Tra 2 ore da…" (Lorenzo, 8/11): all'apertura dell'app, una volta per prenotazione. */}
         <PrenotazionePopup />
+        {/* "Fai vedere la tua mappa agli amici?" subito dopo un salvataggio, solo da privati (4/12). */}
+        <InvitoMappa userId={userId} />
         {/*
           Pagine normali (non fixed): pb uguale all'altezza della navbar (safe area inclusa) evita che il contenuto finisca
           sotto la navbar mobile; md:pt-14 fa scendere il contenuto sotto

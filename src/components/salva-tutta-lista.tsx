@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/supabase/client-lazy";
 import { trackFeature } from "@/lib/track";
+import { segnalaSalvato } from "@/lib/invito-mappa";
 
 // "Salva tutta la lista" (blocco 2 "Scoperta", passo 3, Lorenzo 2/12): dalla raccolta di un amico, i posti che non
 // hai ancora finiscono in un tocco tra i tuoi "Da provare", nella raccolta con lo stesso nome e con "Te l'ha
@@ -44,6 +45,7 @@ export default function SalvaTuttaLista({ userId, placeIds, raccolta, chi }: { u
     trackFeature("salva_lista", { stato: String(n) });
     setSalvati(n);
     setStato("fatto");
+    segnalaSalvato();
     // Revisore 3/12: la pagina si ricarica dal server (i posti ora sono tuoi), la conferma resta.
     router.refresh();
   };

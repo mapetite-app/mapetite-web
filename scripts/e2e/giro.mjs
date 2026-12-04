@@ -14587,6 +14587,119 @@ if (fakeUser) {
   await fc.close();
 }
 // FINE-SALVA-DA-AMICO
+// INIZIO-INVITO-MAPPA
+// "Fai vedere la tua mappa agli amici?" subito dopo un salvataggio, solo da privati (4/12, blocco 1 passo 2).
+// Lo stato pubblico/privato dell'utente finto sta nei cookie di questo contesto (e2e_gusto.privata): chiuso il
+// contesto, si torna allo stato di prima (nessun altro blocco lo vede).
+if (fakeUser) {
+  console.log("\n— Invito alla mappa visibile dopo un salvataggio —");
+  const ic = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await ic.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch { /* ignorato */ } });
+  const iev = [];
+  await ic.route("**/api/events", (r) => { iev.push(JSON.stringify(r.request().postDataJSON())); return r.fulfill({ status: 204, body: "" }); });
+  await ic.route("**/rest/v1/saved_places**", (r) => r.request().method() === "POST" ? r.fulfill({ status: 201, json: [] }) : r.fulfill({ json: [] }));
+  const ipatch = [];
+  await ic.route("**/rest/v1/profiles**", (r) => { if (r.request().method() === "PATCH") ipatch.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+  const ierr = [];
+  const GIU = "00000000-0000-4000-8000-00000000f501";
+  const L = (n) => `00000000-0000-4000-8000-0000000f50${n}`;
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date().toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
+  const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
+  const posto = (n) => ({ created_at: "2026-11-10", tags: ["Da provare"], note: null, places: { id: `00000000-0000-4000-8000-00000000e50${n}`, name: `Posto ${n}`, category: "restaurant", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } });
+  // Quanti posti ho dopo il salvataggio (il server li conta) e se la mappa è privata.
+  const stato = (n, privata) => ic.addCookies([
+    { name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "io@example.com", reviews: [], saved: Array.from({ length: n }, (_, i) => posto(i + 1)) })), url: BASE },
+    { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], su: ["trattoria"], nome: "Io", ...(privata ? { privata: { handle: "", nome: "Io" } } : {}) })), url: BASE },
+  ]);
+  // fattiTrovare = nella pagina /amici c'è il riquadro "Fatti trovare" (un altro invito alla mappa pubblica).
+  const social = (fattiTrovare) => ic.addCookies([
+    { name: "e2e_collegato", value: "1", url: BASE },
+    { name: "e2e_social", value: JSON.stringify({ profili: [giu], salvati: [sv(1, "Primo Posto"), sv(2, "Secondo Posto"), sv(3, "Terzo Posto")], seguo: [GIU], miei: [], mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: !fattiTrovare } }).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE },
+  ]);
+  await social(false);
+  const ip = await ic.newPage();
+  ip.on("pageerror", (e) => ierr.push(e.message));
+  const salvaN = async (n) => {
+    const b = ip.getByTestId("card-attivita-box").nth(n).getByTestId("salva-amico");
+    await b.waitFor({ timeout: 5000 }).catch(() => {});
+    await b.click();
+    // Il salvataggio deve essere andato (sennò i controlli "niente invito" passerebbero per finta).
+    return ip.getByTestId("card-attivita-box").nth(n).getByTestId("salva-amico-fatto").waitFor({ timeout: 5000 }).then(() => true, () => false);
+  };
+  // 1. Primo posto salvato, mappa privata: l'invito compare in alto, leggero, e non accende niente da solo.
+  await stato(1, true);
+  await ip.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+  ok((await ip.getByTestId("invito-mappa").count()) === 0, "invito mappa: niente invito prima di salvare");
+  await salvaN(0);
+  const inv = ip.getByTestId("invito-mappa");
+  await inv.waitFor({ timeout: 5000 }).catch(() => {});
+  ok(await inv.isVisible() && ((await inv.textContent()) ?? "").includes("Fai vedere la tua mappa agli amici?") && await ip.getByTestId("invito-mappa-si").isVisible() && await ip.getByTestId("invito-mappa-no").isVisible(),
+    "invito mappa: dopo il primo salvataggio da privato compare 'Fai vedere la tua mappa agli amici?'");
+  { const w = await ip.evaluate(() => document.documentElement.scrollWidth); const s = await ip.getByTestId("invito-mappa-si").boundingBox(); const n = await ip.getByTestId("invito-mappa-no").boundingBox(); const c = await inv.boundingBox();
+    ok(w <= 390 && !!s && s.height >= 44 && !!n && n.height >= 44 && !!c && c.y < 200 && c.height < 160, `invito mappa: in alto, piccolo, tocchi da 44 px, niente scorrimento (${w}, y ${Math.round(c?.y ?? 0)}, h ${Math.round(c?.height ?? 0)})`); }
+  ok((await ip.getByTestId("rendi-pubblica-foglio").count()) === 0 && ipatch.length === 0 && (await ip.locator('[aria-modal="true"]').count()) === 0, "invito mappa: non blocca la pagina e non rende pubblico niente");
+  ok(iev.some((e) => e.includes("invito_mappa_pubblica") && e.includes("mostrato")), "invito mappa: 'mostrato' registrato");
+  await ip.screenshot({ path: `${OUT}/invito-mappa-pubblica.png`, caret: "initial" });
+  if (process.env.INVITO_MAPPA_SHOT) await ip.screenshot({ path: process.env.INVITO_MAPPA_SHOT, caret: "initial" });
+  // "Scegli il tuo @nome" apre lo stesso foglio di /profilo; chiuderlo non accende niente.
+  await ip.getByTestId("invito-mappa-si").click();
+  const fo = ip.getByTestId("rendi-pubblica-foglio");
+  await fo.waitFor({ timeout: 3000 }).catch(() => {});
+  ok(await fo.isVisible() && (await ip.getByTestId("rendi-pubblica-vedono").locator("li").count()) >= 5 && await ip.getByTestId("rendi-pubblica-si").isVisible() && (await ip.getByTestId("invito-mappa").count()) === 0 && ipatch.length === 0,
+    "invito mappa: 'Scegli il tuo @nome' apre il foglio di sempre (cosa vedono gli altri, 'Rendi pubblica'), niente si accende da solo");
+  if (process.env.INVITO_MAPPA_FOGLIO_SHOT) await ip.screenshot({ path: process.env.INVITO_MAPPA_FOGLIO_SHOT, caret: "initial" });
+  await ip.mouse.click(195, 40); // il velo sopra il foglio = Annulla
+  await fo.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  ok((await fo.count()) === 0 && ipatch.length === 0, "invito mappa: chiuso il foglio, la mappa resta privata");
+  // 2. Secondo posto: niente (al primo e dal terzo, non a ogni salvataggio).
+  await stato(2, true);
+  { const fatto = await salvaN(1);
+    await ip.waitForTimeout(1500);
+    ok(fatto && (await ip.getByTestId("invito-mappa").count()) === 0, "invito mappa: al secondo posto niente invito"); }
+  // 3. Terzo posto, ancora privata: torna una volta. "Non ora" lo toglie per sempre.
+  await stato(3, true);
+  await salvaN(2);
+  await inv.waitFor({ timeout: 5000 }).catch(() => {});
+  ok(await inv.isVisible(), "invito mappa: al terzo posto, ancora privata, l'invito torna");
+  await ip.getByTestId("invito-mappa-no").click();
+  ok((await ip.getByTestId("invito-mappa").count()) === 0 && (await ip.evaluate(() => localStorage.getItem("mapetite.invito-mappa"))) === "no" && ipatch.length === 0, "invito mappa: 'Non ora' lo toglie (ricordato sul telefono), niente si accende");
+  await stato(4, true);
+  await ip.reload({ waitUntil: "networkidle" });
+  { const fatto = await salvaN(0);
+    await ip.waitForTimeout(1500);
+    ok(fatto && (await ip.getByTestId("invito-mappa").count()) === 0, "invito mappa: dopo 'Non ora' non ricompare al salvataggio dopo"); }
+  // Un invito solo: dopo "Non ora" sparisce anche la riga "La tua mappa è privata" in home.
+  await ip.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok(await ip.getByTestId("home-salvati").isVisible() && (await ip.getByTestId("home-mappa-pubblica").count()) === 0, "invito mappa: dopo 'Non ora' sparisce anche la riga in home");
+  await ip.evaluate(() => localStorage.removeItem("mapetite.invito-mappa"));
+  await ip.reload({ waitUntil: "networkidle" });
+  ok(await ip.getByTestId("home-mappa-pubblica").isVisible(), "invito mappa: senza quel 'Non ora' la riga in home c'è (controllo del controllo)");
+  // Il "Non ora" della home ferma anche l'invito dopo il salvataggio.
+  await ip.getByTestId("home-mappa-pubblica-chiudi").click();
+  await stato(1, true);
+  await ip.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+  { const fatto = await salvaN(0);
+    await ip.waitForTimeout(1500);
+    ok(fatto && (await ip.getByTestId("invito-mappa").count()) === 0, "invito mappa: dopo il 'Non ora' in home, niente invito al salvataggio"); }
+  // 4. Mappa già pubblica: mai.
+  await ip.evaluate(() => { localStorage.removeItem("mapetite.invito-mappa"); localStorage.removeItem("mapetite.home-mappa-pubblica"); });
+  await stato(1, false);
+  await ip.reload({ waitUntil: "networkidle" });
+  { const fatto = await salvaN(1);
+    await ip.waitForTimeout(1500);
+    ok(fatto && (await ip.getByTestId("invito-mappa").count()) === 0, "invito mappa: con la mappa già pubblica niente invito"); }
+  // Una proposta alla volta: con "Fatti trovare" già nello schermo di /amici, l'invito aspetta (e non conta come visto).
+  await stato(1, true);
+  await social(true);
+  await ip.reload({ waitUntil: "networkidle" });
+  { const inVista = await ip.getByTestId("amici-fatti-trovare").isVisible();
+    const fatto = await salvaN(2);
+    await ip.waitForTimeout(1500);
+    ok(inVista && fatto && (await ip.getByTestId("invito-mappa").count()) === 0 && (await ip.evaluate(() => localStorage.getItem("mapetite.invito-mappa"))) === null, "invito mappa: con 'Fatti trovare' già in vista non compare un secondo invito"); }
+  ok(ierr.length === 0, `invito mappa: nessun errore nella pagina (${ierr.join(" | ").slice(0, 200)})`);
+  await ic.close(); // cookie del profilo finto (privata/pubblica) e telefono tornano come prima
+}
+// FINE-INVITO-MAPPA
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);
