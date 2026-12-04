@@ -22,7 +22,7 @@ import { categoryLabel } from "@/lib/category-label";
 import { cityFromAddress, displayAddress } from "@/lib/city";
 import { distanceLabel, walkMinutes } from "@/lib/distance";
 import BookingSheet, { type BookingAlternative } from "@/components/booking-sheet";
-import type { BookingDetails } from "@/lib/booking";
+import { whatsappNumber, type BookingDetails } from "@/lib/booking";
 import { VisitaContext } from "@/lib/visita-context";
 import { votoOf, votoTag } from "@/lib/diario";
 import ConfrontoFonti from "@/components/confronto-fonti";
@@ -495,6 +495,21 @@ export default function VenueSheet({
     ? null
     : lead !== "chiama" && telHref ? "chiama" : lead !== "sito" && websiteUri ? "sito" : null;
   const inBar = (a: "chiama" | "sito") => lead === a || extra === a;
+  // Blocco 3, passo 1 (Lorenzo 2/12): sotto "Prenota" il canale migliore già scelto, come nel foglio:
+  // piattaforma trovata sul sito (TheFork, Quandoo…), poi WhatsApp se il numero è un cellulare, poi telefono,
+  // poi sito. Una sola lettura del sito del locale (stessa API e stessa cache del foglio), zero Google.
+  const [piattaforma, setPiattaforma] = useState<{ sito: string; nome: string | null } | null>(null);
+  useEffect(() => {
+    if (lead !== "prenota" || !websiteUri) return;
+    const ctrl = new AbortController();
+    fetch(`/api/prenota/canale?u=${encodeURIComponent(websiteUri)}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setPiattaforma({ sito: websiteUri, nome: j?.canale && typeof j.canale.url === "string" && typeof j.canale.piattaforma === "string" ? j.canale.piattaforma : null }))
+      .catch(() => { /* senza rete resta il canale dal telefono */ });
+    return () => ctrl.abort();
+  }, [lead, websiteUri]);
+  const piattaformaQui = piattaforma && piattaforma.sito === websiteUri ? piattaforma.nome : null;
+  const canaleScelto = piattaformaQui ? `su ${piattaformaQui}` : whatsappNumber(phone) ? "su WhatsApp" : phone ? "al telefono" : websiteUri ? "dal sito" : null;
   const openBooking = (da: string) => {
     track("funzione", { id: venue.id, lat, lng }, { nome: "prenota", fonte: da });
     setBookingOpen(true);
@@ -1508,8 +1523,11 @@ export default function VenueSheet({
           <div className="flex w-full items-center gap-2">
             {lead === "prenota" && (
               <button type="button" data-testid="prenota-scheda" onClick={() => openBooking("barra")} aria-label={`Prenota da ${name}`} className={`${ACTION_TILE} bg-accent`} style={{ flexGrow: 1.4 }}>
-                <CalendarCheck size={17} aria-hidden />
-                Prenota
+                <CalendarCheck size={17} aria-hidden className="shrink-0" />
+                <span className="flex min-w-0 flex-col items-start leading-tight">
+                  Prenota
+                  {canaleScelto && <span data-testid="prenota-canale" className="max-w-full truncate text-[11px] font-sans font-medium text-white/90">{canaleScelto}</span>}
+                </span>
               </button>
             )}
             {(lead === "chiama" || extra === "chiama") && telHref && (
