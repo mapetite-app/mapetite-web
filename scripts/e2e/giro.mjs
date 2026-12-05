@@ -6260,6 +6260,29 @@ else {
     ok((await sp.getByTestId("amici-ingressi").getByTestId("amici-gruppi").getAttribute("href")) === "/gruppi", "amici: ingresso compatto 'Liste di gruppo'");
     ok((await sp.getByTestId("amici-ingressi").getByTestId("amici-invita").getAttribute("href")) === "/profilo#invita", "amici: 'Invita un amico' porta al proprio link d'invito"); }
   await sp.screenshot({ path: `${OUT}/62-amici.png`, caret: "initial" });
+  // "La mappa degli amici" (5/12, come Mapstr): dagli ingressi di Amici, tutti i posti di chi segui su una mappa,
+  // niente posti di chi non segui; tocco sul segnalino → card del feed con "＋" Salva.
+  ok((await sp.getByTestId("amici-ingressi").getByTestId("amici-mappa").getAttribute("href")) === "/amici/mappa", "amici: ingresso 'I loro posti sulla mappa'");
+  { const [bg, fg] = await sp.getByTestId("amici-mappa").evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+    ok(bg !== fg && bg !== "rgb(255, 255, 255)", `amici: ingresso della mappa pieno teal, testo leggibile (${bg} / ${fg})`); }
+  await sp.goto(`${BASE}/amici/mappa`, { waitUntil: "networkidle" });
+  await sp.getByTestId("pin-amici").first().waitFor({ timeout: 8000 }).catch(() => {});
+  { // Segnalini vicini raggruppati: un tocco sui gruppi finché i 3 posti non sono separati.
+    for (let i = 0; i < 3 && (await sp.getByTestId("pin-amici-gruppo").count()) > 0; i++) { await sp.getByTestId("pin-amici-gruppo").first().click(); await sp.waitForTimeout(900); }
+    const pins = await sp.getByTestId("pin-amici").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-place")}:${e.getAttribute("data-stato")}`));
+    ok(pins.length === 3 && pins.includes(`${LOC_SOC}:stati`) && !pins.some((p) => p.startsWith("44444444-0000-4000-8000-000000000008")) && ((await sp.getByTestId("mappa-amici-conteggio").textContent()) ?? "").includes("3 posti che non hai"), `mappa amici: i 3 posti di Giulia, niente di chi non segui (${pins.join(", ")})`);
+    await sp.locator(`[data-testid="pin-amici"][data-place="${LOC_SOC}"]`).click();
+    const card = sp.getByTestId("mappa-amici-card");
+    await card.waitFor({ timeout: 3000 }).catch(() => {});
+    const t = ((await card.innerText().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    ok(t.includes("Trattoria del Vicolo") && t.includes("di Giulia") && t.includes("Cucina romana vera") && await card.getByTestId("salva-amico").isVisible() && (await card.getByTestId("card-attivita").getAttribute("href")) === `/locali/${LOC_SOC}`, `mappa amici: tocco sul segnalino → card con verdetto e Salva (${t.slice(0, 80)})`);
+    const bb = await card.boundingBox();
+    ok(!!bb && bb.y + bb.height <= 844 - 60 && bb.x >= 0 && bb.x + bb.width <= 390, `mappa amici: card sopra la barra in basso, dentro lo schermo (${bb && Math.round(bb.y + bb.height)})`);
+    await sp.screenshot({ path: `${OUT}/62b-mappa-amici.png`, caret: "initial" });
+    await card.getByTestId("salva-amico").click();
+    await card.getByTestId("salva-amico-fatto").waitFor({ timeout: 4000 }).catch(() => {});
+    ok(await card.getByTestId("salva-amico-fatto").isVisible() || await card.getByTestId("salva-amico-gia").isVisible(), "mappa amici: '＋' salva il posto tra i tuoi Da provare");
+    await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" }); }
   // Revisore 14/11 (terzo giro): l'invito lasciato senza risposta nel primo accesso torna in Amici, mai accettato da solo.
   ok((await sp.getByTestId("invito-sospeso").count()) === 0, "amici: senza un invito in sospeso nessun riquadro d'invito");
   // Revisore 15/11: dato finto coerente. Giulia è tra gli amici: il suo invito in sospeso dice "già amici", niente "Diventa amico".

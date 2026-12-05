@@ -16,6 +16,16 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 5/12/2026 (sabato sera, sessione delle 18:05 — tema: il social diventa una mappa)
+
+### 116. "La mappa degli amici": tutti i loro posti su una mappa sola — FATTA 5/12 sera
+- **Problema:** il feed Amici mostra gli ultimi salvataggi uno dopo l'altro; per decidere "dove andiamo stasera, qui vicino" serve vederli sulla mappa (PROBLEMI 43/45: il social deve servire anche con pochi amici).
+- **Cosa fa:** da Amici, "🗺️ I loro posti sulla mappa": i posti pubblici di chi segui che non hai ancora, corallo se ci sono stati, teal se vogliono andarci, l'iniziale dell'amico sul segnalino (o quanti amici). Filtro per amico. Tocco: la card del feed con verdetto e "＋" Salva tra i Da provare ("consigliato da").
+- **Da dove nasce:** Mapstr fa vedere la mappa di un amico alla volta; Beli e Corner hanno elenchi. Noi tutti insieme, solo i posti nuovi per te, con il verdetto.
+- **Valore per l'utente:** scoperta dal giro di fiducia, sulla mappa, senza cercare.
+- **Valore per il ristoratore:** "salvato da 3 amici di chi guarda" è domanda qualificata, misurabile (evento `mappa_amici`).
+- **Sforzo:** S. **Costo:** zero Google; una apertura Mapbox per visita (nel tetto).
+
 ## 5/12/2026 (sabato, CEO che chiude — tema: il primo giorno del social, e il regalo che diventa una serata)
 
 ### 113. "Inizia da qui" in Amici quando non segui nessuno — FATTA 5/12 notte (sotto l'invito già presente, "Intanto, scoperti a Roma")
