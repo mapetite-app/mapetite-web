@@ -3723,12 +3723,14 @@ else {
     { const mp = p.getByTestId("mappa-puntini");
       const pall = await mp.locator("circle").evaluateAll((cs) => cs.map((c) => c.getAttribute("data-visitato")).join(""));
       ok(await mp.isVisible() && (await mp.getAttribute("href")) === "/mappa?vista=salvati" && (await p.getByTestId("mappa-puntini-citta").innerText()) === "Roma · +2 altrove" && pall.length === 4 && pall.split("1").length - 1 === 1 && (await mp.locator("img, canvas").count()) === 0, `profilo: «La mia mappa» a puntini di Roma, +2 altrove, apre la mappa (${pall})`); }
+    // Accesa con ?beta solo per il controllo sopra: il telefono la ricorda, quindi si rispegne per il resto del giro.
+    await p.goto(`${BASE}/profilo?beta=-mappa-puntini`, { waitUntil: "networkidle" });
     const guida = p.getByTestId("guida-contatori");
     if (!(await guida.isVisible())) ok(false, "profilo: numeri della guida in cima (Salvati · Da provare · Ci sono stato)");
     else {
       const num = async (id) => (await p.getByTestId(`guida-${id}`).textContent())?.replace(/\D.*$/s, "");
       // Revisore 2/11: "Da provare" conta anche il salvato senza stato (Forno Quattro), come nei Salvati.
-      ok(await num("salvati") === "6" && await num("voglio") === "4" && await num("fatto") === "2" && (await guida.getByRole("link").count()) === 2, "profilo: tre numeri della guida giusti (6 salvati, 4 da provare compreso quello senza stato, 2 ci sono stato; con «La mia mappa» accesa «salvati» non è un link)");
+      ok(await num("salvati") === "6" && await num("voglio") === "4" && await num("fatto") === "2" && (await guida.getByRole("link").count()) === 3, "profilo: tre numeri della guida giusti (6 salvati, 4 da provare compreso quello senza stato, 2 ci sono stato)");
       // Revisore 2/11: il nome preso dall'email ha l'iniziale maiuscola ("giulia@…" → "Giulia").
       ok((await p.locator("main h1, h1").first().textContent())?.trim() === "Giulia", `profilo: nome dall'email con la maiuscola (${(await p.locator("h1").first().textContent())?.trim()})`);
       // Le mie cose (semplificazione 16/10): una griglia di tessere con il numero, ognuna porta alla sua pagina o sezione.
