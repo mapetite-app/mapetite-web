@@ -5971,6 +5971,13 @@ else {
     const nomi = await ha.getByTestId("card-attivita").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent));
     ok(await ha.isVisible() && JSON.stringify(nomi) === '["Trattoria del Vicolo","Bar Nero"]' && (await ha.getByTestId("card-attivita-di").first().textContent()) === "di Giulia" && (await ha.getByTestId("card-attivita-verdetto").first().textContent())?.includes("Cucina romana") && (await ha.getByTestId("home-amici-tutti").getAttribute("href")) === "/amici",
       `home: 'Dai tuoi amici' con i posti di chi segui che non ho, i provati prima, di chi e verdetto (${JSON.stringify(nomi)})`);
+    // 5/12 notte: ingresso alla mappa degli amici, seconda card del carosello, puntini SVG (nessuna mappa Mapbox).
+    { const m = ha.getByTestId("home-amici-mappa");
+      const ordine = await ha.locator("a").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")).filter((t) => t === "card-attivita" || t === "home-amici-mappa"));
+      const sotto = (await m.getByTestId("home-amici-mappa-sotto").textContent())?.trim();
+      const punti = await m.locator("svg circle").count();
+      ok(await m.isVisible() && (await m.getAttribute("href")) === "/amici/mappa" && ordine[1] === "home-amici-mappa" && punti === 2 && sotto === "2 posti che non hai, a Roma" && (await ha.locator("canvas, .mapboxgl-map").count()) === 0,
+        `home: card «Sulla mappa» al secondo posto, 2 puntini, «${sotto}», apre /amici/mappa (${ordine.join(",")})`); }
     await sp.screenshot({ path: `${OUT}/home-amici.png`, caret: "initial" }); }
   // 5/12: accesa per tutti. Prima la mia città (Milano), poi i posti scelti da più amici; più amici sullo stesso posto
   // in una card sola, "di Giulia e Marco", chi c'è stato davvero per primo.

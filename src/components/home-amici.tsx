@@ -4,6 +4,7 @@ import { loadFeed, loadVerdetti, myPlaceIds, type PublicSaved } from "@/lib/soci
 import { personName } from "@/lib/handle";
 import { OPINION_DISLIKE } from "@/lib/tags";
 import { cityFromAddress } from "@/lib/city";
+import { puntiMappa, type Punto } from "@/lib/punti-mappa";
 
 // "Dai tuoi amici" in home (Lorenzo, 2/12, blocco 2 "Scoperta"): i posti salvati o provati di recente dalle persone
 // che segui e che tu non hai ancora, uno per posto. Solo righe già pubbliche (salvati_pubblici) e il verdetto Mapetite
@@ -48,6 +49,14 @@ export default async function HomeAmici({ userId, citta = null }: { userId: stri
     .sort((a, b) => casa(a) - casa(b) || b.chi.length - a.chi.length || Number(b.provato) - Number(a.provato) || b.quando.localeCompare(a.quando))
     .slice(0, MAX);
   if (scelti.length === 0) return null;
+  // Ingresso alla mappa degli amici (5/12 notte): in fondo al carosello, la forma dei loro posti a puntini (SVG, zero
+  // aperture Mapbox). Tutti i posti nuovi del feed, non solo gli 8 delle card; da 2 puntini, come «La mia mappa».
+  const sullaMappa = [...gruppi.values()].flatMap((g) => {
+    const lat = Number(g.riga.lat), lng = Number(g.riga.lng);
+    return g.riga.lat != null && g.riga.lng != null && Number.isFinite(lat) && Number.isFinite(lng) ? [{ lat, lng, visited: g.provato, citta: cityFromAddress(g.riga.address) }] : [];
+  });
+  const casaPrima = citta ? sullaMappa.filter((p) => stessaCitta(p.citta, citta)) : [];
+  const mappa = puntiMappa(casaPrima.length >= 2 ? casaPrima : sullaMappa, (casaPrima.length >= 2 ? casaPrima : sullaMappa).map((p) => p.citta));
   const verdetti = await loadVerdetti(scelti.map((g) => g.riga.place_id));
   return (
     <section data-testid="home-amici" aria-labelledby="home-amici-titolo" className="mt-7">
@@ -56,10 +65,52 @@ export default async function HomeAmici({ userId, citta = null }: { userId: stri
         <Link href="/amici" data-testid="home-amici-tutti" className="flex min-h-11 items-center text-[13px] font-medium text-brand active:opacity-70">Vedi tutti</Link>
       </div>
       <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {scelti.map((g) => (
-          <PostoCard key={g.riga.place_id} spot={g.riga} verdict={verdetti[g.riga.place_id] ?? null} di={diChi(g.chi.map((p) => p.nome))} provatoDa={g.chi.length > 1 ? (g.provato ? g.chi[0].nome : "") : null} />
-        ))}
+        {/* La card della mappa al secondo posto: si vede già spuntare a destra della prima (in fondo nessuno ci arrivava). */}
+        {scelti.flatMap((g, i) => [
+          <PostoCard key={g.riga.place_id} spot={g.riga} verdict={verdetti[g.riga.place_id] ?? null} di={diChi(g.chi.map((p) => p.nome))} provatoDa={g.chi.length > 1 ? (g.provato ? g.chi[0].nome : "") : null} />,
+          ...(i === 0 && mappa && mappa.punti.length >= 2 ? [<CardMappaAmici key="mappa" punti={mappa.punti} citta={mappa.citta} totale={feed.attivita.length < 60 ? sullaMappa.length : null} />] : []),
+        ])}
       </div>
     </section>
+  );
+}
+
+function CardMappaAmici({ punti, citta, totale }: { punti: Punto[]; citta: string | null; totale: number | null }) {
+  const L = 104;
+  return (
+    <Link
+      href="/amici/mappa"
+      data-testid="home-amici-mappa"
+      aria-label={`Apri la mappa degli amici${citta ? `, ${citta}` : ""}`}
+      className="flex min-h-40 w-[78%] max-w-[280px] shrink-0 snap-start flex-col justify-between rounded-card border border-[#e3e7e7] bg-white p-4 shadow-card active:scale-[0.99] transition-transform duration-150"
+    >
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block font-title text-xl font-semibold leading-tight text-text">Sulla mappa</span>
+          <span data-testid="home-amici-mappa-sotto" className="mt-1 block text-[13px] leading-snug text-text-muted">
+            {/* Il feed legge le ultime 60 righe: oltre, il numero sarebbe basso, quindi niente numero. */}
+            {totale == null ? "Tutti i loro posti" : totale === 1 ? "1 posto che non hai" : `${totale} posti che non hai`}{citta ? `, a ${citta}` : ""}
+          </span>
+        </span>
+        <svg aria-hidden width={L} height={L} viewBox={`0 0 ${L} ${L}`} className="shrink-0 rounded-[14px] bg-[#eef3f3]" data-testid="home-amici-mappa-svg">
+          {[1, 2, 3].map((i) => (
+            <g key={i} stroke="#dbe4e4" strokeWidth={1}>
+              <line x1={(L * i) / 4} y1={0} x2={(L * i) / 4} y2={L} />
+              <line x1={0} y1={(L * i) / 4} x2={L} y2={(L * i) / 4} />
+            </g>
+          ))}
+          {punti.map((p, i) => (
+            <circle key={i} cx={p.x * L} cy={p.y * L} r={p.visited ? 5.5 : 4.5} fill={p.visited ? "#ff6b4a" : "#1a3c40"} stroke="#ffffff" strokeWidth={1.5} />
+          ))}
+        </svg>
+      </span>
+      <span className="mt-3 flex items-center justify-between gap-2">
+        <span className="flex items-center gap-3 text-[12px] text-[#33373d]">
+          <span className="flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-full bg-accent" />provati</span>
+          <span className="flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-full bg-brand" />da provare</span>
+        </span>
+        <span className="inline-flex min-h-10 items-center rounded-pill bg-brand px-3.5 text-[13px] font-display font-semibold text-white">Apri ›</span>
+      </span>
+    </Link>
   );
 }
