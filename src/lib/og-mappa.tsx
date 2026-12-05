@@ -111,19 +111,23 @@ export async function immagineMappa({
                 );
               })
             ) : (
-              <div style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", fontSize: 30, color: "rgba(255,255,255,0.6)" }}>La mappa si sta riempiendo</div>
+              <div style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", padding: "0 48px", textAlign: "center", fontSize: 26, background: TEAL, color: "rgba(255,255,255,0.6)" }}>La mappa si sta riempiendo</div>
             )}
           </div>
           {mappa && (
             <div style={{ display: "flex", gap: 28, marginTop: 18, fontSize: 22, color: "rgba(255,255,255,0.7)" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ width: 16, height: 16, borderRadius: 999, background: CORAL }} />
-                Provati
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ width: 16, height: 16, borderRadius: 999, background: "rgba(255,255,255,0.9)" }} />
-                Da provare
-              </div>
+              {mappa.punti.some((p) => p.visited) && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ width: 16, height: 16, borderRadius: 999, background: CORAL }} />
+                  Provati
+                </div>
+              )}
+              {mappa.punti.some((p) => !p.visited) && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ width: 16, height: 16, borderRadius: 999, background: "rgba(255,255,255,0.9)" }} />
+                  Da provare
+                </div>
+              )}
             </div>
           )}
         </div>

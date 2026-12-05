@@ -7,7 +7,7 @@ export function puntiMappa(
   spots: readonly { lat: number; lng: number; visited: boolean }[],
   citta: readonly (string | null)[] = [],
   max = 60,
-): { punti: Punto[]; citta: string | null } | null {
+): { punti: Punto[]; citta: string | null; altrove: number } | null {
   if (spots.length === 0) return null;
   // La città più presente decide l'inquadratura; senza città, tutti i punti entro 25 km dalla mediana.
   const conta = new Map<string, number>();
@@ -20,7 +20,10 @@ export function puntiMappa(
   const mLng = med(scelti.map((s) => s.lng));
   const k = Math.cos((mLat * Math.PI) / 180);
   const kmLat = 111;
-  scelti = scelti.filter((s) => Math.hypot((s.lat - mLat) * kmLat, (s.lng - mLng) * kmLat * k) <= 25).slice(0, max);
+  scelti = scelti.filter((s) => Math.hypot((s.lat - mLat) * kmLat, (s.lng - mLng) * kmLat * k) <= 25);
+  // Revisore 5/12: "altrove" = fuori dalla città scelta o dai 25 km, contati prima del tetto dei punti disegnati.
+  const altrove = spots.length - scelti.length;
+  scelti = scelti.slice(0, max);
   if (scelti.length === 0) return null;
 
   const xs = scelti.map((s) => s.lng * k);
@@ -35,5 +38,5 @@ export function puntiMappa(
   const punti = scelti
     .map((s, i) => ({ x: scala(xs[i], cx), y: scala(ys[i], cy), visited: s.visited }))
     .sort((a, b) => Number(a.visited) - Number(b.visited));
-  return { punti, citta: top };
+  return { punti, citta: top, altrove };
 }

@@ -12,7 +12,7 @@ export default function MappaPuntini({ posti, href, provati, daProvare }: { post
   const conCoord = posti.flatMap((p) => (p.lat != null && p.lng != null && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? [{ lat: Number(p.lat), lng: Number(p.lng), visited: p.visitato, citta: cityFromAddress(p.address) }] : []));
   const mappa = puntiMappa(conCoord, conCoord.map((p) => p.citta));
   if (!mappa) return null;
-  const fuori = conCoord.length - mappa.punti.length;
+  const fuori = mappa.altrove;
   const L = 120;
   return (
     <Link

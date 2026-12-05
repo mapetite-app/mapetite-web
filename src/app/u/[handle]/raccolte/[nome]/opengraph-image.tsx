@@ -18,14 +18,14 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const places = data.stato === "ok" && name && !isStateTag(name) ? inCollection(data.places, name) : [];
   if (data.stato !== "ok" || !name || places.length === 0) return immagineGenerica();
   const provati = places.filter(isVisited).length;
-  const nomi = places.slice(0, 2).map((p) => clip(p.name, 22));
   return immagineMappa({
     iniziale: personInitial(data.profile),
     sopra: `La raccolta di ${personName(data.profile)}`,
     titolo: `“${name}”`,
     sotto: (citta) => `@${data.profile.handle}${citta ? ` · ${citta}` : ""}`,
     numeri: [placesLabel(places.length), provati > 0 ? plural(provati, "provato", "provati") : null].filter(Boolean).join(" · "),
-    riga: `${nomi.join(", ")}${places.length > 2 ? ` e altri ${places.length - 2}` : ""}`,
+    // Revisore 5/12: un nome solo e «e altri N» mai tagliato (prima due nomi troncati e «e al…»).
+    riga: `${clip(places[0].name, 30)}${places.length > 1 ? ` e ${places.length === 2 ? "un altro" : `altri ${places.length - 1}`}` : ""}`,
     invito: "Apri la raccolta →",
     posti: places,
   });
