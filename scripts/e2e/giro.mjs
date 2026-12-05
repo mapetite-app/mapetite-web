@@ -5544,6 +5544,11 @@ else {
   // "Ti porto qui" (proposta 105): la frase fissa del regalo in cima, col nome se c'è; parametro sporco ignorato.
   await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=porto&da=Giulia`, { waitUntil: "networkidle" });
   ok(((await pp.getByTestId("regalo-pubblico").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").includes("Giulia«Ti porto qui»"), "regalo (105): la pagina del locale dice 'Giulia «Ti porto qui»'");
+  // Proposta 114 (5/12): "Ci sto! Quando?" risponde in un tocco con il nome di chi regala e due serate.
+  await pp.evaluate(() => { window.__condiviso = null; navigator.share = async (d) => { window.__condiviso = d; }; });
+  await pp.getByTestId("regalo-rispondi").click();
+  { const d = await pp.evaluate(() => window.__condiviso);
+    ok(!!d && /^Ci sto, Giulia! 🎁 .+: quando andiamo\? Io potrei venerdì \d+ o sabato \d+ sera\.$/.test(d.text), `regalo (114): 'Ci sto! Quando?' con il messaggio già scritto (${JSON.stringify(d)})`); }
   await pp.screenshot({ path: `${OUT}/51b-locale-regalo.png`, caret: "initial" });
   await pp.goto(`${BASE}/locali/${LOC_ID}?regalo=offro`, { waitUntil: "networkidle" });
   ok(((await pp.getByTestId("regalo-pubblico").textContent().catch(() => "")) ?? "").includes("Un regalo per te«Offro io»"), "regalo (105): senza nome 'Un regalo per te «Offro io»'");

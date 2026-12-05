@@ -18,14 +18,14 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 5/12/2026 (sabato, CEO che chiude — tema: il primo giorno del social, e il regalo che diventa una serata)
 
-### 113. "Inizia da qui" in Amici quando non segui nessuno
+### 113. "Inizia da qui" in Amici quando non segui nessuno — FATTA 5/12 notte (sotto l'invito già presente, "Intanto, scoperti a Roma")
 - **Problema:** `PROBLEMI.md`, 45.
 - **Cosa fa:** in Amici, con zero persone seguite, al posto del feed vuoto tre passi con la spunta: "Fai vedere la tua mappa" (foglio già fatto), "Invita 3 amici" (messaggio già scritto con il link della tua mappa), "Segui chi è già qui" (persone pubbliche della tua città); sotto, gli Scoperti della tua città, così la pagina non è mai vuota.
 - **Da dove nasce:** Beli fa invitare 4 persone prima di entrare ([Demand Curve](https://www.demandcurve.com/newsletters/growth-newsletter-285)); Appetite e Zest riempiono il feed con creator e "Per te" ([TechCrunch](https://techcrunch.com/2026/06/10/zest-launches-a-restaurant-discovery-app-powered-by-where-people-actually-eat/)). Noi senza cancello: si entra subito, i passi aiutano.
 - **Valore per l'utente:** sa cosa fare il primo giorno. **Per il ristoratore:** nessuno diretto (più persone = più domanda).
 - **Sforzo:** S. **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
 
-### 114. "Ci sto! Quando?" sulla pagina del regalo
+### 114. "Ci sto! Quando?" sulla pagina del regalo — FATTA 5/12 notte (risposta con venerdì e sabato già proposti; "Salva" c'era già)
 - **Problema:** `PROBLEMI.md`, 42 e 43: il regalo "Ti porto qui" arriva, ma la risposta torna su WhatsApp a voce e la serata non si fissa.
 - **Cosa fa:** chi apre il link con "🎁 Ti porto qui" vede sotto due tocchi: "Ci sto! Quando?" (risposta già scritta, con due date da scegliere) e "Salvalo" (Da provare, "regalato da").
 - **Da dove nasce:** nessuno dei siti di buoni ([Winedering](https://www.winedering.com/it/gift/esperienze-da-regalare-a-natale), Holidoit) lega il regalo al giorno della cena.

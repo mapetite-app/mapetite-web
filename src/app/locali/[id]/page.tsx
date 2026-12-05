@@ -15,6 +15,7 @@ import CommunityLocale from "@/components/community-locale";
 import { safeNext } from "@/lib/next-path";
 import { pulisciConsigliatoDa } from "@/lib/consigliato-da";
 import { REGALI, pulisciRegalo } from "@/lib/regalo";
+import RispostaRegalo from "@/components/risposta-regalo";
 import { fraseFreschezza } from "@/lib/freschezza-verdetto";
 import { testoSulGlutine } from "@/lib/glutine";
 import { optInServer } from "@/lib/beta-server";
@@ -161,6 +162,8 @@ export default async function LocalePubblicoPage({ params, searchParams }: Props
           <p className="min-w-0 font-sans text-[15px] leading-snug text-text">
             <span className="font-display font-semibold text-brand">{consigliatoDa ?? "Un regalo per te"}</span>
             <span className="block font-display text-[17px] font-semibold text-[#141414]">«{REGALI[regalo]}»</span>
+            {/* Proposta 114: la risposta in un tocco, con due serate già proposte. */}
+            <RispostaRegalo posto={place.name} chi={consigliatoDa ?? null} />
           </p>
         </div>
       )}
