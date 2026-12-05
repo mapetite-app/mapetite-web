@@ -59,17 +59,34 @@ function inquadra(posti: PostoAmici[], citta: string | null): PostoAmici[] {
 const ALTO = 150; // spazio della testata sopra la mappa (titolo e pillole)
 const CARD = 230; // spazio della card in basso quando un posto è scelto
 
-export default function AmiciMappa({ userId, posti, amici, citta, seguiNessuno }: { userId: string; posti: PostoAmici[]; amici: Amico[]; citta: string | null; seguiNessuno: boolean }) {
+export default function AmiciMappa({ userId, posti, amici: amiciIniziali, citta, seguiNessuno }: { userId: string; posti: PostoAmici[]; amici: Amico[]; citta: string | null; seguiNessuno: boolean }) {
   const mapbox = useAperturaMapbox();
   const mapRef = useRef<MapRef | null>(null);
   // I posti che erano già tuoi all'apertura restano fuori; uno salvato adesso resta in vista con "✓ Già tuo".
   const [giaMiei] = useState(() => new Set(posti.filter((p) => p.mio).map((p) => p.id)));
   const nuovi = useMemo(() => posti.filter((p) => !giaMiei.has(p.id)), [posti, giaMiei]);
+  // Verdetto e amici letti all'apertura (revisore 5/12): dopo il Salva la pagina si rilegge, il posto diventa "tuo" e
+  // il server non manda più il suo verdetto; la card e i numeri dei filtri restano quelli di prima.
+  const [verdetti] = useState(() => new globalThis.Map(posti.map((p) => [p.id, p.verdetto])));
+  const [amici] = useState(() => amiciIniziali.map((a) => ({ ...a, n: posti.filter((p) => !p.mio && p.chi.some((c) => c.id === a.id)).length })).filter((a) => a.n > 0));
   const [amico, setAmico] = useState<string | null>(null);
   const [scelto, setScelto] = useState<string | null>(null);
   const visibili = useMemo(() => (amico ? nuovi.filter((p) => p.chi.some((c) => c.id === amico)) : nuovi), [nuovi, amico]);
   const sceltoPosto = visibili.find((p) => p.id === scelto) ?? null;
-  const [iniziale] = useState(() => (nuovi.length > 0 ? bounds(inquadra(nuovi, citta)) : null));
+  // Quali posti sono inquadrati adesso: quelli fuori (un'altra città) restano a un tocco con "+N a Milano".
+  const [zona, setZona] = useState<Set<string>>(() => new Set(inquadra(nuovi, citta).map((p) => p.id)));
+  const [iniziale] = useState(() => (nuovi.length > 0 ? bounds(nuovi.filter((p) => zona.has(p.id))) : null));
+  const altrove = visibili.filter((p) => !zona.has(p.id));
+  const altroveMeta = (() => {
+    if (altrove.length === 0) return null;
+    const meta = inquadra(altrove, null);
+    const citta = [...new Set(altrove.map((p) => cityFromAddress(p.address) ?? "?"))];
+    return { meta, etichetta: citta.length === 1 && citta[0] !== "?" ? `+${altrove.length} a ${citta[0]}` : `+${altrove.length} altrove` };
+  })();
+  const vai = (lista: PostoAmici[]) => {
+    setZona(new Set(lista.map((p) => p.id)));
+    mapRef.current?.fitBounds(bounds(lista), { padding: { top: ALTO + 44, bottom: 60, left: 36, right: 36 }, maxZoom: 15, duration: 600 });
+  };
   const giaTuoi = posti.length - nuovi.length;
 
   const scegliAmico = (id: string | null) => {
@@ -78,7 +95,7 @@ export default function AmiciMappa({ userId, posti, amici, citta, seguiNessuno }
     trackFeature("mappa_amici", { filtro: id ? "amico" : "tutti" });
     const lista = id ? nuovi.filter((p) => p.chi.some((c) => c.id === id)) : nuovi;
     if (lista.length === 0) return;
-    mapRef.current?.fitBounds(bounds(inquadra(lista, citta)), { padding: { top: ALTO, bottom: 40, left: 36, right: 36 }, maxZoom: 15, duration: 600 });
+    vai(inquadra(lista, citta));
   };
   const scegli = (p: PostoAmici) => {
     setScelto(p.id);
@@ -102,7 +119,7 @@ export default function AmiciMappa({ userId, posti, amici, citta, seguiNessuno }
           <p data-testid="mappa-amici-conteggio" className="flex items-center gap-2 truncate text-[13px] font-sans text-text-muted">
             {nuovi.length === 0 ? "Nessun posto nuovo per te" : `${nuovi.length} ${nuovi.length === 1 ? "posto che non hai" : "posti che non hai"}`}
             {nuovi.length > 0 && (
-              <span className="flex items-center gap-2" aria-label="Corallo: provati. Teal: da provare.">
+              <span className="flex items-center gap-2 max-[359px]:hidden" aria-label="Corallo: provati. Teal: da provare.">
                 <span aria-hidden className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-accent" />provati</span>
                 <span aria-hidden className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-brand" />da provare</span>
               </span>
@@ -125,6 +142,12 @@ export default function AmiciMappa({ userId, posti, amici, citta, seguiNessuno }
             </button>
           ))}
         </div>
+      )}
+      {altroveMeta && mapbox === "ok" && (
+        <button type="button" data-testid="mappa-amici-altrove" onClick={() => { setScelto(null); vai(altroveMeta.meta); trackFeature("mappa_amici", { tocco: "altrove" }); }}
+          className="pointer-events-auto mt-2 inline-flex min-h-9 items-center gap-1 rounded-pill bg-white px-3.5 text-[13px] font-display font-semibold text-brand shadow-card active:scale-95">
+          {altroveMeta.etichetta} ›
+        </button>
       )}
     </div>
   );
@@ -153,7 +176,23 @@ export default function AmiciMappa({ userId, posti, amici, citta, seguiNessuno }
   const provati = sceltoPosto ? sceltoPosto.chi.filter((c) => c.provato).map((c) => c.nome) : [];
   return (
     <div className="relative h-[calc(100dvh-4rem)] overflow-hidden bg-[#e8e8e4] md:h-[calc(100dvh-3.5rem)]" data-testid="mappa-amici">
-      {mapbox !== "ok" ? <MappaInPausa stato={mapbox} className="h-full w-full" /> : (
+      {mapbox === "pausa" ? (
+        // Mappa in pausa (tetto del mese, revisore 5/12): gli stessi posti in elenco, con il Salva.
+        <div data-testid="mappa-amici-elenco" className="h-full overflow-y-auto bg-[#f6f7f7] px-4 pb-6 pt-[170px]">
+          <div className="mx-auto flex max-w-md flex-col gap-3">
+            {visibili.map((p) => {
+              const prov = p.chi.filter((c) => c.provato).map((c) => c.nome);
+              return (
+                <div key={p.id} className="relative">
+                  <SalvaDaAmico userId={userId} placeId={p.id} nome={p.name} chi={p.chi[0]?.nome ?? ""} giaMio={p.mio} />
+                  <PostoCard pieno="tondo" spot={{ place_id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: prov.length > 0 ? ["Già visitato"] : [] }}
+                    verdict={verdetti.get(p.id) ?? null} di={diChi(p.chi.map((c) => c.nome))} provatoDa={p.chi.length > 1 ? (prov.length > 0 ? diChi(prov) : "") : null} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : mapbox !== "ok" ? <MappaInPausa stato={mapbox} className="h-full w-full" /> : (
         <Map
           ref={mapRef}
           mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -187,13 +226,13 @@ export default function AmiciMappa({ userId, posti, amici, citta, seguiNessuno }
       )}
       {testata}
       {sceltoPosto && (
-        <div data-testid="mappa-amici-card" className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-md">
+        <div data-testid="mappa-amici-card" className="absolute inset-x-3 bottom-9 z-20 mx-auto max-w-md" /* sopra il logo Mapbox */>
           <div className="relative">
             <SalvaDaAmico key={sceltoPosto.id} userId={userId} placeId={sceltoPosto.id} nome={sceltoPosto.name} chi={sceltoPosto.chi[0]?.nome ?? ""} giaMio={sceltoPosto.mio} />
             <PostoCard
               pieno="tondo"
               spot={{ place_id: sceltoPosto.id, name: sceltoPosto.name, category: sceltoPosto.category, address: sceltoPosto.address, lat: sceltoPosto.lat, lng: sceltoPosto.lng, tags: provati.length > 0 ? ["Già visitato"] : [] }}
-              verdict={sceltoPosto.verdetto}
+              verdict={verdetti.get(sceltoPosto.id) ?? null}
               di={diChi(sceltoPosto.chi.map((c) => c.nome))}
               provatoDa={sceltoPosto.chi.length > 1 ? (provati.length > 0 ? diChi(provati) : "") : null}
             />

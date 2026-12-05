@@ -6263,6 +6263,8 @@ else {
   // "La mappa degli amici" (5/12, come Mapstr): dagli ingressi di Amici, tutti i posti di chi segui su una mappa,
   // niente posti di chi non segui; tocco sul segnalino → card del feed con "＋" Salva.
   ok((await sp.getByTestId("amici-ingressi").getByTestId("amici-mappa").getAttribute("href")) === "/amici/mappa", "amici: ingresso 'I loro posti sulla mappa'");
+  { const [bg, fg] = await sp.getByTestId("amici-mappa").evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
+    ok(bg !== fg && bg !== "rgb(255, 255, 255)", `amici: ingresso della mappa pieno teal, testo leggibile (${bg} / ${fg})`); }
   await sp.goto(`${BASE}/amici/mappa`, { waitUntil: "networkidle" });
   await sp.getByTestId("pin-amici").first().waitFor({ timeout: 8000 }).catch(() => {});
   { const pins = await sp.getByTestId("pin-amici").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-place")}:${e.getAttribute("data-stato")}`));

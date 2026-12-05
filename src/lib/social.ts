@@ -229,7 +229,7 @@ export async function loadFeed(userId: string): Promise<FeedPage> {
 
 // "La mappa degli amici" (blocco 1 e 2, 5/12, come Mapstr): tutti i posti pubblici di chi segui con le coordinate,
 // non solo gli ultimi 60 del feed. Solo salvati_pubblici (niente lucchetti, niente note): zero chiamate Google.
-export const AMICI_MAPPA_MAX = 1000;
+export const AMICI_MAPPA_MAX = 500;
 export async function loadAmiciMappa(userId: string): Promise<{ stato: "ok"; seguiti: PublicProfile[]; salvati: PublicSaved[] } | InArrivo> {
   const ids = await followedIds(userId);
   if (!Array.isArray(ids)) return ids;
