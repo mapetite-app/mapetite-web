@@ -3715,16 +3715,17 @@ else {
       gusto: { gusto: { v: 2, zone: ["Trastevere"], su: ["trattoria", "enoteca"], giu: ["gourmet"], scoperta: "chicche" }, cuisines: ["romana_laziale"], occasions: ["cena_romantica"], atmospheres: ["intima"], price_range: "€€" },
     };
     await sctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify(profilo)), url: BASE }]);
-    // «La mia mappa» a puntini spenta per tutti (bocciata due volte il 5/12): senza ?beta niente card e «N salvati» resta un link.
+    // «La mia mappa» a puntini (5/12): accesa per tutti dopo il terzo revisore (8,5). Roma (4 posti), "+2 altrove"
+    // (Milano), 1 provato in corallo; apre la mappa sui salvati; zero Mapbox; «N salvati» non è un secondo link.
     await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
-    ok((await p.getByTestId("mappa-puntini").count()) === 0 && (await p.getByTestId("guida-salvati").getAttribute("href")) === "/mappa?vista=salvati", "profilo: «La mia mappa» a puntini spenta per tutti, «N salvati» apre la mappa");
-    await p.goto(`${BASE}/profilo?beta=mappa-puntini`, { waitUntil: "networkidle" });
-    // La mia mappa a puntini (5/12): Roma (4 posti), "+2 altrove" (Milano), 2 provati in corallo; apre la mappa sui salvati; zero Mapbox.
     { const mp = p.getByTestId("mappa-puntini");
       const pall = await mp.locator("circle").evaluateAll((cs) => cs.map((c) => c.getAttribute("data-visitato")).join(""));
-      ok(await mp.isVisible() && (await mp.getAttribute("href")) === "/mappa?vista=salvati" && (await p.getByTestId("mappa-puntini-citta").innerText()) === "Roma · +2 altrove" && pall.length === 4 && pall.split("1").length - 1 === 1 && (await mp.locator("img, canvas").count()) === 0, `profilo: «La mia mappa» a puntini di Roma, +2 altrove, apre la mappa (${pall})`); }
-    // Accesa con ?beta solo per il controllo sopra: il telefono la ricorda, quindi si rispegne per il resto del giro.
+      ok(await mp.isVisible() && (await mp.getAttribute("href")) === "/mappa?vista=salvati" && (await p.getByTestId("mappa-puntini-citta").innerText()) === "Roma · +2 altrove" && pall.length === 4 && pall.split("1").length - 1 === 1 && (await mp.locator("img, canvas").count()) === 0, `profilo: «La mia mappa» a puntini accesa per tutti: Roma, +2 altrove, apre la mappa (${pall})`);
+      ok((await p.getByTestId("guida-salvati").getAttribute("href")) === null, "profilo: con «La mia mappa» «N salvati» non apre la stessa mappa una seconda volta");
+      await mp.screenshot({ path: `${OUT}/profilo-la-mia-mappa.png` }); }
+    // ?beta=-mappa-puntini la spegne (e il telefono lo ricorda: il resto del giro controlla il profilo come prima).
     await p.goto(`${BASE}/profilo?beta=-mappa-puntini`, { waitUntil: "networkidle" });
+    ok((await p.getByTestId("mappa-puntini").count()) === 0 && (await p.getByTestId("guida-salvati").getAttribute("href")) === "/mappa?vista=salvati", "profilo: con ?beta=-mappa-puntini niente card e «N salvati» torna un link");
     const guida = p.getByTestId("guida-contatori");
     if (!(await guida.isVisible())) ok(false, "profilo: numeri della guida in cima (Salvati · Da provare · Ci sono stato)");
     else {

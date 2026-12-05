@@ -17,7 +17,9 @@ export function mappaMia(posti: readonly Posto[]): MappaMia | null {
     return p.lat != null && p.lng != null && Number.isFinite(lat) && Number.isFinite(lng) ? [{ lat, lng, visited: p.visitato, citta: cityFromAddress(p.address) }] : [];
   });
   if (conCoord.length < 2) return null;
-  return puntiMappa(conCoord, conCoord.map((p) => p.citta));
+  const m = puntiMappa(conCoord, conCoord.map((p) => p.citta));
+  // Terzo revisore 5/12: un puntino solo in mezzo alla griglia sembra una mappa vuota (es. 2 posti in due città).
+  return m && m.punti.length >= 2 ? m : null;
 }
 
 export default function MappaPuntini({ mappa, href, provati, daProvare }: { mappa: MappaMia; href: string; provati: number; daProvare: number }) {
@@ -33,8 +35,9 @@ export default function MappaPuntini({ mappa, href, provati, daProvare }: { mapp
       <span className="min-w-0 flex-1">
         <span className="block font-display text-[16px] font-semibold text-text">La mia mappa</span>
         <span data-testid="mappa-puntini-citta" className="block truncate text-[13px] text-text-muted">
+          {/* Terzo revisore 5/12: senza città «altrove» non dice rispetto a dove. */}
           {mappa.citta ?? "I tuoi posti"}
-          {fuori > 0 ? ` · +${fuori} altrove` : ""}
+          {fuori > 0 ? (mappa.citta ? ` · +${fuori} altrove` : ` · +${fuori} in altre zone`) : ""}
         </span>
         {/* Solo la legenda: i numeri sono già nella riga sotto il nome (niente doppioni). */}
         <span className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-[#33373d]">
