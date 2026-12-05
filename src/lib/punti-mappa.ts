@@ -13,13 +13,20 @@ export function puntiMappa(
   const conta = new Map<string, number>();
   for (const c of citta) if (c) conta.set(c, (conta.get(c) ?? 0) + 1);
   const top = [...conta.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  let scelti = top && citta.length === spots.length ? spots.filter((_, i) => citta[i] === top) : [...spots];
+  // Revisore 5/12: i posti senza città leggibile restano candidati (stanno spesso nella stessa città).
+  let scelti = top && citta.length === spots.length ? spots.filter((_, i) => citta[i] === top || citta[i] == null) : [...spots];
   if (scelti.length === 0) scelti = [...spots];
-  const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-  const mLat = med(scelti.map((s) => s.lat));
-  const mLng = med(scelti.map((s) => s.lng));
-  const k = Math.cos((mLat * Math.PI) / 180);
+  // Centro = un posto vero (quello più vicino a tutti gli altri), mai la mediana di lat e lng prese da posti diversi.
+  const k = Math.cos((scelti[0].lat * Math.PI) / 180);
   const kmLat = 111;
+  const dist = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.hypot((a.lat - b.lat) * kmLat, (a.lng - b.lng) * kmLat * k);
+  const base = scelti.slice(0, 300);
+  const centro = base.reduce((best, a) => {
+    const tot = base.reduce((t, b) => t + Math.min(dist(a, b), 50), 0);
+    return tot < best.tot ? { a, tot } : best;
+  }, { a: base[0], tot: Infinity }).a;
+  const mLat = centro.lat;
+  const mLng = centro.lng;
   scelti = scelti.filter((s) => Math.hypot((s.lat - mLat) * kmLat, (s.lng - mLng) * kmLat * k) <= 25);
   // Revisore 5/12: "altrove" = fuori dalla città scelta o dai 25 km, contati prima del tetto dei punti disegnati.
   const altrove = spots.length - scelti.length;

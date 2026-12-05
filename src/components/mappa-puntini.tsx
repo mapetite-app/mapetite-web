@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { puntiMappa } from "@/lib/punti-mappa";
+import { puntiMappa, type Punto } from "@/lib/punti-mappa";
 import { cityFromAddress } from "@/lib/city";
 
 // "La mia mappa" a puntini (5/12, Blocco 1): il profilo è "la mia mappa" ma non mostrava nessuna mappa.
@@ -8,10 +8,19 @@ import { cityFromAddress } from "@/lib/city";
 // sui salvati. Stesso disegno dell'anteprima del link della mappa, così chi condivide riconosce la sua.
 type Posto = { lat: number | null; lng: number | null; address: string | null; visitato: boolean };
 
-export default function MappaPuntini({ posti, href, provati, daProvare }: { posti: readonly Posto[]; href: string; provati: number; daProvare: number }) {
-  const conCoord = posti.flatMap((p) => (p.lat != null && p.lng != null && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? [{ lat: Number(p.lat), lng: Number(p.lng), visited: p.visitato, citta: cityFromAddress(p.address) }] : []));
-  const mappa = puntiMappa(conCoord, conCoord.map((p) => p.citta));
-  if (!mappa) return null;
+export type MappaMia = { punti: Punto[]; citta: string | null; altrove: number };
+
+/** Da chiamare nella pagina: la stessa risposta decide se c'è la card (e se «N salvati» resta un link). Da 2 posti con le coordinate. */
+export function mappaMia(posti: readonly Posto[]): MappaMia | null {
+  const conCoord = posti.flatMap((p) => {
+    const lat = Number(p.lat), lng = Number(p.lng);
+    return p.lat != null && p.lng != null && Number.isFinite(lat) && Number.isFinite(lng) ? [{ lat, lng, visited: p.visitato, citta: cityFromAddress(p.address) }] : [];
+  });
+  if (conCoord.length < 2) return null;
+  return puntiMappa(conCoord, conCoord.map((p) => p.citta));
+}
+
+export default function MappaPuntini({ mappa, href, provati, daProvare }: { mappa: MappaMia; href: string; provati: number; daProvare: number }) {
   const fuori = mappa.altrove;
   const L = 120;
   return (

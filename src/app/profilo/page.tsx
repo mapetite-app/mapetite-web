@@ -19,7 +19,7 @@ import { loadMyFollowCounts, loadMyGems, loadMySocial, loadVerdetti, mioInvito }
 import ProfiloPosti, { type PostoPersona } from "@/components/profilo-posti";
 import CondividiLink from "@/components/condividi-link";
 import Avatar from "@/components/avatar";
-import MappaPuntini from "@/components/mappa-puntini";
+import MappaPuntini, { mappaMia } from "@/components/mappa-puntini";
 import RendiPubblica from "@/components/rendi-pubblica";
 import { likedPlaces, recentVisited } from "@/lib/social-view";
 import { topByCity } from "@/lib/classifica";
@@ -326,7 +326,8 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const recentMiei = recentVisited(mieiPosti);
   const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
   // «La mia mappa» a puntini (5/12): da 2 posti con le coordinate.
-  const conMappa = mieiPosti.filter((p) => p.lat != null && p.lng != null && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))).length >= 2;
+  const laMiaMappa = mappaMia(mieiPosti.map((p) => ({ lat: p.lat, lng: p.lng, address: p.address, visitato: p.tags.includes(STATE_DONE) })));
+  const conMappa = laMiaMappa != null;
   const verdettiMiei = mieiPosti.length ? await loadVerdetti([...likedMiei, ...recentMiei, ...wantMiei].map((p) => p.place_id)) : {};
   const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags, soloPerMe: soloPerMe.has(p.place_id), note: p.note });
   const raccolteMie = summarizeCollections(mieiPosti).map((c) => ({ name: c.name, count: c.count, href: savedHref({ tag: c.name }) }));
@@ -457,12 +458,12 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
       <ProfiloPrenotazioni />
       {senzaGusto && mieiPosti.length > 0 && cardGusto}
       {/* La mia mappa a puntini (5/12): la forma dei miei posti, senza Mapbox; tocco → la mappa vera. */}
-      {conMappa && (
+      {laMiaMappa && (
         <MappaPuntini
-          posti={mieiPosti.map((p) => ({ lat: p.lat, lng: p.lng, address: p.address, visitato: p.tags.includes(STATE_DONE) }))}
+          mappa={laMiaMappa}
           href={savedHref()}
-          provati={mieiPosti.filter((p) => p.tags.includes(STATE_DONE)).length}
-          daProvare={mieiPosti.filter((p) => !p.tags.includes(STATE_DONE)).length}
+          provati={laMiaMappa.punti.filter((p) => p.visited).length}
+          daProvare={laMiaMappa.punti.filter((p) => !p.visited).length}
         />
       )}
       {/* I miei posti (2/12): la cosa principale del profilo. */}
