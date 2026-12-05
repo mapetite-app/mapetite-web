@@ -3716,6 +3716,10 @@ else {
     };
     await sctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify(profilo)), url: BASE }]);
     await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+    // La mia mappa a puntini (5/12): Roma (4 posti), "+2 altrove" (Milano), 2 provati in corallo; apre la mappa sui salvati; zero Mapbox.
+    { const mp = p.getByTestId("mappa-puntini");
+      const pall = await mp.locator("circle").evaluateAll((cs) => cs.map((c) => c.getAttribute("data-visitato")).join(""));
+      ok(await mp.isVisible() && (await mp.getAttribute("href")) === "/mappa?vista=salvati" && (await p.getByTestId("mappa-puntini-citta").innerText()) === "Roma · +2 altrove" && pall.length === 4 && pall.split("1").length - 1 === 1 && (await mp.locator("img, canvas").count()) === 0, `profilo: «La mia mappa» a puntini di Roma, +2 altrove, apre la mappa (${pall})`); }
     const guida = p.getByTestId("guida-contatori");
     if (!(await guida.isVisible())) ok(false, "profilo: numeri della guida in cima (Salvati · Da provare · Ci sono stato)");
     else {

@@ -19,6 +19,7 @@ import { loadMyFollowCounts, loadMyGems, loadMySocial, loadVerdetti, mioInvito }
 import ProfiloPosti, { type PostoPersona } from "@/components/profilo-posti";
 import CondividiLink from "@/components/condividi-link";
 import Avatar from "@/components/avatar";
+import MappaPuntini from "@/components/mappa-puntini";
 import RendiPubblica from "@/components/rendi-pubblica";
 import { likedPlaces, recentVisited } from "@/lib/social-view";
 import { topByCity } from "@/lib/classifica";
@@ -448,6 +449,15 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
           Era una tessera con il numero in "Le mie cose". Senza prenotazioni in arrivo non c'è. */}
       <ProfiloPrenotazioni />
       {senzaGusto && mieiPosti.length > 0 && cardGusto}
+      {/* La mia mappa a puntini (5/12): la forma dei miei posti, senza Mapbox; tocco → la mappa vera. */}
+      {mieiPosti.length >= 2 && (
+        <MappaPuntini
+          posti={mieiPosti.map((p) => ({ lat: p.lat, lng: p.lng, address: p.address, visitato: p.tags.includes(STATE_DONE) }))}
+          href={savedHref()}
+          provati={mieiPosti.filter((p) => p.tags.includes(STATE_DONE)).length}
+          daProvare={mieiPosti.filter((p) => !p.tags.includes(STATE_DONE)).length}
+        />
+      )}
       {/* I miei posti (2/12): la cosa principale del profilo. */}
       {mieiPosti.length > 0 ? (
         <div className="-mx-4 -mt-2 mb-6">
