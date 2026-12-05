@@ -3728,7 +3728,7 @@ else {
     else {
       const num = async (id) => (await p.getByTestId(`guida-${id}`).textContent())?.replace(/\D.*$/s, "");
       // Revisore 2/11: "Da provare" conta anche il salvato senza stato (Forno Quattro), come nei Salvati.
-      ok(await num("salvati") === "6" && await num("voglio") === "4" && await num("fatto") === "2" && (await guida.getByRole("link").count()) === 3, "profilo: tre numeri della guida giusti (6 salvati, 4 da provare compreso quello senza stato, 2 ci sono stato)");
+      ok(await num("salvati") === "6" && await num("voglio") === "4" && await num("fatto") === "2" && (await guida.getByRole("link").count()) === 2, "profilo: tre numeri della guida giusti (6 salvati, 4 da provare compreso quello senza stato, 2 ci sono stato; con «La mia mappa» accesa «salvati» non è un link)");
       // Revisore 2/11: il nome preso dall'email ha l'iniziale maiuscola ("giulia@…" → "Giulia").
       ok((await p.locator("main h1, h1").first().textContent())?.trim() === "Giulia", `profilo: nome dall'email con la maiuscola (${(await p.locator("h1").first().textContent())?.trim()})`);
       // Le mie cose (semplificazione 16/10): una griglia di tessere con il numero, ognuna porta alla sua pagina o sezione.
