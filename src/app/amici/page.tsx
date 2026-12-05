@@ -124,6 +124,12 @@ export default async function AmiciPage() {
 
           {/* Ingressi compatti: le altre cose della pagina, a un tocco. */}
           <nav aria-label="Scorciatoie" data-testid="amici-ingressi" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+            {/* "La mappa degli amici" (5/12): tutti i loro posti su una mappa, come Mapstr. Solo se segui qualcuno. */}
+            {feed.seguiti.length > 0 && (
+              <Link href="/amici/mappa" data-testid="amici-mappa" className={`${chip} border-brand bg-brand text-white`}>
+                <span aria-hidden>🗺️</span> I loro posti sulla mappa
+              </Link>
+            )}
             <Link href="/gruppi" data-testid="amici-gruppi" className={chip}>
               <span aria-hidden>🍽️</span> Liste di gruppo
             </Link>

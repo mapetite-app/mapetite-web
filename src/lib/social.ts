@@ -227,6 +227,34 @@ export async function loadFeed(userId: string): Promise<FeedPage> {
   return { stato: "ok", seguiti: (profili as PublicProfile[]) ?? [], attivita: (salvati as PublicSaved[]) ?? [], mio: meState };
 }
 
+// "La mappa degli amici" (blocco 1 e 2, 5/12, come Mapstr): tutti i posti pubblici di chi segui con le coordinate,
+// non solo gli ultimi 60 del feed. Solo salvati_pubblici (niente lucchetti, niente note): zero chiamate Google.
+export const AMICI_MAPPA_MAX = 1000;
+export async function loadAmiciMappa(userId: string): Promise<{ stato: "ok"; seguiti: PublicProfile[]; salvati: PublicSaved[] } | InArrivo> {
+  const ids = await followedIds(userId);
+  if (!Array.isArray(ids)) return ids;
+  if (ids.length === 0) return { stato: "ok", seguiti: [], salvati: [] };
+  const conPunto = (s: PublicSaved) => Number.isFinite(s.lat) && Number.isFinite(s.lng);
+  const f = await fake();
+  if (f && f !== "in-arrivo") {
+    return {
+      stato: "ok",
+      seguiti: (f.profili ?? []).filter((p) => ids.includes(p.id)),
+      salvati: (f.salvati ?? []).filter((s) => ids.includes(s.user_id) && conPunto(s)),
+    };
+  }
+  const supabase = await createClient();
+  const [{ data: profili, error: pErr }, { data: salvati, error: sErr }] = await Promise.all([
+    supabase.from("profili_pubblici").select(PROFILE_COLUMNS).in("id", ids),
+    supabase.from("salvati_pubblici").select(SAVED_COLUMNS).in("user_id", ids).not("lat", "is", null).not("lng", "is", null).order("created_at", { ascending: false }).limit(AMICI_MAPPA_MAX),
+  ]);
+  if (pErr || sErr) {
+    logMissing("mappa amici", (pErr ?? sErr)!);
+    return { stato: "in-arrivo" };
+  }
+  return { stato: "ok", seguiti: (profili as PublicProfile[]) ?? [], salvati: ((salvati as PublicSaved[]) ?? []).filter(conPunto) };
+}
+
 // Verdetto Mapetite dei posti del feed (UUID del locale → verdetto), come fa Places con la sua riga
 // di descrizione. È un testo nostro (place_synthesis), mai un contenuto Google; se la lettura
 // fallisce le card restano senza, come prima.
