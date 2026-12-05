@@ -5979,6 +5979,25 @@ else {
       ok(await m.isVisible() && (await m.getAttribute("href")) === "/amici/mappa" && ordine[1] === "home-amici-mappa" && punti === 2 && sotto === "2 posti che non hai, a Roma" && (await ha.locator("canvas, .mapboxgl-map").count()) === 0,
         `home: card «Sulla mappa» al secondo posto, 2 puntini, «${sotto}», apre /amici/mappa (${ordine.join(",")})`); }
     await sp.screenshot({ path: `${OUT}/home-amici.png`, caret: "initial" }); }
+  // «Novità per te» in Amici (5/12 notte): Giulia ha provato un mio Da provare (👍), Giulia vuole provare un posto che
+  // mi è piaciuto, Sara mi segue e non la seguo; Pietro (privato, senza nome) e un seguace di 40 giorni fa non ci sono.
+  { const vecchio = new Date(Date.now() - 40 * 86400000).toISOString();
+    const pers = (id, handle, display_name, is_public, quando, io_seguo = false) => ({ gruppo: "seguace", id, handle, display_name, is_public, io_seguo, mi_segue: true, in_comune: 0, tramite: null, quando });
+    await setSocial(soctx, { ...social,
+      salvati: social.salvati.map((x) => x.place_id === LOC_SOC ? { ...x, tags: ["Già visitato", "Mi è piaciuto"] } : x.place_id === "44444444-0000-4000-8000-000000000006" ? { ...x, created_at: oggi } : x),
+      miei: [LOC_SOC, "44444444-0000-4000-8000-000000000006"],
+      mieiTag: { [LOC_SOC]: ["Da provare"], "44444444-0000-4000-8000-000000000006": ["Già visitato", "Mi è piaciuto"] },
+      persone: [pers("00000000-0000-4000-8000-0000000009c1", "sara.mi", "Sara Bianchi", true, oggi), pers("00000000-0000-4000-8000-0000000009c2", null, null, false, oggi), pers("00000000-0000-4000-8000-0000000009c3", "vecchio", "Vecchio", true, vecchio), pers(GIULIA, "giulia.rm", "Giulia", true, oggi, true)] });
+    await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    const nv = sp.getByTestId("amici-novita");
+    const tipi = await nv.getByTestId("novita").evaluateAll((els) => els.map((e) => e.getAttribute("data-tipo")));
+    const testi = (await nv.getByTestId("novita").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+    ok(await nv.isVisible() && JSON.stringify(tipi) === '["provato","vuole","seguace"]' && testi[0].includes("Giulia ha provato Trattoria del Vicolo") && (await nv.getByTestId("novita-piaciuto").count()) === 1 && testi[1].includes("vuole provare Bar Nero") && testi[2].includes("Sara ha iniziato a seguirti") && testi[2].includes("Segui anche tu") && !testi.join("|").includes("Vecchio") && (await nv.locator('a[href="/locali/44444444-0000-4000-8000-000000000005"]').count()) === 1,
+      `amici: «Novità per te» con provato, vuole e nuovo seguace, niente vecchi né senza nome (${JSON.stringify(tipi)} ${testi.join(" | ")})`);
+    await nv.screenshot({ path: `${OUT}/amici-novita.png`, caret: "initial" });
+    await setSocial(soctx, { ...social, miei: ["44444444-0000-4000-8000-000000000007"] });
+    await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    ok((await sp.getByTestId("amici-novita").count()) === 0, "amici: senza novità la sezione «Novità per te» non c'è"); }
   // 5/12: accesa per tutti. Prima la mia città (Milano), poi i posti scelti da più amici; più amici sullo stesso posto
   // in una card sola, "di Giulia e Marco", chi c'è stato davvero per primo.
   { const MI = (id, user, h, n, name, tags, created_at) => ({ ...sv(user, h, n, id, name, "restaurant", tags, created_at, 45.47, 9.18), address: "Via Tortona 5, 20144 Milano MI, Italy" });

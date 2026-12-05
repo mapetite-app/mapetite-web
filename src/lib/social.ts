@@ -578,3 +578,18 @@ export async function gustiConPersone(viewer: string, ids: string[]): Promise<Re
   }
   return out;
 }
+
+// I miei tag per posto (UUID del locale → tag), solo i miei salvati (RLS): «Novità» in Amici (5/12 notte) incrocia
+// i posti degli amici con i miei Da provare e i miei provati. Se la lettura fallisce: {} (niente novità sui posti).
+export async function mieiTagPerPosto(viewer: string): Promise<Record<string, string[]>> {
+  const f = await fake();
+  if (f === "in-arrivo") return {};
+  if (f) return { ...Object.fromEntries((f.miei ?? []).map((id) => [id, [] as string[]])), ...(f.mieiTag ?? {}) };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("saved_places").select("place_id, tags").eq("user_id", viewer).limit(2000);
+  if (error) {
+    console.error(`[social] miei tag: ${error.code ?? ""} ${error.message}`);
+    return {};
+  }
+  return Object.fromEntries((data ?? []).map((r) => [r.place_id as string, (r.tags as string[] | null) ?? []]));
+}

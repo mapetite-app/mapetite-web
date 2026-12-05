@@ -8,7 +8,8 @@ import Avatar from "@/components/avatar";
 import AmiciIntanto from "./amici-intanto";
 import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
-import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
+import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mieiTagPerPosto, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
+import NovitaAmici, { trovaNovita } from "./novita";
 import PersoneSuggerite from "@/components/persone-suggerite";
 import SalvaDaAmico from "@/components/salva-da-amico";
 import ScopritoriAmici from "./scopritori-amici";
@@ -74,10 +75,14 @@ export default async function AmiciPage() {
   // si vedono per nome, mai i posti. Chi segui senza essere amici resta un link al suo profilo.
   // "Potresti conoscere" (5/12): chi seguono le persone che segui, prima chi ha i tuoi gusti. Solo se segui qualcuno.
   // Revisore 5/12: letto insieme agli amici, non dopo.
-  const [amici, persone] = feed.stato === "in-arrivo"
-    ? [[], []]
-    : await Promise.all([loadAmici(), feed.seguiti.length > 0 ? loadMiePersone().then((x) => x ?? []) : Promise.resolve([])]);
-  const gustiPersone = await gustiConPersone(viewer, persone.flatMap((p) => (p.gruppo === "suggerito" && p.id ? [p.id] : [])));
+  // «Novità» (5/12 notte): le persone si leggono sempre (anche chi non segue nessuno può avere nuovi seguaci), più i
+  // miei tag per incrociare i posti degli amici con i miei Da provare e provati.
+  const [amici, persone, mieiTag] = feed.stato === "in-arrivo"
+    ? [[], [], {} as Record<string, string[]>]
+    : await Promise.all([loadAmici(), loadMiePersone().then((x) => x ?? []), feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>)]);
+  const novita = feed.stato === "in-arrivo" ? [] : trovaNovita(persone, feed.attivita, mieiTag);
+  const suggeriti = feed.stato !== "in-arrivo" && feed.seguiti.length > 0 ? persone : [];
+  const gustiPersone = await gustiConPersone(viewer, suggeriti.flatMap((p) => (p.gruppo === "suggerito" && p.id ? [p.id] : [])));
   const amiciIds = new Set(amici.map((a) => a.id));
   const soloSeguiti = feed.stato === "in-arrivo" ? [] : feed.seguiti.filter((p) => !amiciIds.has(p.id));
   // Senza nome non si accetta un invito (lo vedrà l'amico) né si ha il link: serve a "Diventa amico" e a InvitaAmico.
@@ -148,6 +153,8 @@ export default async function AmiciPage() {
               </SenzaInvitoSospeso>
             )}
           </nav>
+
+          <NovitaAmici novita={novita} viewer={viewer} />
 
           {/* Senza nessuno da seguire, i creator sono il primo passo: vengono subito. */}
           {feed.seguiti.length === 0 && creatorSection}
@@ -243,7 +250,7 @@ export default async function AmiciPage() {
             </section>
           )}
 
-          <PersoneSuggerite persone={persone} viewer={viewer} gusti={gustiPersone} returnPath="/amici" titolo="piccolo" max={8} />
+          <PersoneSuggerite persone={suggeriti} viewer={viewer} gusti={gustiPersone} returnPath="/amici" titolo="piccolo" max={8} />
 
           {feed.seguiti.length > 0 && creatorSection}
         </>
