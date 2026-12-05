@@ -74,8 +74,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
   // Arrivo da "Elimina il mio account" (profilo): conferma che è andata.
   const sp = await searchParams;
   const accountEliminato = sp.account === "eliminato";
-  // "Dai tuoi amici" (2/12): bocciata due volte dal revisore, resta in prova finché non passa (?beta=amici-home).
-  const amiciHome = optInServer("amici-home", sp.beta, (await cookies()).get("mapetite.beta")?.value);
+  // "Dai tuoi amici" (2/12, quarto revisore 8,6): accesa per tutti dal 5/12, dopo "prima la tua città"; ?beta=-amici-home la spegne.
+  const amiciHome = optInServer("amici-home", sp.beta, (await cookies()).get("mapetite.beta")?.value, true);
   const supabase = await createClient();
   const { data } = await getUser();
   const loggedIn = !!data?.user;
@@ -164,7 +164,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
 
         {amiciHome && (userId || utenteFinto) && (
           <Suspense fallback={null}>
-            <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} />
+            <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} citta={cittaProfilo} />
           </Suspense>
         )}
 
