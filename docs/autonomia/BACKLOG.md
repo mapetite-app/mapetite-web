@@ -46,6 +46,17 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
 
+## SESSIONE DI SABATO 5/12 (03:05) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 717 su 45.000 (2%). Esito della #239 (Prenota col canale scelto, 111, 112, invito alla mappa visibile): **VALIDATA**. Produzione: 7 utenti, 0 profili pubblici, 0 persone seguite, 0 accessi in 7 giorni.
+- **Blocco 2 — "Dai tuoi amici" accesa per tutti:** prima i posti della tua città, poi quelli scelti da più amici (una card sola, "di Marco e Giulia" / "di Giulia e altri 2"), poi i provati. Si spegne con `?beta=-amici-home`.
+- **Proposta 107 — "🎁 Un regalo per Giulia"** sul profilo di un amico: i suoi 3 da provare più vecchi, "Ti porto qui" manda la pagina del posto col regalo.
+- **Proposta 113 — Amici mai vuota:** senza nessuno da seguire, sotto l'invito "Intanto, scoperti a Roma".
+- **Proposta 114 — "Ci sto! Quando?"** sulla pagina del regalo ricevuto: risposta già scritta con venerdì e sabato.
+- **Minore — "Annulla"** per 5 secondi dopo il Salva dal feed Amici (toglie solo la riga appena creata).
+- **Deciso dal CEO (blocco 3):** "Le mie prenotazioni" restano sul conto **solo col consenso** ("Tienile sul tuo account"): dentro ci sono nome e cellulare; accenderle di nascosto sarebbe un passo indietro sulla privacy (DA-FARE 11 aperta). Resta il promemoria push (DA-FARE 8).
+- **CEO chiude (prima sessione del 5/12):** retro della settimana in `RETRO.md`; 3 ricerche web; problema 45 (il feed vuoto del primo giorno); proposte 113 e 114 (PRONTE, fatte), 115 accesso su invito (DA DECIDERE LORENZO). Ricerche Google vere: 0.
+- **Prossima sessione (in ordine):** (0) `scripts/admin/segnalazioni-aperte.mjs`, `scripts/admin/mapbox-uso.mjs`. (1) Minori del revisore di oggi (vedi PR). (2) Scoperti con funzione SQL e cache; ordinare "Persone che potresti conoscere" con Gusti in comune. (3) In /mappa `segnalaSalvato` anche sul posto già salvato (23505). (4) "Segui già" toglie il follow senza conferma.
+
 ## SESSIONE DI VENERDÌ 4/12 (22:05) — CEO apre e chiude
 - **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 717 su 45.000 (2%). Esito della #238 (I prossimi tavoli, Salva dal feed): **VALIDATA**.
 - **Blocco 3, passo 1 — Prenota con il canale già scelto:** sotto «Prenota» nella barra della scheda «su TheFork» (se il sito del locale usa una piattaforma), «su WhatsApp», «al telefono» o «dal sito», lo stesso ordine del foglio. Revisore: 7,5 (nome della piattaforma in minuscolo, scritta che cambiava sotto gli occhi) → corretto → **8,5 APPROVATA**.
