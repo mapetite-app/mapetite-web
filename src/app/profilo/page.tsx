@@ -1,5 +1,6 @@
 import { createClient, getUser } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
+import { optInServer } from "@/lib/beta-server";
 import Link from "next/link";
 import { BookOpen, CalendarCheck, ChevronDown, EyeOff, ChevronRight, Download, FolderHeart, Globe, History, IdCard, MessageSquareText, Repeat, Send, Settings, SlidersHorizontal, Sparkles, Store, Trophy } from "lucide-react";
 import ProfiloSezione from "@/components/profilo-sezione";
@@ -326,7 +327,9 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const recentMiei = recentVisited(mieiPosti);
   const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
   // «La mia mappa» a puntini (5/12): da 2 posti con le coordinate.
-  const laMiaMappa = mappaMia(mieiPosti.map((p) => ({ lat: p.lat, lng: p.lng, address: p.address, visitato: p.tags.includes(STATE_DONE) })));
+  // Bocciata due volte dal revisore il 5/12 (7,5 e 8,0, poi corretta): resta in prova con ?beta=mappa-puntini finché un terzo revisore non dà 8,5.
+  const puntiniAccesi = optInServer("mappa-puntini", (await searchParams).beta, (await cookies()).get("mapetite.beta")?.value);
+  const laMiaMappa = puntiniAccesi ? mappaMia(mieiPosti.map((p) => ({ lat: p.lat, lng: p.lng, address: p.address, visitato: p.tags.includes(STATE_DONE) }))) : null;
   const conMappa = laMiaMappa != null;
   const verdettiMiei = mieiPosti.length ? await loadVerdetti([...likedMiei, ...recentMiei, ...wantMiei].map((p) => p.place_id)) : {};
   const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags, soloPerMe: soloPerMe.has(p.place_id), note: p.note });

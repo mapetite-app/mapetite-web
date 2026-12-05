@@ -3715,7 +3715,10 @@ else {
       gusto: { gusto: { v: 2, zone: ["Trastevere"], su: ["trattoria", "enoteca"], giu: ["gourmet"], scoperta: "chicche" }, cuisines: ["romana_laziale"], occasions: ["cena_romantica"], atmospheres: ["intima"], price_range: "€€" },
     };
     await sctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify(profilo)), url: BASE }]);
+    // «La mia mappa» a puntini spenta per tutti (bocciata due volte il 5/12): senza ?beta niente card e «N salvati» resta un link.
     await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+    ok((await p.getByTestId("mappa-puntini").count()) === 0 && (await p.getByTestId("guida-salvati").getAttribute("href")) === "/mappa?vista=salvati", "profilo: «La mia mappa» a puntini spenta per tutti, «N salvati» apre la mappa");
+    await p.goto(`${BASE}/profilo?beta=mappa-puntini`, { waitUntil: "networkidle" });
     // La mia mappa a puntini (5/12): Roma (4 posti), "+2 altrove" (Milano), 2 provati in corallo; apre la mappa sui salvati; zero Mapbox.
     { const mp = p.getByTestId("mappa-puntini");
       const pall = await mp.locator("circle").evaluateAll((cs) => cs.map((c) => c.getAttribute("data-visitato")).join(""));
@@ -3842,7 +3845,7 @@ else {
       ok(await p.getByTestId("raccolte").isVisible(), "profilo: le raccolte si vedono dopo il tocco su 'Gestisci le raccolte'");
       await p.locator("#gusti > summary").click();
       ok(await p.getByTestId("cosa-so-di-te").isVisible(), "profilo: una riga di 'Altro' si apre al tocco (Cosa so di te)");
-      ok(await p.getByTestId("guida-voglio").getAttribute("href") === "/mappa?vista=salvati&stato=voglio" && await p.getByTestId("guida-fatto").getAttribute("href") === "/mappa?vista=salvati&stato=fatto" && (await p.getByTestId("guida-salvati").getAttribute("href")) === null && (await p.getByTestId("mappa-puntini").getAttribute("href")) === "/mappa?vista=salvati", "profilo: ogni numero apre la mappa sui salvati filtrati");
+      ok(await p.getByTestId("guida-voglio").getAttribute("href") === "/mappa?vista=salvati&stato=voglio" && await p.getByTestId("guida-fatto").getAttribute("href") === "/mappa?vista=salvati&stato=fatto" && await p.getByTestId("guida-salvati").getAttribute("href") === "/mappa?vista=salvati", "profilo: ogni numero apre la mappa sui salvati filtrati");
       const raccolte = await p.getByTestId("raccolta").allTextContents();
       ok(raccolte.length === 4 && raccolte[0].includes("Con amici") && raccolte[0].includes("3 locali") && raccolte[1].includes("Romantico") && !raccolte.some((t) => /Da provare|Già visitato/.test(t)), `profilo: raccolte = tag dell'utente con il numero, senza i due stati (${raccolte.join(" | ")})`);
       ok(await p.getByTestId("raccolta").filter({ hasText: "Con amici" }).getAttribute("href") === "/raccolte/Con%20amici", "profilo: tocco su una cartella = pagina della raccolta (4.1)");
