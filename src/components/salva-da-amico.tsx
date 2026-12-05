@@ -23,7 +23,11 @@ export default function SalvaDaAmico({ userId, placeId, nome, chi, giaMio }: { u
   useEffect(() => {
     if (!nuovo) return;
     const t = setTimeout(() => setNuovo(null), 5000);
-    return () => clearTimeout(t);
+    // Una barra alla volta (revisore 5/12): un altro salvataggio chiude questa.
+    const chiudi = (e: Event) => { if ((e as CustomEvent<string>).detail !== nuovo) setNuovo(null); };
+    window.addEventListener("mapetite:salva-amico", chiudi);
+    window.dispatchEvent(new CustomEvent("mapetite:salva-amico", { detail: nuovo }));
+    return () => { clearTimeout(t); window.removeEventListener("mapetite:salva-amico", chiudi); };
   }, [nuovo]);
   const annulla = async (id: string) => {
     setNuovo(null);
@@ -41,7 +45,7 @@ export default function SalvaDaAmico({ userId, placeId, nome, chi, giaMio }: { u
   };
   const barra = nuovo && (
     <div role="status" data-testid="salva-amico-annulla-barra" className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-card bg-[#1c1c1e] py-2 pl-4 pr-2 text-sm font-sans text-white shadow-card">
-      <span className="min-w-0 truncate">{nome} nei tuoi Da provare</span>
+      <span className="flex min-w-0 items-baseline gap-1"><span className="min-w-0 truncate">{nome}</span><span className="shrink-0">· Da provare</span></span>
       <button type="button" data-testid="salva-amico-annulla" onClick={() => void annulla(nuovo)} className="min-h-10 shrink-0 rounded-pill px-3 font-display font-semibold text-accent active:opacity-70">
         Annulla
       </button>

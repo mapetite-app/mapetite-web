@@ -14649,7 +14649,7 @@ if (fakeUser) {
   righe = [{ id: "riga-nuova-3" }];
   await box.nth(2).getByTestId("salva-amico").click();
   await fp.getByTestId("salva-amico-annulla").waitFor({ timeout: 4000 }).catch(() => {});
-  ok(((await fp.getByTestId("salva-amico-annulla-barra").textContent().catch(() => "")) ?? "").includes("Nuovo Tre nei tuoi Da provare"), "salva dal feed: barra 'Nuovo Tre nei tuoi Da provare · Annulla'");
+  ok(((await fp.getByTestId("salva-amico-annulla-barra").textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").includes("Nuovo Tre · Da provare"), "salva dal feed: barra 'Nuovo Tre · Da provare · Annulla'");
   await fp.screenshot({ path: `${OUT}/amici-salva-annulla.png`, caret: "initial" });
   await fp.getByTestId("salva-amico-annulla").click();
   await box.nth(2).getByTestId("salva-amico").waitFor({ timeout: 4000 }).catch(() => {});

@@ -34,8 +34,12 @@ export default function RispostaRegalo({ posto, chi }: { posto: string; chi: str
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
     }
-    const w = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-    if (!w) { await navigator.clipboard?.writeText(text).catch(() => {}); setNota("Messaggio copiato"); setTimeout(() => setNota(null), 2500); }
+    // Senza "noopener" nelle opzioni (con quello window.open torna sempre null): si stacca a mano.
+    const w = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    if (w) { w.opener = null; return; }
+    await navigator.clipboard?.writeText(text).catch(() => {});
+    setNota("Messaggio copiato");
+    setTimeout(() => setNota(null), 2500);
   };
   return (
     <>
