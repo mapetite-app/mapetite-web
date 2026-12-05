@@ -18,6 +18,7 @@ import DomandaSettimanale from "@/components/domanda-settimanale";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { isWanted } from "@/lib/tags";
 import HomeAmici from "@/components/home-amici";
+import BetaRicorda from "@/components/beta-ricorda";
 import HomeMappaPubblica from "@/components/home-mappa-pubblica";
 import HomeScoperti from "@/components/home-scoperti";
 
@@ -162,6 +163,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
           <HomeScoperti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} citta={cittaProfilo} gusto={prof.gusto} />
         </Suspense>
 
+        <BetaRicorda flag="amici-home" />
         {amiciHome && (userId || utenteFinto) && (
           <Suspense fallback={null}>
             <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} citta={cittaProfilo} />

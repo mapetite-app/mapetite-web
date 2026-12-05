@@ -57,8 +57,8 @@ export default function IdeeRegalo({ nome, posti }: { nome: string; posti: Posto
                 type="button"
                 data-testid="idee-regalo-manda"
                 onClick={() => void regala(p)}
-                aria-label={`Regala a ${nome} una serata da ${p.name}`}
-                className="mt-3 inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-pill bg-accent px-3 text-[13px] font-display font-semibold text-white active:scale-[0.98]"
+                aria-label={`Ti porto qui: regala a ${nome} ${p.name}`}
+                className="mt-3 inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-pill border border-accent bg-white px-3 text-[13px] font-display font-semibold text-[#c2410c] active:scale-[0.98]"
               >
                 <Gift size={14} aria-hidden /> Ti porto qui
               </button>

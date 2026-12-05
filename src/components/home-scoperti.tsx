@@ -20,7 +20,7 @@ export default async function HomeScoperti({ userId, citta, gusto, inAmici = fal
   return (
     <section data-testid={inAmici ? "amici-scoperti" : "home-scoperti"} aria-labelledby="home-scoperti-titolo" className="mt-8">
       <h2 id="home-scoperti-titolo" className={`${SERIF} ${inAmici ? "text-[24px]" : "text-[28px]"} font-medium leading-none text-text`}>{inAmici ? `Intanto, scoperti a ${dove}` : "Scoperti su Mapetite"}</h2>
-      <p className="mt-1.5 text-xs font-sans text-text-muted">{inAmici ? "Salvati da chi usa Mapetite. Quando segui qualcuno, qui vedi i suoi posti." : `Salvati da chi usa Mapetite a ${dove}. Tu non li hai ancora.`}</p>
+      <p className="mt-1.5 text-xs font-sans text-text-muted">{inAmici ? "Salvati da chi usa Mapetite." : `Salvati da chi usa Mapetite a ${dove}. Tu non li hai ancora.`}</p>
       <div className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
         {posti.map((p) => {
           const meta = [categoryLabel(p.category), quartiereDi(p)].filter(Boolean).join(" · ");

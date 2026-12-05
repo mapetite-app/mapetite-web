@@ -5975,8 +5975,9 @@ else {
     const ha = sp.getByTestId("home-amici");
     const nomi = await ha.getByTestId("card-attivita").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent));
     const di = await ha.getByTestId("card-attivita-di").allTextContents();
-    ok(JSON.stringify(nomi) === '["Bistrot Tortona","Bar Nero","Trattoria del Vicolo","Osteria Milano"]' && di[1] === "di Marco e Giulia",
-      `home: 'Dai tuoi amici' prima la mia città, poi i posti di più amici in una card sola "di Marco e Giulia" (${JSON.stringify(nomi)} ${JSON.stringify(di)})`);
+    const pill = (await ha.getByTestId("card-attivita").nth(1).textContent()) ?? "";
+    ok(JSON.stringify(nomi) === '["Bistrot Tortona","Bar Nero","Trattoria del Vicolo","Osteria Milano"]' && di[1] === "di Marco e Giulia" && pill.includes("✓ Provato da Marco"),
+      `home: 'Dai tuoi amici' prima la mia città, poi i posti di più amici in una card sola "di Marco e Giulia · ✓ Provato da Marco" (${JSON.stringify(nomi)} ${JSON.stringify(di)})`);
     await sp.screenshot({ path: `${OUT}/home-amici-citta.png`, caret: "initial" });
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]); }
   await setSocial(soctx, { ...social, seguo: [] });
@@ -14388,11 +14389,11 @@ if (fakeUser) {
   // "Ti porto qui" manda la pagina del posto con il regalo.
   { const ir = np.getByTestId("idee-regalo");
     const nomi = await ir.getByTestId("idee-regalo-nome").allInnerTexts();
-    ok(await ir.isVisible() && JSON.stringify(nomi) === '["Non per me","Solo suo"]' && (await ir.locator("h2").innerText()).includes("Un regalo per Giulia"), `regalo per un amico: i suoi da provare che non sono già in 'Tu e Giulia' (${JSON.stringify(nomi)})`);
+    ok(await ir.isVisible() && JSON.stringify(nomi) === '["Solo suo"]' && (await ir.locator("h2").innerText()).includes("Un regalo per Giulia"), `regalo per un amico: i suoi da provare che non sono già in 'Tu e Giulia' né bocciati da me (${JSON.stringify(nomi)})`);
     await np.evaluate(() => { window.__condiviso = null; navigator.share = async (d) => { window.__condiviso = d; }; });
     await ir.getByTestId("idee-regalo-manda").first().click();
     const d = await np.evaluate(() => window.__condiviso);
-    ok(d && d.url.endsWith(`/locali/${L(6)}?regalo=porto`) && d.text.startsWith("🎁 Ti porto qui: Non per me"), `regalo per un amico: 'Ti porto qui' manda la pagina del posto con il regalo (${JSON.stringify(d)})`);
+    ok(d && d.url.endsWith(`/locali/${L(7)}?regalo=porto`) && d.text.startsWith("🎁 Ti porto qui: Solo suo"), `regalo per un amico: 'Ti porto qui' manda la pagina del posto con il regalo (${JSON.stringify(d)})`);
     const b = await ir.getByTestId("idee-regalo-manda").first().boundingBox(); const w = await np.evaluate(() => document.documentElement.scrollWidth);
     ok(b != null && b.height >= 40 && w <= 390, `regalo per un amico: tasto da 40px, niente scorrimento (${b && Math.round(b.height)}, ${w})`);
     await ir.scrollIntoViewIfNeeded();
@@ -14417,6 +14418,9 @@ if (fakeUser) {
   ok((await np.getByTestId("noi-due").count()) === 0 && await np.getByTestId("profilo-pubblico").isVisible(), "tu e un amico: senza posti in comune nessuna sezione");
   { const nomi = await np.getByTestId("idee-regalo-nome").allInnerTexts();
     ok(JSON.stringify(nomi) === '["Entrambi Vecchio","Piace a Me","Non per me"]', `regalo per un amico: al massimo 3, dal più vecchio, mai i provati (${JSON.stringify(nomi)})`); }
+  await setN({ profili: [giu], salvati, seguo: [], miei: [], mieiTag: {}, mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } });
+  await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+  ok((await np.getByTestId("idee-regalo").count()) === 0 && await np.getByTestId("profilo-pubblico").isVisible(), "regalo per un amico: solo per chi segui, non sul profilo di uno sconosciuto");
   await nc.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
   await setN({ profili: [giu], salvati, seguo: [], miei: Object.keys(mieiTag), mieiTag });
   await np.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });

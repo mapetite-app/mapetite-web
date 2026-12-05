@@ -57,7 +57,7 @@ export default async function HomeAmici({ userId, citta = null }: { userId: stri
       </div>
       <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {scelti.map((g) => (
-          <PostoCard key={g.riga.place_id} spot={g.riga} verdict={verdetti[g.riga.place_id] ?? null} di={diChi(g.chi.map((p) => p.nome))} />
+          <PostoCard key={g.riga.place_id} spot={g.riga} verdict={verdetti[g.riga.place_id] ?? null} di={diChi(g.chi.map((p) => p.nome))} provatoDa={g.chi.length > 1 ? (g.provato ? g.chi[0].nome : "") : null} />
         ))}
       </div>
     </section>
