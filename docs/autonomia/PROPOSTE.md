@@ -16,6 +16,21 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 5/12/2026 (sabato notte, sessione delle 22:05 — tema: il social che ti avvisa quando serve)
+
+### 117. "Novità per te" in Amici: il parere dell'amico quando serve — FATTA 5/12 notte
+- **Problema:** PROBLEMI 43: il feed Amici è un elenco cronologico; il segnale utile ("Giulia ha provato proprio il posto che volevo provare") si perde tra gli altri salvataggi.
+- **Cosa fa:** in cima ad Amici, al massimo 4 righe degli ultimi 30 giorni: un amico ha provato un tuo Da provare (con «👍 Consigliato» se è piaciuto); un amico vuole provare un posto che a te è piaciuto ("Consiglialo"); chi ha iniziato a seguirti e non ricambi, con "Segui anche tu".
+- **Da dove nasce:** Beli e Instagram hanno una pagina "attività" generica; nessuno incrocia i posti degli amici con la tua lista Da provare.
+- **Valore per l'utente:** decide prima e meglio, col parere di chi conosce. **Per il ristoratore:** il passaparola tra amici diventa misurabile (evento `amici_novita`).
+- **Sforzo:** S. **Costo:** zero Google; una lettura in più (i miei tag).
+
+### 118. Pallino "novità" sulla voce Amici della barra in basso
+- **Problema:** "Novità per te" si vede solo aprendo Amici.
+- **Cosa fa:** un pallino corallo sulla voce Amici quando c'è una novità che non hai ancora visto (ricordato su questo telefono), come Instagram e Beli.
+- **Valore per l'utente:** sa quando vale la pena aprire Amici. **Per il ristoratore:** nessuno diretto.
+- **Sforzo:** S. **Costo:** zero Google; una lettura leggera all'apertura. **Stato proposto:** PRONTA.
+
 ## 5/12/2026 (sabato sera, sessione delle 18:05 — tema: il social diventa una mappa)
 
 ### 116. "La mappa degli amici": tutti i loro posti su una mappa sola — FATTA 5/12 sera

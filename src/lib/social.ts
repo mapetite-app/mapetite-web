@@ -230,6 +230,7 @@ export async function loadFeed(userId: string): Promise<FeedPage> {
 // "La mappa degli amici" (blocco 1 e 2, 5/12, come Mapstr): tutti i posti pubblici di chi segui con le coordinate,
 // non solo gli ultimi 60 del feed. Solo salvati_pubblici (niente lucchetti, niente note): zero chiamate Google.
 export const AMICI_MAPPA_MAX = 500;
+const AMICI_MAPPA_AMICI = 50;
 export async function loadAmiciMappa(userId: string): Promise<{ stato: "ok"; seguiti: PublicProfile[]; salvati: PublicSaved[] } | InArrivo> {
   const ids = await followedIds(userId);
   if (!Array.isArray(ids)) return ids;
@@ -244,15 +245,27 @@ export async function loadAmiciMappa(userId: string): Promise<{ stato: "ok"; seg
     };
   }
   const supabase = await createClient();
-  const [{ data: profili, error: pErr }, { data: salvati, error: sErr }] = await Promise.all([
+  const conPosizione = () => supabase.from("salvati_pubblici").select(SAVED_COLUMNS).not("lat", "is", null).not("lng", "is", null).order("created_at", { ascending: false });
+  // Limite per amico (5/12 notte): con un tetto unico di 500 righe, un amico con 600 salvati nascondeva tutti gli altri.
+  // Ognuno ha la sua parte dei 500 (almeno 10), una lettura per amico, fino a 50 amici: il totale resta entro 500.
+  // Revisore 5/12 notte: una lettura fallita toglie solo quell'amico, non tutta la mappa.
+  // Oltre 50 amici: i primi 50 nell'ordine di followedIds (non i più attivi); da rivedere quando gli utenti crescono.
+  const scelti = ids.slice(0, AMICI_MAPPA_AMICI);
+  const perAmico = Math.max(10, Math.ceil(AMICI_MAPPA_MAX / scelti.length));
+  const [{ data: profili, error: pErr }, letture] = await Promise.all([
     supabase.from("profili_pubblici").select(PROFILE_COLUMNS).in("id", ids),
-    supabase.from("salvati_pubblici").select(SAVED_COLUMNS).in("user_id", ids).not("lat", "is", null).not("lng", "is", null).order("created_at", { ascending: false }).limit(AMICI_MAPPA_MAX),
+    Promise.all(scelti.map((id) => conPosizione().eq("user_id", id).limit(perAmico))),
   ]);
+  const sErr = letture.every((l) => l.error) ? letture[0]?.error ?? null : null;
+  for (const l of letture) if (l.error && !sErr) logMissing("mappa amici (un amico)", l.error);
+  const salvati = letture
+    .flatMap((l) => (l.data as PublicSaved[] | null) ?? [])
+    .sort((x, y) => y.created_at.localeCompare(x.created_at));
   if (pErr || sErr) {
     logMissing("mappa amici", (pErr ?? sErr)!);
     return { stato: "in-arrivo" };
   }
-  return { stato: "ok", seguiti: (profili as PublicProfile[]) ?? [], salvati: ((salvati as PublicSaved[]) ?? []).filter(conPunto) };
+  return { stato: "ok", seguiti: (profili as PublicProfile[]) ?? [], salvati: salvati.filter(conPunto) };
 }
 
 // Verdetto Mapetite dei posti del feed (UUID del locale → verdetto), come fa Places con la sua riga
@@ -567,4 +580,19 @@ export async function gustiConPersone(viewer: string, ids: string[]): Promise<Re
     if (piace(r.tags) && piace(miei)) g.piaciuti++;
   }
   return out;
+}
+
+// I miei tag per posto (UUID del locale → tag), solo i miei salvati (RLS): «Novità» in Amici (5/12 notte) incrocia
+// i posti degli amici con i miei Da provare e i miei provati. Se la lettura fallisce: {} (niente novità sui posti).
+export async function mieiTagPerPosto(viewer: string): Promise<Record<string, string[]>> {
+  const f = await fake();
+  if (f === "in-arrivo") return {};
+  if (f) return { ...Object.fromEntries((f.miei ?? []).map((id) => [id, [] as string[]])), ...(f.mieiTag ?? {}) };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("saved_places").select("place_id, tags").eq("user_id", viewer).limit(2000);
+  if (error) {
+    console.error(`[social] miei tag: ${error.code ?? ""} ${error.message}`);
+    return {};
+  }
+  return Object.fromEntries((data ?? []).map((r) => [r.place_id as string, (r.tags as string[] | null) ?? []]));
 }
