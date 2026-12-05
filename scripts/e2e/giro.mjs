@@ -5965,11 +5965,14 @@ else {
   // 5/12: accesa per tutti. Prima la mia città (Milano), poi i posti scelti da più amici; più amici sullo stesso posto
   // in una card sola, "di Giulia e Marco", chi c'è stato davvero per primo.
   { const MI = (id, user, h, n, name, tags, created_at) => ({ ...sv(user, h, n, id, name, "restaurant", tags, created_at, 45.47, 9.18), address: "Via Tortona 5, 20144 Milano MI, Italy" });
-    await setSocial(soctx, { ...social, seguo: [GIULIA, MARCO], miei: ["44444444-0000-4000-8000-000000000007"], salvati: [
+    // Cookie leggero (sotto i 4 KB): solo quello che serve a questa prova, caratteri codificati solo se servono.
+    const leggero = (v) => soctx.addCookies([{ name: "e2e_social", value: JSON.stringify(v).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
+    const corto = ({ handle, display_name, place_id, name, category, tags, created_at, address, user_id }) => ({ user_id, handle, display_name, place_id, name, category, tags, created_at, address, lat: null, lng: null });
+    await leggero({ profili: [giulia, marco], mio: social.mio, seguo: [GIULIA, MARCO], miei: ["44444444-0000-4000-8000-000000000007"], salvati: [
       ...social.salvati,
       sv(MARCO, "marco", "Marco", "44444444-0000-4000-8000-000000000006", "Bar Nero", "bar", ["Già visitato"], "2026-10-11T18:00:00Z", 41.893, 12.473),
       MI("44444444-0000-4000-8000-000000000009", GIULIA, "giulia.rm", "Giulia", "Bistrot Tortona", ["Da provare"], "2026-09-01T10:00:00Z"),
-    ] });
+    ].map(corto) });
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Milano" })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
     const ha = sp.getByTestId("home-amici");
