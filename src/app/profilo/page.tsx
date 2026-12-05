@@ -1,5 +1,6 @@
 import { createClient, getUser } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
+import { optInServer } from "@/lib/beta-server";
 import Link from "next/link";
 import { BookOpen, CalendarCheck, ChevronDown, EyeOff, ChevronRight, Download, FolderHeart, Globe, History, IdCard, MessageSquareText, Repeat, Send, Settings, SlidersHorizontal, Sparkles, Store, Trophy } from "lucide-react";
 import ProfiloSezione from "@/components/profilo-sezione";
@@ -19,6 +20,7 @@ import { loadMyFollowCounts, loadMyGems, loadMySocial, loadVerdetti, mioInvito }
 import ProfiloPosti, { type PostoPersona } from "@/components/profilo-posti";
 import CondividiLink from "@/components/condividi-link";
 import Avatar from "@/components/avatar";
+import MappaPuntini, { mappaMia } from "@/components/mappa-puntini";
 import RendiPubblica from "@/components/rendi-pubblica";
 import { likedPlaces, recentVisited } from "@/lib/social-view";
 import { topByCity } from "@/lib/classifica";
@@ -324,6 +326,11 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const likedMiei = likedPlaces(mieiPosti, topMiei.flatMap(([, list]) => list.map((p) => p.place_id)));
   const recentMiei = recentVisited(mieiPosti);
   const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
+  // «La mia mappa» a puntini (5/12): da 2 posti con le coordinate.
+  // Bocciata due volte dal revisore il 5/12 (7,5 e 8,0, poi corretta): resta in prova con ?beta=mappa-puntini finché un terzo revisore non dà 8,5.
+  const puntiniAccesi = optInServer("mappa-puntini", (await searchParams).beta, (await cookies()).get("mapetite.beta")?.value);
+  const laMiaMappa = puntiniAccesi ? mappaMia(mieiPosti.map((p) => ({ lat: p.lat, lng: p.lng, address: p.address, visitato: p.tags.includes(STATE_DONE) }))) : null;
+  const conMappa = laMiaMappa != null;
   const verdettiMiei = mieiPosti.length ? await loadVerdetti([...likedMiei, ...recentMiei, ...wantMiei].map((p) => p.place_id)) : {};
   const posto = (p: (typeof mieiPosti)[number]): PostoPersona => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: p.tags, soloPerMe: soloPerMe.has(p.place_id), note: p.note });
   const raccolteMie = summarizeCollections(mieiPosti).map((c) => ({ name: c.name, count: c.count, href: savedHref({ tag: c.name }) }));
@@ -414,18 +421,23 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
         </div>
         {/* La mia guida: numeri toccabili, ognuno apre la mappa sui salvati già filtrati. */}
         <nav aria-label="La mia guida" data-testid="guida-contatori" className="-ml-1 mt-1 flex flex-wrap items-center text-[13px] text-text-muted">
-          {counters.map((c, i) => (
-            <Link
-              key={c.id}
-              href={c.href}
-              data-testid={`guida-${c.id}`}
-              className="flex min-h-11 items-center gap-1 px-1 active:opacity-70"
-            >
-              <span className="font-semibold text-text">{c.value}</span>
-              <span className="lowercase">{c.label}</span>
-              {i < counters.length - 1 && <span aria-hidden className="pl-1 text-[#c3cbcb]">·</span>}
-            </Link>
-          ))}
+          {counters.map((c, i) => {
+            const corpo = (
+              <>
+                <span className="font-semibold text-text">{c.value}</span>
+                <span className="lowercase">{c.label}</span>
+                {i < counters.length - 1 && <span aria-hidden className="pl-1 text-[#c3cbcb]">·</span>}
+              </>
+            );
+            // Revisore 5/12: con «La mia mappa» sotto, «N salvati» non apre la stessa mappa una seconda volta.
+            return c.id === "salvati" && conMappa ? (
+              <span key={c.id} data-testid={`guida-${c.id}`} className="flex min-h-11 items-center gap-1 px-1">{corpo}</span>
+            ) : (
+              <Link key={c.id} href={c.href} data-testid={`guida-${c.id}`} className="flex min-h-11 items-center gap-1 px-1 active:opacity-70">
+                {corpo}
+              </Link>
+            );
+          })}
         </nav>
         {/* Una sola azione forte (2/12): condividere la propria mappa. Da privato, la stessa riga porta all'interruttore. */}
         {!("stato" in social) && mieiPosti.length > 0 && (
@@ -448,6 +460,15 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
           Era una tessera con il numero in "Le mie cose". Senza prenotazioni in arrivo non c'è. */}
       <ProfiloPrenotazioni />
       {senzaGusto && mieiPosti.length > 0 && cardGusto}
+      {/* La mia mappa a puntini (5/12): la forma dei miei posti, senza Mapbox; tocco → la mappa vera. */}
+      {laMiaMappa && (
+        <MappaPuntini
+          mappa={laMiaMappa}
+          href={savedHref()}
+          provati={laMiaMappa.punti.filter((p) => p.visited).length}
+          daProvare={laMiaMappa.punti.filter((p) => !p.visited).length}
+        />
+      )}
       {/* I miei posti (2/12): la cosa principale del profilo. */}
       {mieiPosti.length > 0 ? (
         <div className="-mx-4 -mt-2 mb-6">

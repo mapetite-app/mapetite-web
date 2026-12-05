@@ -3715,7 +3715,16 @@ else {
       gusto: { gusto: { v: 2, zone: ["Trastevere"], su: ["trattoria", "enoteca"], giu: ["gourmet"], scoperta: "chicche" }, cuisines: ["romana_laziale"], occasions: ["cena_romantica"], atmospheres: ["intima"], price_range: "€€" },
     };
     await sctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify(profilo)), url: BASE }]);
+    // «La mia mappa» a puntini spenta per tutti (bocciata due volte il 5/12): senza ?beta niente card e «N salvati» resta un link.
     await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+    ok((await p.getByTestId("mappa-puntini").count()) === 0 && (await p.getByTestId("guida-salvati").getAttribute("href")) === "/mappa?vista=salvati", "profilo: «La mia mappa» a puntini spenta per tutti, «N salvati» apre la mappa");
+    await p.goto(`${BASE}/profilo?beta=mappa-puntini`, { waitUntil: "networkidle" });
+    // La mia mappa a puntini (5/12): Roma (4 posti), "+2 altrove" (Milano), 2 provati in corallo; apre la mappa sui salvati; zero Mapbox.
+    { const mp = p.getByTestId("mappa-puntini");
+      const pall = await mp.locator("circle").evaluateAll((cs) => cs.map((c) => c.getAttribute("data-visitato")).join(""));
+      ok(await mp.isVisible() && (await mp.getAttribute("href")) === "/mappa?vista=salvati" && (await p.getByTestId("mappa-puntini-citta").innerText()) === "Roma · +2 altrove" && pall.length === 4 && pall.split("1").length - 1 === 1 && (await mp.locator("img, canvas").count()) === 0, `profilo: «La mia mappa» a puntini di Roma, +2 altrove, apre la mappa (${pall})`); }
+    // Accesa con ?beta solo per il controllo sopra: il telefono la ricorda, quindi si rispegne per il resto del giro.
+    await p.goto(`${BASE}/profilo?beta=-mappa-puntini`, { waitUntil: "networkidle" });
     const guida = p.getByTestId("guida-contatori");
     if (!(await guida.isVisible())) ok(false, "profilo: numeri della guida in cima (Salvati · Da provare · Ci sono stato)");
     else {
@@ -6037,6 +6046,12 @@ else {
   await sp.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
   ok((await sp.getByRole("heading", { level: 1 }).textContent()) === "Giulia" && await sp.getByText("@giulia.rm").isVisible() && await sp.getByTestId("profilo-bio").isVisible(), "profilo pubblico: nome, @nome e bio");
   ok((await sp.title()) === "Giulia (@giulia.rm) · Mapetite", `profilo pubblico: titolo per l'anteprima (${await sp.title()})`);
+  // Anteprima del link della mappa (5/12): immagine 1200×630 col nome e i puntini; profilo inesistente → card generica, mai errore.
+  { const og = await sp.locator('meta[property="og:image"]').getAttribute("content");
+    const img = og ? await sp.request.get(og.replace(/^https?:\/\/[^/]+/, BASE)) : null;
+    const buf = img ? await img.body() : Buffer.alloc(0);
+    const nessuno = await sp.request.get(`${BASE}/u/nessuno.qui/opengraph-image`);
+    ok(!!og && og.includes("/u/giulia.rm/opengraph-image") && img?.status() === 200 && img.headers()["content-type"] === "image/png" && buf.length > 15000 && buf.readUInt32BE(16) === 1200 && buf.readUInt32BE(20) === 630 && nessuno.status() === 200, `profilo pubblico: anteprima del link con la mappa a puntini (${img?.status()}, ${buf.length} byte, generica ${nessuno.status()})`); }
   // Revisore 14/11 (secondo giro): i numeri in una riga di testo, non più 4 caselle.
   { const n = async (id) => (await sp.getByTestId(`numero-${id}`).textContent())?.replace("·", "").replace(/\s+/g, " ").trim();
     const righe = Math.round(((await sp.getByTestId("profilo-numeri").boundingBox())?.height ?? 99) / 20);
@@ -6185,6 +6200,10 @@ else {
     await soctx.route("**/rest/v1/saved_places**", (r) => r.fulfill({ json: [] }));
     await setSocial(soctx, social);
     await sp.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" }); }
+  // 5/12: il primo tocco su "Segui già" chiede conferma ("Smetti?"), senza cancellare niente.
+  await sp.getByTestId("segui").click();
+  await sp.getByTestId("segui").getByText("Smetti?").waitFor({ timeout: 4000 }).catch(() => {});
+  ok((await sp.getByTestId("segui").getAttribute("data-conferma")) === "1" && !follows.some((f) => f.method === "DELETE") && (await sp.getByTestId("segui").getAttribute("aria-pressed")) === "true", "smetti di seguire: il primo tocco chiede «Smetti?» e non cancella");
   await sp.getByTestId("segui").click();
   await sp.getByTestId("segui").getByText("Segui", { exact: true }).waitFor({ timeout: 4000 }).catch(() => {});
   ok(follows.some((f) => f.method === "DELETE" && f.url.includes(`follower_id=eq.${ME}`) && f.url.includes(`followed_id=eq.${GIULIA}`)) && (await sp.getByTestId("segui").getAttribute("aria-pressed")) === "false", "smetti di seguire: cancella solo il proprio follow");
@@ -8479,6 +8498,12 @@ else {
     ok((await g.getByTestId("posto-persona-verdetto").allTextContents()).join("|") === "Carbonara seria, conto onesto.", "raccolta condivisa: il verdetto Mapetite sotto il posto che ce l'ha");
     ok(await g.getByTestId("condividi-raccolta-pubblica").isVisible() && !(await g.content()).includes("Il tavolo"), "raccolta condivisa: pulsante Condividi, nessuna nota privata");
     await g.screenshot({ path: `${OUT}/47-raccolta-condivisa.png`, caret: "initial" });
+    // Anteprima del link della raccolta (5/12): immagine 1200×630; raccolta inesistente → card generica.
+    { const og = await g.locator('meta[property="og:image"]').getAttribute("content");
+      const img = og ? await g.request.get(og.replace(/^https?:\/\/[^/]+/, BASE)) : null;
+      const buf = img ? await img.body() : Buffer.alloc(0);
+      const vuota = await g.request.get(`${BASE}/u/giulia.rm/raccolte/Nessuna/opengraph-image`);
+      ok(!!og && og.includes("/u/giulia.rm/raccolte/Romantico/opengraph-image") && img?.status() === 200 && buf.length > 15000 && buf.readUInt32BE(16) === 1200 && vuota.status() === 200, `raccolta condivisa: anteprima del link con la mappa a puntini (${img?.status()}, ${buf.length} byte)`); }
     await g.goto(`${BASE}/u/giulia.rm/raccolte/Segreta`, { waitUntil: "networkidle" });
     ok(await g.getByTestId("raccolta-pubblica-non-trovata").isVisible(), "raccolta condivisa: nome inesistente → 'non disponibile'");
     // Revisore 8/11: con due città ognuna ha il suo N.1 (la posizione è per città, non nella fila delle card).
