@@ -203,6 +203,14 @@ export default function AmiciMappa({ userId, posti, amici: amiciIniziali, citta,
           language="it"
           attributionControl={false}
           onClick={() => setScelto(null)}
+          // Spostata a mano (revisore 5/12): "inquadrati" sono i posti in vista, la pillola conta solo quelli fuori.
+          onMoveEnd={(e) => {
+            if (!(e as { originalEvent?: unknown }).originalEvent) return;
+            const b = e.target.getBounds();
+            if (!b) return;
+            const dentro = visibili.filter((p) => b.contains([p.lng, p.lat]));
+            if (dentro.length > 0) setZona(new Set(dentro.map((p) => p.id)));
+          }}
         >
           {visibili.map((p) => {
             const stati = p.chi.some((c) => c.provato);
