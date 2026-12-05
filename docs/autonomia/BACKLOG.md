@@ -46,6 +46,15 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
 
+## SESSIONE DI SABATO 5/12 (10:05) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 717 su 45.000 (2%). Esito della #240 (Dai tuoi amici per tutti, 107, 113, 114, Annulla): **VALIDATA**. Produzione: 7 utenti, 0 accessi in 7 giorni, 46 locali nel catalogo, 36 salvati.
+- **Blocco 1 — anteprima del link della mia mappa:** chi riceve `/u/<nome>` su WhatsApp vede «La mappa di Giulia», @nome e città, provati e da provare, i tipi di posto preferiti e la mappa a puntini (corallo provati, bianco da provare). Niente Mapbox, niente foto Google, nessun nome di locale. Profilo privato o inesistente: card generica.
+- **Blocco 1 — anteprima del link di una raccolta:** «“Romantici”, la raccolta di Giulia», quanti posti, i primi due nomi, la mappa a puntini.
+- **Blocco 1 — «La mia mappa» nel profilo:** card con la forma dei miei posti nella città dove ne ho di più, «+N altrove», un tocco apre la mappa vera sui salvati. Zero aperture Mapbox.
+- **Minore — «Segui già»:** il primo tocco chiede «Smetti?» per 4 secondi, il secondo toglie il follow.
+- **CEO chiude:** seconda sessione del 5/12, niente ricerche web (fatte alle 03:05). Ricerche Google vere: 0.
+- **Prossima sessione (in ordine):** (0) `scripts/admin/segnalazioni-aperte.mjs`, `scripts/admin/mapbox-uso.mjs`. (1) «Persone che potresti conoscere» ordinate per gusti in comune. (2) Minori del revisore del 5/12 mattina (vedi PR). (3) Scoperti con funzione SQL e cache. (4) In /mappa `segnalaSalvato` anche sul posto già salvato (23505).
+
 ## SESSIONE DI SABATO 5/12 (03:05) — CEO apre e chiude
 - **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 717 su 45.000 (2%). Esito della #239 (Prenota col canale scelto, 111, 112, invito alla mappa visibile): **VALIDATA**. Produzione: 7 utenti, 0 profili pubblici, 0 persone seguite, 0 accessi in 7 giorni.
 - **Blocco 2 — "Dai tuoi amici" accesa per tutti:** prima i posti della tua città, poi quelli scelti da più amici (una card sola, "di Marco e Giulia" / "di Giulia e altri 2"), poi i provati. Si spegne con `?beta=-amici-home`.
