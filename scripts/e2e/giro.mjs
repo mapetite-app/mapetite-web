@@ -8489,6 +8489,12 @@ else {
     ok((await g.getByTestId("posto-persona-verdetto").allTextContents()).join("|") === "Carbonara seria, conto onesto.", "raccolta condivisa: il verdetto Mapetite sotto il posto che ce l'ha");
     ok(await g.getByTestId("condividi-raccolta-pubblica").isVisible() && !(await g.content()).includes("Il tavolo"), "raccolta condivisa: pulsante Condividi, nessuna nota privata");
     await g.screenshot({ path: `${OUT}/47-raccolta-condivisa.png`, caret: "initial" });
+    // Anteprima del link della raccolta (5/12): immagine 1200×630; raccolta inesistente → card generica.
+    { const og = await g.locator('meta[property="og:image"]').getAttribute("content");
+      const img = og ? await g.request.get(og.replace(/^https?:\/\/[^/]+/, BASE)) : null;
+      const buf = img ? await img.body() : Buffer.alloc(0);
+      const vuota = await g.request.get(`${BASE}/u/giulia.rm/raccolte/Nessuna/opengraph-image`);
+      ok(!!og && og.includes("/u/giulia.rm/raccolte/Romantico/opengraph-image") && img?.status() === 200 && buf.length > 15000 && buf.readUInt32BE(16) === 1200 && vuota.status() === 200, `raccolta condivisa: anteprima del link con la mappa a puntini (${img?.status()}, ${buf.length} byte)`); }
     await g.goto(`${BASE}/u/giulia.rm/raccolte/Segreta`, { waitUntil: "networkidle" });
     ok(await g.getByTestId("raccolta-pubblica-non-trovata").isVisible(), "raccolta condivisa: nome inesistente → 'non disponibile'");
     // Revisore 8/11: con due città ognuna ha il suo N.1 (la posizione è per città, non nella fila delle card).
