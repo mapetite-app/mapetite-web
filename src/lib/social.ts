@@ -249,6 +249,7 @@ export async function loadAmiciMappa(userId: string): Promise<{ stato: "ok"; seg
   // Limite per amico (5/12 notte): con un tetto unico di 500 righe, un amico con 600 salvati nascondeva tutti gli altri.
   // Ognuno ha la sua parte dei 500 (almeno 10), una lettura per amico, fino a 50 amici: il totale resta entro 500.
   // Revisore 5/12 notte: una lettura fallita toglie solo quell'amico, non tutta la mappa.
+  // Oltre 50 amici: i primi 50 nell'ordine di followedIds (non i più attivi); da rivedere quando gli utenti crescono.
   const scelti = ids.slice(0, AMICI_MAPPA_AMICI);
   const perAmico = Math.max(10, Math.ceil(AMICI_MAPPA_MAX / scelti.length));
   const [{ data: profili, error: pErr }, letture] = await Promise.all([

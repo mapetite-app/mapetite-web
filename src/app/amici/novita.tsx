@@ -103,7 +103,7 @@ export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; view
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14px] leading-snug text-text">
                     {n.tipo === "provato" ? (
-                      <><b className="font-semibold">{chi}</b> ha provato <b className="font-semibold">{s.name}</b>, è nei tuoi Da provare</>
+                      <><b className="font-semibold">{chi}</b> ha provato <b className="font-semibold">{s.name}</b>: è nei tuoi Da provare</>
                     ) : (
                       <><b className="font-semibold">{chi}</b> vuole provare <b className="font-semibold">{s.name}</b>: a te è piaciuto</>
                     )}

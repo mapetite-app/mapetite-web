@@ -104,7 +104,7 @@ function CardMappaAmici({ punti, citta, totale }: { punti: Punto[]; citta: strin
         </g>
         {/* I puntini in un quadrato al centro: proporzioni vere (puntiMappa), la striscia fa da sfondo. */}
         {punti.map((p, i) => (
-          <circle key={i} cx={W / 2 + (p.x - 0.5) * H} cy={p.y * H} r={p.visited ? 6.5 : 5.5} fill={p.visited ? "#ff6b4a" : "#1a3c40"} stroke="#ffffff" strokeWidth={2} />
+          <circle key={i} cx={W / 2 + (p.x - 0.5) * H} cy={12 + p.y * (H - 24)} r={p.visited ? 6.5 : 5.5} fill={p.visited ? "#ff6b4a" : "#1a3c40"} stroke="#ffffff" strokeWidth={2} />
         ))}
       </svg>
       <span className="flex flex-1 flex-col justify-between p-3.5">
@@ -113,9 +113,9 @@ function CardMappaAmici({ punti, citta, totale }: { punti: Punto[]; citta: strin
           <span data-testid="home-amici-mappa-sotto" className="mt-0.5 block truncate text-[13px] text-text-muted">{sotto}</span>
         </span>
         <span className="mt-2 flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2.5 whitespace-nowrap text-[12px] text-[#33373d]">
+          <span className="flex min-w-0 items-center gap-2.5 whitespace-nowrap text-[12px] text-[#33373d] max-[359px]:invisible">
             {provati && <span className="flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-full bg-accent" />provati</span>}
-            {daProvare && <span className="flex items-center gap-1 max-[359px]:hidden"><span aria-hidden className="h-2 w-2 rounded-full bg-brand" />da provare</span>}
+            {daProvare && <span className="flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-full bg-brand" />da provare</span>}
           </span>
           <span className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-pill bg-brand px-3.5 text-[13px] font-display font-semibold text-white">Apri ›</span>
         </span>
