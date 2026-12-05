@@ -12,6 +12,7 @@ import ProfiloPosti from "@/components/profilo-posti";
 import { OPINION_DISLIKE } from "@/lib/tags";
 import { MAX_POSTI_PROFILO, loadProfilePage, loadScopritori, loadVerdetti, myPlaceIds, myTagsFor } from "@/lib/social";
 import NoiDue from "@/components/noi-due";
+import IdeeRegalo from "@/components/idee-regalo";
 import { ScopritoreBadge } from "@/components/scopritore";
 import { personName, profileMapPath, profilePath } from "@/lib/handle";
 import { contaStati, gustiInComune, likedPlaces, mapSpots, noiDue, plural, publicCollections, recentVisited, topTypes } from "@/lib/social-view";
@@ -117,6 +118,11 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
   const insieme = inComune.length > 0 ? noiDue(places, mieiTag) : [];
   // "Gusti in comune" (proposta 109): solo da 5 posti salvati tutti e due in su.
   const comune = gustiInComune(places, mieiTag);
+  // "Un regalo per Giulia" (proposta 107): i suoi "da provare" più vecchi, tolti quelli già in "Tu e Giulia". Solo per chi
+  // guarda con l'accesso il profilo di un altro; l'ordine si decide qui, le date non vanno al telefono.
+  const inNoiDue = new Set(insieme.map((p) => p.place_id));
+  // Revisore 5/12: solo per chi segui (non per un creator o uno sconosciuto) e mai sui posti che hai segnato "Non fa per me".
+  const regali = viewer && !isMe && iFollow ? [...want].filter((p) => !inNoiDue.has(p.place_id) && !mieiTag[p.place_id]?.includes(OPINION_DISLIKE)).sort((a, b) => a.created_at.localeCompare(b.created_at)).slice(0, 3) : [];
   const scopritore = scopritori?.find((s) => s.id === profile.id && s.gemme > 0) ?? null;
   // Posizione in classifica PER CITTÀ (1, 2, 3): il numero sulla card c'è solo se viene da qui.
   const perCitta = ranks
@@ -229,6 +235,9 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
           raccolte={collections.map((c) => ({ ...c, href: publicCollectionPath(profile.handle, c.name) }))}
         />
       )}
+
+      {/* Revisore 5/12: dopo i suoi posti, il profilo si apre sulla persona. */}
+      <IdeeRegalo nome={name.split(/\s+/)[0]} posti={regali.map((p) => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address }))} />
 
       {!viewer && <InvitoMapetite returnPath={path} />}
     </main>

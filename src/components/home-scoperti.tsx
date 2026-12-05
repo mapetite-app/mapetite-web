@@ -10,16 +10,17 @@ import type { MappaGusto } from "@/lib/mappa-gusto";
 // il verdetto in corsivo, come nei Salvati. Meno di 2 posti: la sezione non c'è (una card sola sembra un errore).
 const SERIF = "font-[family-name:var(--font-newsreader)]";
 
-export default async function HomeScoperti({ userId, citta, gusto }: { userId: string | null; citta: string | null; gusto: MappaGusto | null }) {
+// Proposta 113 (5/12): la stessa sezione in Amici quando non segui nessuno, così la pagina non è mai vuota.
+export default async function HomeScoperti({ userId, citta, gusto, inAmici = false }: { userId: string | null; citta: string | null; gusto: MappaGusto | null; inAmici?: boolean }) {
   // Revisore 3/12: senza città nel profilo niente sezione (a chi è a Milano non si mostra Roma); solo con l'accesso.
   if (!userId || (citta !== "Roma" && citta !== "Milano")) return null;
   const dove = citta;
   const posti = await loadScoperti(userId, dove, gusto);
   if (posti.length < 2) return null;
   return (
-    <section data-testid="home-scoperti" aria-labelledby="home-scoperti-titolo" className="mt-8">
-      <h2 id="home-scoperti-titolo" className={`${SERIF} text-[28px] font-medium leading-none text-text`}>Scoperti su Mapetite</h2>
-      <p className="mt-1.5 text-xs font-sans text-text-muted">Salvati da chi usa Mapetite a {dove}. Tu non li hai ancora.</p>
+    <section data-testid={inAmici ? "amici-scoperti" : "home-scoperti"} aria-labelledby="home-scoperti-titolo" className="mt-8">
+      <h2 id="home-scoperti-titolo" className={`${SERIF} ${inAmici ? "text-[24px]" : "text-[28px]"} font-medium leading-none text-text`}>{inAmici ? `Intanto, scoperti a ${dove}` : "Scoperti su Mapetite"}</h2>
+      <p className="mt-1.5 text-xs font-sans text-text-muted">{inAmici ? "Salvati da chi usa Mapetite." : `Salvati da chi usa Mapetite a ${dove}. Tu non li hai ancora.`}</p>
       <div className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
         {posti.map((p) => {
           const meta = [categoryLabel(p.category), quartiereDi(p)].filter(Boolean).join(" · ");

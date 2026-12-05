@@ -389,3 +389,12 @@ Ultimo aggiornamento: 1/12/2026.
 - **OGGI nell'app (4/12):** ogni richiesta partita dalla scheda (WhatsApp, telefono, sito) finisce in "Le mie prenotazioni"; da stanotte la prossima è in cima al profilo come un appuntamento (giorno, ora, persone, "Prenotato" o "In attesa di conferma"), con "Portami lì" e "Chiama" il giorno stesso.
 - **DAVVERO, in futuro:** promemoria push il giorno prima (DA-FARE 8), "Non vado più" con il messaggio già scritto (c'è già) e, coi locali verificati, la conferma che arriva dal locale invece che dalla persona.
 - **Primo passo:** fatto stanotte (prossimo tavolo nel profilo); poi proposta 112.
+
+
+## 45. "Apro Amici il primo giorno e non c'è niente: non seguo nessuno, nessuno mi segue, e chiudo" — 5/12 (CEO che chiude)
+- **Chi lo ha:** il cliente nuovo (e Mapetite: chi trova una pagina vuota non torna).
+- **Quanto pesa:** in produzione al 5/12: 7 utenti, 0 profili pubblici, 0 persone seguite, 0 accessi negli ultimi 7 giorni (lettura del database). Le app simili tappano il buco in due modi: Beli chiede di invitare 4 persone prima di entrare, con un messaggio già scritto ([Demand Curve](https://www.demandcurve.com/newsletters/growth-newsletter-285)); Appetite e Zest mettono nel feed anche creator e una pagina "Per te", così non è mai vuoto ([TechCrunch](https://techcrunch.com/2026/06/10/zest-launches-a-restaurant-discovery-app-powered-by-where-people-actually-eat/)).
+- **OGGI nell'app (5/12):** "Dai tuoi amici" in home accesa per tutti (prima la tua città); sul profilo di un amico "🎁 Un regalo per Giulia"; in Amici invito con link e rubrica.
+- **DAVVERO, in futuro:** Amici non è mai vuota: con zero seguiti mostra i passi per iniziare (mappa visibile, 3 inviti col messaggio pronto) e i posti Scoperti della tua città (proposta 113).
+- **Primo passo:** Lorenzo rende pubblica la sua mappa e la manda a 3 amici (DA-FARE 16); team proposta 113.
+

@@ -2,6 +2,32 @@
 
 Bilancio della settimana, scritto dalla prima sessione del sabato (regola del team gstack). Fonti: `git log` di `main`, PR, `BACKLOG.md`, database di produzione.
 
+## Settimana 28/11–4/12 (scritta sabato 5/12 alle 03:40, sessione delle 03:05)
+
+### Cosa è stato fatto
+- **In produzione (PR #209–#239):** 92 "Il locale dice: senza glutine", 94 "Chi viene?", 97 "Aperto a Natale?", 101 "Il giorno vuoto", 102 "Gennaio leggero", 103 "Anche alla carta", 105 "Ti porto qui", tetto Mapbox fisso (45.000 al mese). Dal 2/12, dopo il messaggio di Lorenzo ("lavoriamo a vuoto"): profilo = la mia mappa, seguaci e seguiti, "Tu e un amico", 108 👍 degli amici, 109 Gusti in comune, Scoperti su Mapetite, Salva tutta la lista, I prossimi tavoli, ＋ Salva dal feed, Prenota col canale scelto, 111 "Ci andiamo?", 112 "Ti hanno risposto?", invito a rendere visibile la mappa.
+- **Spente:** 91 "Per chi è celiaco", 95 "Per le tavolate" (bocciate due volte), "Dai tuoi amici" (accesa oggi).
+
+### Cosa è andato
+- **Dal 2/12 una sessione = una o due cose che si vedono**, tutte nei tre blocchi di Lorenzo. Voti tra 8,5 e 8,7, nessun revert.
+- **Mapbox sotto controllo:** 717 aperture a dicembre (2%), contro 65.000 a novembre.
+
+### Cosa non è andato
+1. **Terza settimana senza nessuno.** Produzione al 5/12: 7 utenti, 0 nuovi, 0 accessi, 0 salvati negli ultimi 7 giorni; **0 profili pubblici e 0 persone seguite**. Tutto il blocco social funziona solo con i dati finti del giro.
+2. **Il 28/11–1/12 è andato su proposte stagionali o di nicchia** (91, 95, 97, 101–103): Lorenzo l'ha notato ("non vedo progressi"). Il 95 ha avuto dieci revisori.
+3. **App Store fermo dal 23/11** (iscrizione Apple, DA-FARE 14) e **credito Anthropic a zero dal 28/11** (DA-FARE 00): senza AI il verdetto non compare sui locali nuovi.
+
+### 3 cambi per la settimana dopo
+- **Il social deve partire con persone vere:** in cima al messaggio di ogni sessione la DA-FARE 16 (Lorenzo rende pubblica la sua mappa e la manda a 3 amici). Senza, niente di quello che costruiamo si vede.
+- **Niente funzioni nuove che restano spente:** se una voce viene bocciata due volte, si toglie la parte che non passa e si unisce il resto acceso.
+- **Ogni sessione controlla in produzione la schermata cambiata con un account vero** (non solo il giro finto), con screenshot in PR.
+
+### Revisione dei documenti del team
+- **`PROPOSTE.md`:** 94–112 nuove; fatte 94, 97, 101–103, 105, 108–112; oggi la 107. Restano a Lorenzo 104 (caparra), 106 (buono regalo), 70, 93.
+- **`COMPETITOR.md`:** aggiornato fino al 4/12 (Corner con prenotazioni ed eventi nei piani, Beli fermo).
+- **`PROBLEMI.md`:** fino al 44 (richieste di prenotazione senza risposta). Il più urgente resta il 43: il social parte vuoto.
+- **`PARTNER.md`:** nessun contatto partito, giusto così; bozze per TheFork, Quandoo, AIC pronte per Lorenzo.
+
 ## Settimana 21–27/11 (scritta sabato 28/11 alle 04:00, sessione delle 03:05)
 
 ### Cosa è stato fatto
