@@ -14602,7 +14602,9 @@ if (fakeUser) {
   await fc.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
   let corpo = null;
   let rispondi = 201;
-  await fc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { corpo = r.request().postDataJSON(); return r.fulfill({ status: rispondi, json: rispondi === 201 ? [] : { code: "XX", message: "no" } }); } return r.fulfill({ json: [] }); });
+  let righe = [];
+  let cancellata = null;
+  await fc.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { corpo = r.request().postDataJSON(); return r.fulfill({ status: rispondi, json: rispondi === 201 ? righe : { code: "XX", message: "no" } }); } if (r.request().method() === "DELETE") { cancellata = decodeURIComponent(r.request().url()); return r.fulfill({ status: 204, body: "" }); } return r.fulfill({ json: [] }); });
   await fc.route("**/rest/v1/**", (r) => r.fallback());
   const ferr = [];
   const GIU = "00000000-0000-4000-8000-00000000f401";
@@ -14638,6 +14640,16 @@ if (fakeUser) {
   const r = Array.isArray(corpo) ? corpo[0] : corpo;
   ok(!!r && r.place_id === L(2) && r.tags?.join("|") === "Da provare" && r.consigliato_da === "Giulia" && r.user_id === "00000000-0000-0000-0000-000000000001" && await box.nth(1).getByTestId("salva-amico-fatto").isVisible(), `salva dal feed: salvato tra i Da provare, consigliato da Giulia (${JSON.stringify(r).slice(0, 160)})`);
   ok(fp.url().endsWith("/amici"), "salva dal feed: il tocco su '+' non apre il locale");
+  ok((await fp.getByTestId("salva-amico-annulla-barra").count()) === 0, "salva dal feed: senza una riga nuova (c'era già) niente 'Annulla'");
+  // Minore del 4/12: "Annulla" per 5 secondi, cancella solo la riga appena creata.
+  righe = [{ id: "riga-nuova-3" }];
+  await box.nth(2).getByTestId("salva-amico").click();
+  await fp.getByTestId("salva-amico-annulla").waitFor({ timeout: 4000 }).catch(() => {});
+  ok(((await fp.getByTestId("salva-amico-annulla-barra").textContent().catch(() => "")) ?? "").includes("Nuovo Tre nei tuoi Da provare"), "salva dal feed: barra 'Nuovo Tre nei tuoi Da provare · Annulla'");
+  await fp.screenshot({ path: `${OUT}/amici-salva-annulla.png`, caret: "initial" });
+  await fp.getByTestId("salva-amico-annulla").click();
+  await box.nth(2).getByTestId("salva-amico").waitFor({ timeout: 4000 }).catch(() => {});
+  ok(!!cancellata && cancellata.includes("id=eq.riga-nuova-3") && cancellata.includes("user_id=eq.00000000-0000-0000-0000-000000000001") && await box.nth(2).getByTestId("salva-amico").isVisible() && (await fp.getByTestId("salva-amico-annulla-barra").count()) === 0, `salva dal feed: 'Annulla' toglie solo la riga appena creata e rimette il '+' (${cancellata})`);
   ok(ferr.length === 0, `salva dal feed: nessun errore nella pagina (${ferr.join(" | ").slice(0, 200)})`);
   await fc.close();
 }
