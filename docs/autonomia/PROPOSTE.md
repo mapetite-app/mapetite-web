@@ -16,6 +16,31 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 5/12/2026 (sabato, CEO che chiude — tema: il primo giorno del social, e il regalo che diventa una serata)
+
+### 113. "Inizia da qui" in Amici quando non segui nessuno
+- **Problema:** `PROBLEMI.md`, 45.
+- **Cosa fa:** in Amici, con zero persone seguite, al posto del feed vuoto tre passi con la spunta: "Fai vedere la tua mappa" (foglio già fatto), "Invita 3 amici" (messaggio già scritto con il link della tua mappa), "Segui chi è già qui" (persone pubbliche della tua città); sotto, gli Scoperti della tua città, così la pagina non è mai vuota.
+- **Da dove nasce:** Beli fa invitare 4 persone prima di entrare ([Demand Curve](https://www.demandcurve.com/newsletters/growth-newsletter-285)); Appetite e Zest riempiono il feed con creator e "Per te" ([TechCrunch](https://techcrunch.com/2026/06/10/zest-launches-a-restaurant-discovery-app-powered-by-where-people-actually-eat/)). Noi senza cancello: si entra subito, i passi aiutano.
+- **Valore per l'utente:** sa cosa fare il primo giorno. **Per il ristoratore:** nessuno diretto (più persone = più domanda).
+- **Sforzo:** S. **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+
+### 114. "Ci sto! Quando?" sulla pagina del regalo
+- **Problema:** `PROBLEMI.md`, 42 e 43: il regalo "Ti porto qui" arriva, ma la risposta torna su WhatsApp a voce e la serata non si fissa.
+- **Cosa fa:** chi apre il link con "🎁 Ti porto qui" vede sotto due tocchi: "Ci sto! Quando?" (risposta già scritta, con due date da scegliere) e "Salvalo" (Da provare, "regalato da").
+- **Da dove nasce:** nessuno dei siti di buoni ([Winedering](https://www.winedering.com/it/gift/esperienze-da-regalare-a-natale), Holidoit) lega il regalo al giorno della cena.
+- **Valore per l'utente:** dal regalo al tavolo prenotato. **Per il ristoratore:** un tavolo da 2 già deciso.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+
+### 115. Accesso con invito per il gruppo di prova (stile Beli)
+- **Problema:** `PROBLEMI.md`, 45.
+- **Cosa fa:** per il gruppo chiuso, si entra solo con il link di un amico già dentro; ogni persona ha 3 inviti. Crea gruppi di amici veri invece di utenti isolati.
+- **Da dove nasce:** Beli ([Demand Curve](https://www.demandcurve.com/newsletters/growth-newsletter-285)), con critiche per l'attrito.
+- **Sforzo:** M. **Costo:** zero. **Stato proposto:** **DA DECIDERE LORENZO** — "Per i primi tester vuoi l'accesso solo su invito di un amico, o aperto a tutti?"
+
+### 107. "Cosa gli regalo?" — FATTA 5/12 notte
+- Sul profilo di un amico "🎁 Un regalo per Giulia": fino a 3 dei suoi da provare più vecchi (tolti quelli già in "Tu e Giulia"), "Ti porto qui" manda la pagina del posto col regalo. Solo dati già pubblici sul suo profilo: nessun interruttore nuovo.
+
 ## 4/12/2026 (venerdì, CEO che chiude — tema: dal feed degli amici al tavolo)
 
 ### 111. "Ci andiamo insieme?" dalla card del feed — FATTA 4/12 sera
