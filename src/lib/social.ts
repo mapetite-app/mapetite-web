@@ -2,6 +2,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { isValidHandle } from "@/lib/handle";
+import { OPINION_DISLIKE, OPINION_LIKE } from "@/lib/tags";
 
 // Parte social (piano 5.1–5.4): letture lato server per /u/<handle>, /amici, la scheda pubblica
 // del locale e le impostazioni del profilo.
@@ -499,4 +500,43 @@ export async function loadMiePersone(): Promise<PersonaMia[] | null> {
     return null;
   }
   return (data as PersonaMia[] | null) ?? [];
+}
+
+// "Persone che potresti conoscere" ordinate per gusto (5/12, sessione delle 14:05): per ogni suggerito quanti posti
+// abbiamo salvato tutti e due e quanti sono piaciuti a entrambi, dai SOLI salvati pubblici (salvati_pubblici: niente
+// lucchetti, niente note) e dai miei. Due letture in tutto, zero Google. Se una lettura fallisce: {} (ordine di prima).
+export type GustoComune = { posti: number; piaciuti: number };
+export async function gustiConPersone(viewer: string, ids: string[]): Promise<Record<string, GustoComune>> {
+  if (ids.length === 0) return {};
+  const f = await fake();
+  if (f === "in-arrivo") return {};
+  let loro: { user_id: string; place_id: string; tags: string[] | null }[];
+  let mieiTag: Record<string, string[]>;
+  if (f) {
+    loro = (f.salvati ?? []).filter((s) => ids.includes(s.user_id));
+    mieiTag = { ...Object.fromEntries((f.miei ?? []).map((id) => [id, [] as string[]])), ...(f.mieiTag ?? {}) };
+  } else {
+    const supabase = await createClient();
+    const [a, b] = await Promise.all([
+      supabase.from("salvati_pubblici").select("user_id, place_id, tags").in("user_id", ids.slice(0, 30)).limit(3000),
+      supabase.from("saved_places").select("place_id, tags").eq("user_id", viewer).limit(2000),
+    ]);
+    if (a.error || b.error) {
+      console.error(`[social] gusti dei suggeriti: ${(a.error ?? b.error)!.message}`);
+      return {};
+    }
+    loro = (a.data as typeof loro | null) ?? [];
+    mieiTag = Object.fromEntries((b.data ?? []).map((r) => [r.place_id as string, (r.tags as string[] | null) ?? []]));
+  }
+  const NO = OPINION_DISLIKE;
+  const piace = (t: string[] | null | undefined) => !!t && t.includes("Già visitato") && t.includes(OPINION_LIKE) && !t.includes(NO);
+  const out: Record<string, GustoComune> = {};
+  for (const r of loro) {
+    const miei = mieiTag[r.place_id];
+    if (!miei || miei.includes(NO)) continue; // i loro 👎 non arrivano: la vista salvati_pubblici li toglie
+    const g = (out[r.user_id] ??= { posti: 0, piaciuti: 0 });
+    g.posti++;
+    if (piace(r.tags) && piace(miei)) g.piaciuti++;
+  }
+  return out;
 }

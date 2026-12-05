@@ -8,7 +8,8 @@ import Avatar from "@/components/avatar";
 import AmiciIntanto from "./amici-intanto";
 import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
-import { loadAmici, loadCreatorLists, loadFeed, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
+import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
+import PersoneSuggerite from "@/components/persone-suggerite";
 import SalvaDaAmico from "@/components/salva-da-amico";
 import ScopritoriAmici from "./scopritori-amici";
 import { personName, profilePath } from "@/lib/handle";
@@ -71,7 +72,12 @@ export default async function AmiciPage() {
   const seguo = feed.stato === "in-arrivo" ? [] : feed.seguiti.map((p) => p.id);
   // Amici (ci si segue a vicenda, 14/11): tutti con il foglio "Togli dagli amici"; quelli con il profilo privato
   // si vedono per nome, mai i posti. Chi segui senza essere amici resta un link al suo profilo.
-  const amici = feed.stato === "in-arrivo" ? [] : await loadAmici();
+  // "Potresti conoscere" (5/12): chi seguono le persone che segui, prima chi ha i tuoi gusti. Solo se segui qualcuno.
+  // Revisore 5/12: letto insieme agli amici, non dopo.
+  const [amici, persone] = feed.stato === "in-arrivo"
+    ? [[], []]
+    : await Promise.all([loadAmici(), feed.seguiti.length > 0 ? loadMiePersone().then((x) => x ?? []) : Promise.resolve([])]);
+  const gustiPersone = await gustiConPersone(viewer, persone.flatMap((p) => (p.gruppo === "suggerito" && p.id ? [p.id] : [])));
   const amiciIds = new Set(amici.map((a) => a.id));
   const soloSeguiti = feed.stato === "in-arrivo" ? [] : feed.seguiti.filter((p) => !amiciIds.has(p.id));
   // Senza nome non si accetta un invito (lo vedrà l'amico) né si ha il link: serve a "Diventa amico" e a InvitaAmico.
@@ -230,6 +236,8 @@ export default async function AmiciPage() {
               </Link>
             </section>
           )}
+
+          <PersoneSuggerite persone={persone} viewer={viewer} gusti={gustiPersone} returnPath="/amici" titolo="piccolo" max={8} />
 
           {feed.seguiti.length > 0 && creatorSection}
         </>
