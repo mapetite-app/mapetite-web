@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { loadMiePersone, loadMySocial, viewerId } from "@/lib/social";
+import { gustiConPersone, loadMiePersone, loadMySocial, viewerId } from "@/lib/social";
 import PersoneView from "./persone-view";
 
 export const metadata: Metadata = { title: "Seguaci e seguiti · Mapetite" };
@@ -26,6 +26,9 @@ export default async function PersonePage({ searchParams }: { searchParams: Prom
 
   const [persone, mio] = await Promise.all([loadMiePersone(), loadMySocial(viewer)]);
   const me = "stato" in mio ? null : mio;
+  // Suggeriti ordinati per gusti in comune (5/12): solo i profili pubblici suggeriti, dai loro salvati pubblici.
+  const idSuggeriti = (persone ?? []).flatMap((p) => (p.gruppo === "suggerito" && p.id ? [p.id] : []));
+  const gusti = await gustiConPersone(viewer, idSuggeriti);
   return (
     <PersoneView
       viewer={viewer}
@@ -33,6 +36,7 @@ export default async function PersonePage({ searchParams }: { searchParams: Prom
       persone={persone}
       pubblico={!!me?.is_public && !!me.handle}
       handle={me?.handle ?? null}
+      gusti={gusti}
     />
   );
 }

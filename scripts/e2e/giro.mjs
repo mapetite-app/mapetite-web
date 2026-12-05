@@ -14259,6 +14259,26 @@ if (fakeUser) {
   { const nomi = (await pp.getByTestId("persona-riga").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
     ok(nomi.length === 3 && nomi[2].includes("Luca") && !nomi[2].includes("Ti segue") && (await pp.getByTestId("persone-privati").count()) === 0 && pp.url().endsWith("tab=seguiti"), `persone: la scheda Seguiti cambia senza ricaricare e l'indirizzo la ricorda (${nomi.join(" | ")})`); }
   await pp.screenshot({ path: `${OUT}/persone-seguiti.png`, caret: "initial" });
+  // Gusti in comune (5/12): Marta passa da 1 sola persona in comune ma ha 4 posti salvati anche da me (2 piaciuti a
+  // tutti e due): va prima di Sara. Un posto "Non fa per me" (mio) non conta; sotto i 3 posti non si dice niente.
+  { const MARTA = "00000000-0000-4000-8000-00000000c006";
+    const L = (n) => `00000000-0000-4000-8000-00000000d00${n}`;
+    const S = (uid, n, tags) => ({ user_id: uid, place_id: L(n), tags }); // solo i campi letti (il cookie ha un tetto di 4 KB)
+    const ok2 = ["Già visitato", "Mi è piaciuto"];
+    await setP({ mio, seguo: [GIU, PIE, LUCA], seguaci: 5, persone: [persone.find((x) => x.id === SARA), P("suggerito", MARTA, "marta.osterie", "Marta", { in_comune: 1, tramite: "Luca", quando: "2026-11-01T10:00:00Z" })],
+      salvati: [S(MARTA, 1, ok2), S(MARTA, 2, ok2), S(MARTA, 3, ["Da provare"]), S(MARTA, 4, ["Da provare"]), S(MARTA, 5, ["Da provare"]), S(SARA, 1, ["Da provare"]), S(SARA, 2, ["Da provare"])],
+      miei: [L(1), L(2), L(3), L(4), L(5)], mieiTag: { [L(1)]: ok2, [L(2)]: ok2, [L(3)]: ["Da provare"], [L(4)]: [], [L(5)]: ["Non fa per me"] } });
+    await pp.goto(`${BASE}/profilo/persone?tab=seguaci`, { waitUntil: "networkidle" });
+    const card = (await pp.getByTestId("persona-suggerita").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+    const gusti = await pp.getByTestId("persona-suggerita-gusti").allInnerTexts();
+    ok(card.length === 2 && card[0].includes("Marta") && card[1].includes("Sara") && gusti.length === 1 && gusti[0].includes("4 posti in comune") && card[0].includes("2 piaciuti a entrambi") && card[1].includes("Tra chi segui: Giulia e altre 2 persone"), `persone: prima chi ha i tuoi gusti (4 in comune, il 👎 non conta; 2 in comune non si dicono) (${card.join(" | ")})`);
+    ok((await pp.getByTestId("persone-suggerite").innerText()).includes("Prima chi ha i tuoi gusti."), "persone: il sottotitolo dice perché l'ordine");
+    { const tagliate = await pp.getByTestId("persona-suggerita").locator("[data-testid=persona-suggerita-gusti], [data-testid=persona-suggerita-perche]").evaluateAll((els) => els.filter((e) => e.classList.contains("truncate") && e.scrollWidth > e.clientWidth).map((e) => e.textContent)); ok(tagliate.length === 0, `persone: le righe dei gusti in comune non sono tagliate (${tagliate.join(" | ")})`); }
+    { const h = await pp.getByTestId("persona-suggerita").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height))); ok(h[0] === h[1], `persone: le card dei suggeriti restano alte uguali (${h.join(", ")})`); }
+    await pp.getByTestId("persone-suggerite").scrollIntoViewIfNeeded();
+    await pp.screenshot({ path: `${OUT}/persone-suggeriti-gusti.png`, caret: "initial" });
+    await setP({ mio, seguo: [GIU, PIE, LUCA], seguaci: 5, persone });
+    await pp.goto(`${BASE}/profilo/persone?tab=seguiti`, { waitUntil: "networkidle" }); }
   // Stato vuoto: senza nessuno, l'invito a condividere la mappa (pubblica) o a renderla pubblica (privata).
   await setP({ mio, seguo: [], seguaci: 0, persone: [] });
   await pp.goto(`${BASE}/profilo/persone`, { waitUntil: "networkidle" });
