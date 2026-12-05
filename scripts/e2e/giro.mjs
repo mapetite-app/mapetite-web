@@ -6191,6 +6191,10 @@ else {
     await soctx.route("**/rest/v1/saved_places**", (r) => r.fulfill({ json: [] }));
     await setSocial(soctx, social);
     await sp.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" }); }
+  // 5/12: il primo tocco su "Segui già" chiede conferma ("Smetti?"), senza cancellare niente.
+  await sp.getByTestId("segui").click();
+  await sp.getByTestId("segui").getByText("Smetti?").waitFor({ timeout: 4000 }).catch(() => {});
+  ok((await sp.getByTestId("segui").getAttribute("data-conferma")) === "1" && !follows.some((f) => f.method === "DELETE") && (await sp.getByTestId("segui").getAttribute("aria-pressed")) === "true", "smetti di seguire: il primo tocco chiede «Smetti?» e non cancella");
   await sp.getByTestId("segui").click();
   await sp.getByTestId("segui").getByText("Segui", { exact: true }).waitFor({ timeout: 4000 }).catch(() => {});
   ok(follows.some((f) => f.method === "DELETE" && f.url.includes(`follower_id=eq.${ME}`) && f.url.includes(`followed_id=eq.${GIULIA}`)) && (await sp.getByTestId("segui").getAttribute("aria-pressed")) === "false", "smetti di seguire: cancella solo il proprio follow");
