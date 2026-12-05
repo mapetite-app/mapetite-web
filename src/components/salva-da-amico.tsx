@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Plus } from "lucide-react";
 import { browserClient } from "@/lib/supabase/client-lazy";
 import { trackFeature } from "@/lib/track";
@@ -43,13 +44,15 @@ export default function SalvaDaAmico({ userId, placeId, nome, chi, giaMio }: { u
       console.error(`[salva-amico] annulla: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
-  const barra = nuovo && (
+  // Nel body (giro 5/12): dentro la card la barra restava sotto il resto della pagina e non si toccava.
+  const barra = nuovo && typeof document !== "undefined" && createPortal(
     <div role="status" data-testid="salva-amico-annulla-barra" className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-card bg-[#1c1c1e] py-2 pl-4 pr-2 text-sm font-sans text-white shadow-card">
-      <span className="flex min-w-0 items-baseline gap-1"><span className="min-w-0 truncate">{nome}</span><span className="shrink-0">· Da provare</span></span>
+      <span className="flex min-w-0 items-baseline gap-1"><span className="min-w-0 truncate">{nome}</span>{" "}<span className="shrink-0">· Da provare</span></span>
       <button type="button" data-testid="salva-amico-annulla" onClick={() => void annulla(nuovo)} className="min-h-10 shrink-0 rounded-pill px-3 font-display font-semibold text-accent active:opacity-70">
         Annulla
       </button>
-    </div>
+    </div>,
+    document.body,
   );
   if (giaMio && !annullato) {
     return (
