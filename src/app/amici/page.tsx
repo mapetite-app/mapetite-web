@@ -9,7 +9,7 @@ import AmiciIntanto from "./amici-intanto";
 import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
 import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mieiTagPerPosto, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
-import NovitaAmici, { trovaNovita } from "./novita";
+import NovitaAmici, { righeInNovita, trovaNovita } from "./novita";
 import PersoneSuggerite from "@/components/persone-suggerite";
 import SalvaDaAmico from "@/components/salva-da-amico";
 import ScopritoriAmici from "./scopritori-amici";
@@ -81,6 +81,9 @@ export default async function AmiciPage() {
     ? [[], [], {} as Record<string, string[]>]
     : await Promise.all([loadAmici(), loadMiePersone().then((x) => x ?? []), feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>)]);
   const novita = feed.stato === "in-arrivo" ? [] : trovaNovita(persone, feed.attivita, mieiTag);
+  const giaInNovita = righeInNovita(novita);
+  const attivitaFeed = feed.stato === "in-arrivo" ? [] : feed.attivita.filter((s) => !giaInNovita.has(`${s.user_id}|${s.place_id}`));
+  const soloNovita = feed.stato !== "in-arrivo" && feed.attivita.length > 0 && attivitaFeed.length === 0;
   const suggeriti = feed.stato !== "in-arrivo" && feed.seguiti.length > 0 ? persone : [];
   const gustiPersone = await gustiConPersone(viewer, suggeriti.flatMap((p) => (p.gruppo === "suggerito" && p.id ? [p.id] : [])));
   const amiciIds = new Set(amici.map((a) => a.id));
@@ -183,7 +186,7 @@ export default async function AmiciPage() {
 
           {/* Revisore 15/11: con la pagina vuota sotto c'è solo l'invito, niente intestazione "Attività". */}
           <section className="mt-6" aria-labelledby={vuota ? undefined : "attivita-titolo"} aria-label={vuota ? "Invita un amico" : undefined}>
-            {!vuota && <h2 id="attivita-titolo" data-testid="attivita-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">Attività</h2>}
+            {!vuota && !soloNovita && <h2 id="attivita-titolo" data-testid="attivita-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">Attività</h2>}
             {vuota ? (
               <SenzaInvitoSospeso>
                 <div data-testid="amici-vuoto" className="mt-2">
@@ -191,13 +194,13 @@ export default async function AmiciPage() {
                 </div>
                 {scopertiVuota && <HomeScoperti userId={viewer} citta={scopertiVuota.citta} gusto={scopertiVuota.gusto} inAmici />}
               </SenzaInvitoSospeso>
-            ) : feed.attivita.length === 0 ? (
+            ) : soloNovita ? null : feed.attivita.length === 0 ? (
               <p data-testid="amici-nessuna-attivita" className="mt-2 rounded-card border border-[#e3e7e7] bg-white p-5 text-center text-sm font-sans text-text-muted">
                 {feed.seguiti.length === 0 ? "I tuoi amici hanno il profilo privato: i loro posti non si vedono." : "Chi segui non ha ancora salvato posti. Torna più tardi."}
               </p>
             ) : (
               <ul className="mt-2 divide-y divide-border">
-                {groupActivity(feed.attivita).map((group) => {
+                {groupActivity(attivitaFeed).map((group) => {
                   const first = group[0];
                   const name = personName(first);
                   const others = group.length - 1;

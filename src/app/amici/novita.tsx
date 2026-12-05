@@ -49,6 +49,11 @@ export function trovaNovita(persone: PersonaMia[], attivita: PublicSaved[], miei
   return out.sort((a, b) => peso(a) - peso(b) || b.quando.localeCompare(a.quando)).slice(0, MAX);
 }
 
+/** Le righe del feed già dette in «Novità» (amico + posto): il feed Attività sotto le salta (revisore: doppione). */
+export function righeInNovita(novita: Novita[]): Set<string> {
+  return new Set(novita.flatMap((n) => (n.tipo === "seguace" ? [] : [`${n.riga.user_id}|${n.riga.place_id}`])));
+}
+
 export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; viewer: string }) {
   if (novita.length === 0) return null;
   const nome = (p: { display_name?: string | null; handle?: string | null }) => personName(p).split(/\s+/)[0];
@@ -62,7 +67,7 @@ export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; view
             const p = n.persona;
             const testo = (
               <span className="min-w-0 flex-1">
-                <span className="block text-[14px] leading-snug text-text"><b className="font-semibold">{nome(p)}</b> ha iniziato a seguirti</span>
+                <span className="block text-[14px] leading-snug text-text"><b className="font-semibold">{nome(p)}</b> ti segue</span>
                 <span className="block text-[12px] text-text-muted">{whenLabel(n.quando)}</span>
               </span>
             );
@@ -81,7 +86,9 @@ export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; view
                 )}
                 {/* Si segue solo un profilo pubblico (regola del database): agli altri niente pulsante. */}
                 {p.is_public && p.id && (
-                  <SeguiButton viewerId={viewer} targetId={p.id} targetName={personName(p)} initialFollowing={false} returnPath="/amici" compact etichetta="Segui anche tu" />
+                  <span className="shrink-0 whitespace-nowrap">
+                    <SeguiButton viewerId={viewer} targetId={p.id} targetName={personName(p)} initialFollowing={false} returnPath="/amici" compact etichetta="Ricambia" />
+                  </span>
                 )}
               </li>
             );
@@ -96,16 +103,14 @@ export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; view
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14px] leading-snug text-text">
                     {n.tipo === "provato" ? (
-                      <><b className="font-semibold">{chi}</b> ha provato <b className="font-semibold">{s.name}</b>, che vuoi provare anche tu</>
+                      <><b className="font-semibold">{chi}</b> ha provato <b className="font-semibold">{s.name}</b>, è nei tuoi Da provare</>
                     ) : (
-                      <><b className="font-semibold">{chi}</b> vuole provare <b className="font-semibold">{s.name}</b>, che a te è piaciuto</>
+                      <><b className="font-semibold">{chi}</b> vuole provare <b className="font-semibold">{s.name}</b>: a te è piaciuto</>
                     )}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-2 text-[12px] text-text-muted">
-                    {piaciuto && <span data-testid="novita-piaciuto" className="inline-flex items-center rounded-pill bg-accent/10 px-2 py-0.5 font-semibold text-accent">👍 Consigliato</span>}
-                    {n.tipo === "vuole" && <span className="font-semibold text-brand">Consiglialo ›</span>}
-                    <span>{whenLabel(n.quando)}</span>
-                  </span>
+                  {/* Revisore 5/12 notte: niente data (è quella del salvataggio, non della visita) e niente «Consiglialo»
+                      (prometteva un'azione che non c'è): il tocco apre la scheda del locale. */}
+                  {piaciuto && <span data-testid="novita-piaciuto" className="mt-1 inline-flex items-center rounded-pill bg-accent/10 px-2 py-0.5 text-[12px] font-semibold text-accent">👍 Consigliato</span>}
                 </span>
               </Link>
             </li>

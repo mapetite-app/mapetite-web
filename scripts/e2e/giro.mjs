@@ -5976,14 +5976,15 @@ else {
       const ordine = await ha.locator("a").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")).filter((t) => t === "card-attivita" || t === "home-amici-mappa"));
       const sotto = (await m.getByTestId("home-amici-mappa-sotto").textContent())?.trim();
       const punti = await m.locator("svg circle").count();
-      ok(await m.isVisible() && (await m.getAttribute("href")) === "/amici/mappa" && ordine[1] === "home-amici-mappa" && punti === 2 && sotto === "2 posti che non hai, a Roma" && (await ha.locator("canvas, .mapboxgl-map").count()) === 0,
+      ok(await m.isVisible() && (await m.getAttribute("href")) === "/amici/mappa" && ordine[1] === "home-amici-mappa" && punti === 2 && sotto === "2 posti nuovi a Roma" && (await ha.locator("canvas, .mapboxgl-map").count()) === 0,
         `home: card «Sulla mappa» al secondo posto, 2 puntini, «${sotto}», apre /amici/mappa (${ordine.join(",")})`); }
     await sp.screenshot({ path: `${OUT}/home-amici.png`, caret: "initial" }); }
   // «Novità per te» in Amici (5/12 notte): Giulia ha provato un mio Da provare (👍), Giulia vuole provare un posto che
   // mi è piaciuto, Sara mi segue e non la seguo; Pietro (privato, senza nome) e un seguace di 40 giorni fa non ci sono.
   { const vecchio = new Date(Date.now() - 40 * 86400000).toISOString();
     const pers = (id, handle, display_name, is_public, quando, io_seguo = false) => ({ gruppo: "seguace", id, handle, display_name, is_public, io_seguo, mi_segue: true, in_comune: 0, tramite: null, quando });
-    await setSocial(soctx, { ...social,
+    const leggeroN = (v) => soctx.addCookies([{ name: "e2e_social", value: JSON.stringify(v).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
+    await leggeroN({ ...social, verdetti: {}, amici: [],
       salvati: social.salvati.map((x) => x.place_id === LOC_SOC ? { ...x, tags: ["Già visitato", "Mi è piaciuto"] } : x.place_id === "44444444-0000-4000-8000-000000000006" ? { ...x, created_at: oggi } : x),
       miei: [LOC_SOC, "44444444-0000-4000-8000-000000000006"],
       mieiTag: { [LOC_SOC]: ["Da provare"], "44444444-0000-4000-8000-000000000006": ["Già visitato", "Mi è piaciuto"] },
@@ -5992,8 +5993,8 @@ else {
     const nv = sp.getByTestId("amici-novita");
     const tipi = await nv.getByTestId("novita").evaluateAll((els) => els.map((e) => e.getAttribute("data-tipo")));
     const testi = (await nv.getByTestId("novita").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
-    ok(await nv.isVisible() && JSON.stringify(tipi) === '["provato","vuole","seguace"]' && testi[0].includes("Giulia ha provato Trattoria del Vicolo") && (await nv.getByTestId("novita-piaciuto").count()) === 1 && testi[1].includes("vuole provare Bar Nero") && testi[2].includes("Sara ha iniziato a seguirti") && testi[2].includes("Segui anche tu") && !testi.join("|").includes("Vecchio") && (await nv.locator('a[href="/locali/44444444-0000-4000-8000-000000000005"]').count()) === 1,
-      `amici: «Novità per te» con provato, vuole e nuovo seguace, niente vecchi né senza nome (${JSON.stringify(tipi)} ${testi.join(" | ")})`);
+    ok(await nv.isVisible() && JSON.stringify(tipi) === '["provato","vuole","seguace"]' && testi[0].includes("Giulia ha provato Trattoria del Vicolo") && (await nv.getByTestId("novita-piaciuto").count()) === 1 && testi[1].includes("vuole provare Bar Nero") && testi[2].includes("Sara ti segue") && testi[2].includes("Ricambia") && !testi.join("|").includes("Consiglialo") && !((await sp.getByTestId("attivita").allInnerTexts()).join("|").includes("Trattoria del Vicolo")) && !testi.join("|").includes("Vecchio") && (await nv.locator('a[href="/locali/44444444-0000-4000-8000-000000000005"]').count()) === 1,
+      `amici: «Novità per te» con provato, vuole e nuovo seguace, niente vecchi né senza nome, niente doppioni nel feed (${JSON.stringify(tipi)} ${testi.join(" | ")})`);
     await nv.screenshot({ path: `${OUT}/amici-novita.png`, caret: "initial" });
     await setSocial(soctx, { ...social, miei: ["44444444-0000-4000-8000-000000000007"] });
     await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
