@@ -46,6 +46,15 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
 
+## SESSIONE DI SABATO 5/12 (18:05) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 717 su 45.000 (2%). Esito della #242 («La mia mappa» a puntini, «Potresti conoscere» per gusto): **VALIDATA**.
+- **Blocco 1 e 2 — «La mappa degli amici» (proposta 116, come Mapstr):** da Amici «🗺️ I loro posti sulla mappa» apre `/amici/mappa`: i posti pubblici di chi segui che non hai ancora, corallo provati / teal da provare, l'iniziale dell'amico sul segnalino (o quanti amici), filtri per amico, «+N a Milano ›» per i posti in un'altra città. Tocco: la card del feed col verdetto e «＋» Salva tra i Da provare. Zero Google, una apertura Mapbox per visita; con la mappa in pausa le stesse card in elenco.
+- **Minore (2) della sessione prima:** in /mappa `segnalaSalvato` scatta già anche sul posto già salvato (23505, righe 1819–1821 e `onSaved`): niente da fare.
+- **Revisore separato:** primo giro 7,5 (ingresso bianco su bianco, posti fuori città irraggiungibili, verdetto perso dopo il Salva, niente elenco in pausa, card sopra il logo Mapbox) → corretto → secondo giro: vedi PR.
+- **Lasciati:** segnalini molto vicini si coprono (raggruppamento come in /mappa); limite di 500 salvati per tutti gli amici insieme (meglio un limite per amico quando crescono).
+- **CEO chiude:** terza sessione del 5/12, niente ricerche web (fatte alle 03:05). Ricerche Google vere: 0.
+- **Prossima sessione (in ordine):** (0) `scripts/admin/segnalazioni-aperte.mjs`, `scripts/admin/mapbox-uso.mjs`. (1) Mappa degli amici: raggruppare i segnalini vicini (supercluster, come /mappa). (2) Ingresso alla mappa degli amici anche da «Dai tuoi amici» in home e dal profilo di un amico. (3) Scoperti con funzione SQL e cache. (4) Blocco 2: liste curate in home quando ci sono creator.
+
 ## SESSIONE DI SABATO 5/12 (14:05) — CEO apre e chiude
 - **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 717 su 45.000 (2%). Esito della #241 (anteprime dei link, «Smetti?»): **VALIDATA**.
 - **Blocco 1 — «La mia mappa» a puntini ACCESA per tutti:** terzo revisore **8,5 APPROVATA** (Roma · +2 altrove giusto, due città pari mai al centro, 320 px pulito, tocco su tutta la card). Corretti due suoi minori: niente card se resta un puntino solo; senza città «+N in altre zone». Si spegne con `?beta=-mappa-puntini`. Minori lasciati: la card spinge «I tuoi posti» ~160 px più giù; griglia astratta (la città fa il lavoro).
