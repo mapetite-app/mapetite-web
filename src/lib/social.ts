@@ -533,7 +533,7 @@ export async function gustiConPersone(viewer: string, ids: string[]): Promise<Re
   const out: Record<string, GustoComune> = {};
   for (const r of loro) {
     const miei = mieiTag[r.place_id];
-    if (!miei || miei.includes(NO) || r.tags?.includes(NO)) continue;
+    if (!miei || miei.includes(NO)) continue; // i loro 👎 non arrivano: la vista salvati_pubblici li toglie
     const g = (out[r.user_id] ??= { posti: 0, piaciuti: 0 });
     g.posti++;
     if (piace(r.tags) && piace(miei)) g.piaciuti++;

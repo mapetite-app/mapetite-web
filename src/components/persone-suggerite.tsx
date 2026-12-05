@@ -7,15 +7,17 @@ import { personName, profilePath } from "@/lib/handle";
 import type { GustoComune, PersonaMia } from "@/lib/social";
 
 // "Persone che potresti conoscere" (3/12, ordinate per gusto dal 5/12): in /profilo/persone e in Amici.
-// Card orizzontale "Persone che potresti conoscere": chi seguono le persone che segui.
-// Da quanti posti in comune lo si dice sulla card (sotto, due posti salvati da tutti e due direbbero poco).
+// Card orizzontale: chi seguono le persone che segui. Gusti in comune detti da 3 posti salvati da tutti e due, oppure
+// da 2 piaciuti a entrambi (revisore 5/12: è il segnale più forte, basta anche sotto i 3 posti).
 const MIN_COMUNI_SUGGERITO = 3;
+const MIN_PIACIUTI_SUGGERITO = 2;
+const contaGusto = (g?: GustoComune) => !!g && (g.posti >= MIN_COMUNI_SUGGERITO || g.piaciuti >= MIN_PIACIUTI_SUGGERITO);
 
 function Suggerito({ p, viewer, gusto, returnPath }: { p: PersonaMia & { id: string; handle: string }; viewer: string; gusto?: GustoComune; returnPath: string }) {
   const nome = personName(p);
   const altri = p.in_comune - 1;
   // "tramite" è sempre un profilo pubblico che segui (la funzione non conta i privati).
-  const comuni = gusto && gusto.posti >= MIN_COMUNI_SUGGERITO ? gusto : null;
+  const comuni = contaGusto(gusto) ? gusto! : null;
   const perche = comuni
     ? `Tramite ${p.tramite ?? "chi segui"}`
     : `Tra chi segui: ${p.tramite ?? "qualcuno"}${altri > 0 ? ` e ${altri === 1 ? "un'altra persona" : `altre ${altri} persone`}` : ""}`;
@@ -52,7 +54,7 @@ function Suggerito({ p, viewer, gusto, returnPath }: { p: PersonaMia & { id: str
  * Chi ti segue già non compare (sta in "Seguaci" con "Ricambia").
  */
 export function ordinaSuggeriti(persone: PersonaMia[], gusti: Record<string, GustoComune>) {
-  const forza = (id: string) => { const g = gusti[id]; return g && g.posti >= MIN_COMUNI_SUGGERITO ? g : { posti: 0, piaciuti: 0 }; };
+  const forza = (id: string) => { const g = gusti[id]; return contaGusto(g) ? g : { posti: 0, piaciuti: 0 }; };
   return persone
     .filter((p): p is PersonaMia & { id: string; handle: string } => p.gruppo === "suggerito" && !!p.id && !!p.handle && !p.mi_segue)
     .map((p) => ({ p, g: forza(p.id) }))

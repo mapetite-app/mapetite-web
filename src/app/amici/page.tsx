@@ -72,9 +72,11 @@ export default async function AmiciPage() {
   const seguo = feed.stato === "in-arrivo" ? [] : feed.seguiti.map((p) => p.id);
   // Amici (ci si segue a vicenda, 14/11): tutti con il foglio "Togli dagli amici"; quelli con il profilo privato
   // si vedono per nome, mai i posti. Chi segui senza essere amici resta un link al suo profilo.
-  const amici = feed.stato === "in-arrivo" ? [] : await loadAmici();
   // "Potresti conoscere" (5/12): chi seguono le persone che segui, prima chi ha i tuoi gusti. Solo se segui qualcuno.
-  const persone = feed.stato !== "in-arrivo" && feed.seguiti.length > 0 ? (await loadMiePersone()) ?? [] : [];
+  // Revisore 5/12: letto insieme agli amici, non dopo.
+  const [amici, persone] = feed.stato === "in-arrivo"
+    ? [[], []]
+    : await Promise.all([loadAmici(), feed.seguiti.length > 0 ? loadMiePersone().then((x) => x ?? []) : Promise.resolve([])]);
   const gustiPersone = await gustiConPersone(viewer, persone.flatMap((p) => (p.gruppo === "suggerito" && p.id ? [p.id] : [])));
   const amiciIds = new Set(amici.map((a) => a.id));
   const soloSeguiti = feed.stato === "in-arrivo" ? [] : feed.seguiti.filter((p) => !amiciIds.has(p.id));
