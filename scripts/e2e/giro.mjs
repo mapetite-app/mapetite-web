@@ -6037,6 +6037,12 @@ else {
   await sp.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
   ok((await sp.getByRole("heading", { level: 1 }).textContent()) === "Giulia" && await sp.getByText("@giulia.rm").isVisible() && await sp.getByTestId("profilo-bio").isVisible(), "profilo pubblico: nome, @nome e bio");
   ok((await sp.title()) === "Giulia (@giulia.rm) · Mapetite", `profilo pubblico: titolo per l'anteprima (${await sp.title()})`);
+  // Anteprima del link della mappa (5/12): immagine 1200×630 col nome e i puntini; profilo inesistente → card generica, mai errore.
+  { const og = await sp.locator('meta[property="og:image"]').getAttribute("content");
+    const img = og ? await sp.request.get(og.replace(/^https?:\/\/[^/]+/, BASE)) : null;
+    const buf = img ? await img.body() : Buffer.alloc(0);
+    const nessuno = await sp.request.get(`${BASE}/u/nessuno.qui/opengraph-image`);
+    ok(!!og && og.includes("/u/giulia.rm/opengraph-image") && img?.status() === 200 && img.headers()["content-type"] === "image/png" && buf.length > 15000 && buf.readUInt32BE(16) === 1200 && buf.readUInt32BE(20) === 630 && nessuno.status() === 200, `profilo pubblico: anteprima del link con la mappa a puntini (${img?.status()}, ${buf.length} byte, generica ${nessuno.status()})`); }
   // Revisore 14/11 (secondo giro): i numeri in una riga di testo, non più 4 caselle.
   { const n = async (id) => (await sp.getByTestId(`numero-${id}`).textContent())?.replace("·", "").replace(/\s+/g, " ").trim();
     const righe = Math.round(((await sp.getByTestId("profilo-numeri").boundingBox())?.height ?? 99) / 20);

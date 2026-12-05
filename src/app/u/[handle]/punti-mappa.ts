@@ -1,0 +1,39 @@
+// Mappa a puntini per l'anteprima del profilo (5/12): solo la città con più posti, proporzioni vere
+// (longitudine schiacciata col coseno della latitudine), margine attorno. Nessuna mappa Mapbox.
+
+export type Punto = { x: number; y: number; visited: boolean };
+
+export function puntiMappa(
+  spots: readonly { lat: number; lng: number; visited: boolean }[],
+  citta: readonly (string | null)[] = [],
+  max = 60,
+): { punti: Punto[]; citta: string | null } | null {
+  if (spots.length === 0) return null;
+  // La città più presente decide l'inquadratura; senza città, tutti i punti entro 25 km dalla mediana.
+  const conta = new Map<string, number>();
+  for (const c of citta) if (c) conta.set(c, (conta.get(c) ?? 0) + 1);
+  const top = [...conta.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  let scelti = top && citta.length === spots.length ? spots.filter((_, i) => citta[i] === top) : [...spots];
+  if (scelti.length === 0) scelti = [...spots];
+  const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+  const mLat = med(scelti.map((s) => s.lat));
+  const mLng = med(scelti.map((s) => s.lng));
+  const k = Math.cos((mLat * Math.PI) / 180);
+  const kmLat = 111;
+  scelti = scelti.filter((s) => Math.hypot((s.lat - mLat) * kmLat, (s.lng - mLng) * kmLat * k) <= 25).slice(0, max);
+  if (scelti.length === 0) return null;
+
+  const xs = scelti.map((s) => s.lng * k);
+  const ys = scelti.map((s) => -s.lat);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  // Lato del quadrato: almeno ~1,5 km, così un posto solo (o tre vicini) non finiscono sui bordi.
+  const lato = Math.max(maxX - minX, maxY - minY, 1.5 / kmLat);
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const margine = 0.14;
+  const scala = (v: number, c: number) => 0.5 + ((v - c) / lato) * (1 - 2 * margine);
+  // I provati sopra: si disegnano per ultimi.
+  const punti = scelti
+    .map((s, i) => ({ x: scala(xs[i], cx), y: scala(ys[i], cy), visited: s.visited }))
+    .sort((a, b) => Number(a.visited) - Number(b.visited));
+  return { punti, citta: top };
+}
