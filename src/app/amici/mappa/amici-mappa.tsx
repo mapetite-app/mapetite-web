@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
+import Supercluster from "supercluster";
 import Map, { Marker, type MapRef } from "react-map-gl/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { ChevronLeft } from "lucide-react";
@@ -72,6 +73,16 @@ export default function AmiciMappa({ userId, posti, amici: amiciIniziali, citta,
   const [amico, setAmico] = useState<string | null>(null);
   const [scelto, setScelto] = useState<string | null>(null);
   const visibili = useMemo(() => (amico ? nuovi.filter((p) => p.chi.some((c) => c.id === amico)) : nuovi), [nuovi, amico]);
+  // Segnalini vicini raggruppati (revisore 5/12: quello sotto non si toccava), come in /mappa: un tondo col numero,
+  // il tocco avvicina fino a separarli. Fino a 500 posti: l'indice si rifà solo quando cambia il filtro.
+  const [zoom, setZoom] = useState<number | null>(null);
+  const indice = useMemo(() => {
+    const i = new Supercluster<{ id: string }>({ radius: 34, maxZoom: 17 });
+    i.load(visibili.map((p) => ({ type: "Feature" as const, properties: { id: p.id }, geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] } })));
+    return i;
+  }, [visibili]);
+  const perId = useMemo(() => new globalThis.Map(visibili.map((p) => [p.id, p])), [visibili]);
+  const gruppi = useMemo(() => (zoom == null ? [] : indice.getClusters([-180, -85, 180, 85], Math.floor(zoom))), [indice, zoom]);
   const sceltoPosto = visibili.find((p) => p.id === scelto) ?? null;
   // Quali posti sono inquadrati adesso: quelli fuori (un'altra città) restano a un tocco con "+N a Milano".
   const [zona, setZona] = useState<Set<string>>(() => new Set(inquadra(nuovi, citta).map((p) => p.id)));
@@ -199,12 +210,13 @@ export default function AmiciMappa({ userId, posti, amici: amiciIniziali, citta,
           initialViewState={iniziale ? { bounds: iniziale, fitBoundsOptions: { padding: { top: ALTO, bottom: 40, left: 36, right: 36 }, maxZoom: 15 } } : undefined}
           style={{ width: "100%", height: "100%", isolation: "isolate" }}
           mapStyle="mapbox://styles/mapbox/light-v11"
-          onLoad={(e) => vernicaMappaCalda(e.target as unknown as MappaVernice)}
           language="it"
           attributionControl={false}
           onClick={() => setScelto(null)}
           // Spostata a mano (revisore 5/12): "inquadrati" sono i posti in vista, la pillola conta solo quelli fuori.
+          onLoad={(e) => { vernicaMappaCalda(e.target as unknown as MappaVernice); setZoom(e.target.getZoom()); }}
           onMoveEnd={(e) => {
+            setZoom(e.target.getZoom());
             if (!(e as { originalEvent?: unknown }).originalEvent) return;
             const b = e.target.getBounds();
             if (!b) return;
@@ -212,7 +224,29 @@ export default function AmiciMappa({ userId, posti, amici: amiciIniziali, citta,
             if (dentro.length > 0) setZona(new Set(dentro.map((p) => p.id)));
           }}
         >
-          {visibili.map((p) => {
+          {gruppi.filter((g) => (g.properties as { cluster?: boolean }).cluster).map((g) => {
+            const gid = g.id as number;
+            const n = (g.properties as { point_count: number }).point_count;
+            const [lng, lat] = g.geometry.coordinates;
+            return (
+              <Marker key={`g-${gid}`} longitude={lng} latitude={lat} anchor="center" style={{ zIndex: 2 }}
+                onClick={(e) => {
+                  e.originalEvent.stopPropagation();
+                  const foglie = indice.getLeaves(gid, Infinity).flatMap((f) => { const p = perId.get((f.properties as { id: string }).id); return p ? [p] : []; });
+                  let z = 18;
+                  try { z = indice.getClusterExpansionZoom(gid); } catch { /* stesso punto */ }
+                  // Posti nello stesso punto (non si separano): si apre il primo, gli altri restano a un pizzico.
+                  if (z > 17 && foglie[0]) { scegli(foglie[0]); return; }
+                  mapRef.current?.fitBounds(bounds(foglie), { padding: { top: ALTO + 44, bottom: 60, left: 48, right: 48 }, maxZoom: Math.max(z, 13), duration: 500 });
+                }}>
+                <button type="button" data-testid="pin-amici-gruppo" aria-label={`${n} posti qui: avvicina`}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-brand text-sm font-display font-semibold text-white shadow-float active:scale-95">
+                  {n}
+                </button>
+              </Marker>
+            );
+          })}
+          {(zoom == null ? visibili : gruppi.flatMap((g) => ((g.properties as { cluster?: boolean }).cluster ? [] : [perId.get((g.properties as { id: string }).id)!].filter(Boolean)))).map((p) => {
             const stati = p.chi.some((c) => c.provato);
             const attivo = p.id === scelto;
             return (

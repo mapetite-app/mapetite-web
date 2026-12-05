@@ -6267,7 +6267,9 @@ else {
     ok(bg !== fg && bg !== "rgb(255, 255, 255)", `amici: ingresso della mappa pieno teal, testo leggibile (${bg} / ${fg})`); }
   await sp.goto(`${BASE}/amici/mappa`, { waitUntil: "networkidle" });
   await sp.getByTestId("pin-amici").first().waitFor({ timeout: 8000 }).catch(() => {});
-  { const pins = await sp.getByTestId("pin-amici").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-place")}:${e.getAttribute("data-stato")}`));
+  { // Segnalini vicini raggruppati: un tocco sui gruppi finché i 3 posti non sono separati.
+    for (let i = 0; i < 3 && (await sp.getByTestId("pin-amici-gruppo").count()) > 0; i++) { await sp.getByTestId("pin-amici-gruppo").first().click(); await sp.waitForTimeout(900); }
+    const pins = await sp.getByTestId("pin-amici").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-place")}:${e.getAttribute("data-stato")}`));
     ok(pins.length === 3 && pins.includes(`${LOC_SOC}:stati`) && !pins.some((p) => p.startsWith("44444444-0000-4000-8000-000000000008")) && ((await sp.getByTestId("mappa-amici-conteggio").textContent()) ?? "").includes("3 posti che non hai"), `mappa amici: i 3 posti di Giulia, niente di chi non segui (${pins.join(", ")})`);
     await sp.locator(`[data-testid="pin-amici"][data-place="${LOC_SOC}"]`).click();
     const card = sp.getByTestId("mappa-amici-card");
