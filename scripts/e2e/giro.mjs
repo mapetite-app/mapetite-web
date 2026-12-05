@@ -6291,6 +6291,22 @@ else {
   await setSocial(soctx, { ...social, seguo: [], amici: [], invito: "i-00000000c0de", mio: { ...social.mio, display_name: "Luca" } });
   await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
   ok(await sp.getByTestId("amici-vuoto").getByTestId("invita-amico-condividi").isVisible(), "amici vuoto con il nome: 'Manda il tuo link'");
+  // Proposta 113 (5/12): con nessuno da seguire, sotto l'invito gli Scoperti della mia città; senza città niente.
+  { const c = (id, name) => ({ id: `u-${id}`, google_place_id: `ChIJ${id}`, name, category: "restaurant", lat: 41.9, lng: 12.48, rating: 4.4, poco_conosciuto: false, verdict: `Verdetto di ${name}.`, persone: 2 });
+    await soctx.addCookies([
+      { name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A1", "Osteria Prima"), c("A2", "Trattoria Seconda")])), url: BASE },
+      { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma" })), url: BASE },
+    ]);
+    await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    const as = sp.getByTestId("amici-scoperti");
+    ok(await as.isVisible() && (await as.locator("h2").innerText()).includes("Intanto, scoperti a Roma") && (await as.getByTestId("home-scoperto").count()) === 2 && await sp.getByTestId("amici-vuoto").isVisible(), "amici vuoto: sotto l'invito 'Intanto, scoperti a Roma', la pagina non è mai vuota (proposta 113)");
+    { const w = await sp.evaluate(() => document.documentElement.scrollWidth); ok(w <= 390, `amici vuoto: scoperti senza scorrimento della pagina (${w})`); }
+    await as.scrollIntoViewIfNeeded();
+    await sp.screenshot({ path: `${OUT}/amici-scoperti.png`, caret: "initial" });
+    await soctx.clearCookies({ name: "e2e_gusto" });
+    await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    ok((await sp.getByTestId("amici-scoperti").count()) === 0, "amici vuoto: senza città niente scoperti (non si indovina Roma)");
+    await soctx.clearCookies({ name: "e2e_scoperti" }); }
   await setSocial(soctx, social);
   await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
   let searchUrl = null;

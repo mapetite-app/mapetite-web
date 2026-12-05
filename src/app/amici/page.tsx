@@ -21,6 +21,28 @@ import InvitoSospeso from "./invito-sospeso";
 import SenzaInvitoSospeso from "./senza-invito-sospeso";
 import CreatorListe from "./creator-liste";
 import InvitaAmico from "@/components/invita-amico";
+import HomeScoperti from "@/components/home-scoperti";
+import { createClient } from "@/lib/supabase/server";
+import { pulisciMappa, type MappaGusto } from "@/lib/mappa-gusto";
+import { ZONE } from "@/lib/gusti";
+
+// Città e mappa del gusto per gli Scoperti della pagina vuota (proposta 113), come in home: la città scelta o quella
+// della prima zona. Nel giro automatico dal cookie e2e_gusto. Senza città niente sezione (non si indovina Roma).
+async function cittaEGusto(userId: string): Promise<{ citta: string | null; gusto: MappaGusto | null }> {
+  const zonaNota = (z: string) => ZONE.some((x) => x.nome === z);
+  let city: string | null = null;
+  let raw: unknown = null;
+  if (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER) {
+    try { const g = JSON.parse(decodeURIComponent((await cookies()).get("e2e_gusto")?.value ?? "null")); city = g?.city ?? null; raw = g; } catch { /* niente */ }
+  } else {
+    const { data } = await (await createClient()).from("profiles").select("city, gusto").eq("id", userId).maybeSingle();
+    city = (data as { city?: string | null } | null)?.city ?? null;
+    raw = (data as { gusto?: unknown } | null)?.gusto ?? null;
+  }
+  const gusto = raw ? pulisciMappa(raw, zonaNota) : null;
+  const zona = gusto?.zone[0] ? ZONE.find((z) => z.nome === gusto.zone[0])?.citta ?? null : null;
+  return { citta: city ?? zona, gusto };
+}
 
 // Amici (piano 5.2): chi segui, cosa ha salvato o dove è stato, e la ricerca delle persone.
 // Stile Places "People": riga di avatar in alto, poi attività con le card dei locali.
@@ -66,6 +88,7 @@ export default async function AmiciPage() {
   // Nessun amico e nessuno seguito (revisore 14/11, quarto giro): lo stato vuoto è l'invito, non una frase.
   const vuota = feed.stato !== "in-arrivo" && feed.seguiti.length === 0 && amici.length === 0;
   const codiceInvito = vuota ? await mioInvito() : null;
+  const scopertiVuota = vuota ? await cittaEGusto(viewer) : null;
   const privato = feed.stato !== "in-arrivo" && !feed.mio?.is_public;
   const creatorSection = (
     <div id="creator" className="scroll-mt-4">
@@ -147,6 +170,7 @@ export default async function AmiciPage() {
                 <div data-testid="amici-vuoto" className="mt-2">
                   <InvitaAmico userId={viewer} handle={feed.mio?.handle ?? null} codice={codiceInvito} senzaNome={senzaNome} vuoto />
                 </div>
+                {scopertiVuota && <HomeScoperti userId={viewer} citta={scopertiVuota.citta} gusto={scopertiVuota.gusto} inAmici />}
               </SenzaInvitoSospeso>
             ) : feed.attivita.length === 0 ? (
               <p data-testid="amici-nessuna-attivita" className="mt-2 rounded-card border border-[#e3e7e7] bg-white p-5 text-center text-sm font-sans text-text-muted">
