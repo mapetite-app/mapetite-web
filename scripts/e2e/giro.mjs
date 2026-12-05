@@ -14265,7 +14265,7 @@ if (fakeUser) {
     const L = (n) => `00000000-0000-4000-8000-00000000d00${n}`;
     const S = (uid, n, tags) => ({ user_id: uid, place_id: L(n), tags }); // solo i campi letti (il cookie ha un tetto di 4 KB)
     const ok2 = ["Già visitato", "Mi è piaciuto"];
-    await setP({ mio, seguo: [GIU, PIE, LUCA], seguaci: 5, persone: [persone.find((x) => x.id === SARA), P("suggerito", MARTA, "marta.osterie", "Marta", { in_comune: 1, tramite: "Luca", quando: "2026-11-01T10:00:00Z" })],
+    await setP({ mio, seguo: [GIU, PIE, LUCA], seguaci: 5, profili: [{ id: LUCA, handle: "luca.bistrot", display_name: "Luca", bio: null, city: null, visitati: 0, da_provare: 0, seguaci: 1, seguiti: 1 }], persone: [persone.find((x) => x.id === SARA), P("suggerito", MARTA, "marta.osterie", "Marta", { in_comune: 1, tramite: "Luca", quando: "2026-11-01T10:00:00Z" })],
       salvati: [S(MARTA, 1, ok2), S(MARTA, 2, ok2), S(MARTA, 3, ["Da provare"]), S(MARTA, 4, ["Da provare"]), S(MARTA, 5, ["Da provare"]), S(SARA, 1, ["Da provare"]), S(SARA, 2, ["Da provare"])],
       miei: [L(1), L(2), L(3), L(4), L(5)], mieiTag: { [L(1)]: ok2, [L(2)]: ok2, [L(3)]: ["Da provare"], [L(4)]: [], [L(5)]: ["Non fa per me"] } });
     await pp.goto(`${BASE}/profilo/persone?tab=seguaci`, { waitUntil: "networkidle" });
@@ -14277,6 +14277,12 @@ if (fakeUser) {
     { const h = await pp.getByTestId("persona-suggerita").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height))); ok(h[0] === h[1], `persone: le card dei suggeriti restano alte uguali (${h.join(", ")})`); }
     await pp.getByTestId("persone-suggerite").scrollIntoViewIfNeeded();
     await pp.screenshot({ path: `${OUT}/persone-suggeriti-gusti.png`, caret: "initial" });
+    // In Amici (5/12): la stessa fila, col titoletto delle altre sezioni, sotto il feed.
+    await pp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    { const sez = pp.getByTestId("persone-suggerite"); const nomi = (await sez.getByTestId("persona-suggerita").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
+      ok(await sez.isVisible() && /potresti conoscere/i.test(await sez.innerText()) && nomi.length === 2 && nomi[0].includes("Marta") && nomi[0].includes("4 posti in comune"), `amici: «Potresti conoscere» con chi ha i tuoi gusti per primo (${nomi.join(" | ")})`);
+      await sez.scrollIntoViewIfNeeded(); await pp.screenshot({ path: `${OUT}/amici-potresti-conoscere.png`, caret: "initial" }); }
+    { const w = await pp.evaluate(() => document.documentElement.scrollWidth); ok(w <= 390, `amici: niente scorrimento orizzontale con i suggeriti (${w})`); }
     await setP({ mio, seguo: [GIU, PIE, LUCA], seguaci: 5, persone });
     await pp.goto(`${BASE}/profilo/persone?tab=seguiti`, { waitUntil: "networkidle" }); }
   // Stato vuoto: senza nessuno, l'invito a condividere la mappa (pubblica) o a renderla pubblica (privata).

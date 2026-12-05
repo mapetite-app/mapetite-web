@@ -6,6 +6,7 @@ import { ChevronLeft, Lock, UserPlus } from "lucide-react";
 import Avatar from "@/components/avatar";
 import SeguiButton from "@/components/segui-button";
 import CondividiLink from "@/components/condividi-link";
+import PersoneSuggerite from "@/components/persone-suggerite";
 import { personName, profilePath } from "@/lib/handle";
 import type { GustoComune, PersonaMia } from "@/lib/social";
 
@@ -52,45 +53,6 @@ function Riga({ p, viewer }: { p: PersonaMia & { id: string }; viewer: string })
   );
 }
 
-// Card orizzontale "Persone che potresti conoscere": chi seguono le persone che segui.
-// Da quanti posti in comune lo si dice sulla card (sotto, due posti salvati da tutti e due direbbero poco).
-const MIN_COMUNI_SUGGERITO = 3;
-
-function Suggerito({ p, viewer, gusto }: { p: PersonaMia & { id: string; handle: string }; viewer: string; gusto?: GustoComune }) {
-  const nome = personName(p);
-  const altri = p.in_comune - 1;
-  // "tramite" è sempre un profilo pubblico che segui (la funzione non conta i privati).
-  const comuni = gusto && gusto.posti >= MIN_COMUNI_SUGGERITO ? gusto : null;
-  const perche = comuni
-    ? `Tramite ${p.tramite ?? "chi segui"}`
-    : `Tra chi segui: ${p.tramite ?? "qualcuno"}${altri > 0 ? ` e ${altri === 1 ? "un'altra persona" : `altre ${altri} persone`}` : ""}`;
-  return (
-    <li data-testid="persona-suggerita" className="flex w-[148px] shrink-0 snap-start flex-col items-center rounded-card border border-[#e3e7e7] bg-white px-3 pb-3 pt-4 text-center shadow-card">
-      <Link href={profilePath(p.handle)} className="flex w-full flex-col items-center active:opacity-70">
-        <Avatar person={p} size={64} />
-        <span className="mt-2 block w-full truncate font-display text-[14px] font-semibold text-text">{nome}</span>
-        <span className="block w-full truncate text-[12px] text-text-muted">@{p.handle}</span>
-        {comuni ? (
-          // Gusti in comune (5/12): la ragione più forte per seguire qualcuno, solo da dati veri (salvati pubblici).
-          <span className="mt-1 block min-h-8 w-full text-[12px] leading-4">
-            <span data-testid="persona-suggerita-gusti" className="block truncate font-semibold text-brand">
-              🤝 {comuni.posti} posti in comune
-            </span>
-            <span data-testid="persona-suggerita-perche" className="block truncate text-text-muted">
-              {comuni.piaciuti > 0 ? `${comuni.piaciuti} piaciut${comuni.piaciuti === 1 ? "o" : "i"} a entrambi` : perche}
-            </span>
-          </span>
-        ) : (
-          <span data-testid="persona-suggerita-perche" className="mt-1 line-clamp-2 min-h-8 text-[12px] leading-4 text-text-muted">{perche}</span>
-        )}
-      </Link>
-      <div className="mt-2">
-        <SeguiButton viewerId={viewer} targetId={p.id} targetName={nome} initialFollowing={false} returnPath="/profilo/persone" compact />
-      </div>
-    </li>
-  );
-}
-
 export default function PersoneView({
   viewer,
   tabIniziale,
@@ -108,24 +70,15 @@ export default function PersoneView({
 }) {
   const [tab, setTab] = useState<Tab>(tabIniziale);
   const tutte = persone ?? [];
-  // Ordine garantito qui (revisore 3/12: union all nel database non lo promette): i più recenti prima; i suggeriti per persone in comune.
+  // Ordine garantito qui (revisore 3/12: union all nel database non lo promette): i più recenti prima. I suggeriti
+  // li ordina PersoneSuggerite (per gusti in comune).
   const gruppo = (g: PersonaMia["gruppo"]) =>
-    tutte.filter((p) => p.gruppo === g).sort((a, b) => (g === "suggerito" ? b.in_comune - a.in_comune : 0) || (b.quando ?? "").localeCompare(a.quando ?? ""));
+    tutte.filter((p) => p.gruppo === g).sort((a, b) => (b.quando ?? "").localeCompare(a.quando ?? ""));
   const seguaci = gruppo("seguace");
   const seguiti = gruppo("seguito");
   const lista = tab === "seguaci" ? seguaci : seguiti;
   const conNome = lista.filter((p): p is PersonaMia & { id: string } => !!p.id);
   const privati = lista.length - conNome.length;
-  // Chi ti segue già sta in "Seguaci" con "Ricambia": qui non si ripete.
-  // Ordine per gusto (5/12): prima chi ha più posti piaciuti a tutti e due, poi più posti in comune (da 3 in su),
-  // poi l'ordine di prima (persone in comune, più recenti). Mai per numero di seguaci: niente premio alla popolarità.
-  const forza = (id: string) => { const g = gusti[id]; return g && g.posti >= MIN_COMUNI_SUGGERITO ? g : { posti: 0, piaciuti: 0 }; };
-  const suggeriti = gruppo("suggerito")
-    .filter((p): p is PersonaMia & { id: string; handle: string } => !!p.id && !!p.handle && !p.mi_segue)
-    .map((p, i) => ({ p, i, g: forza(p.id) }))
-    .sort((a, b) => b.g.piaciuti - a.g.piaciuti || b.g.posti - a.g.posti || a.i - b.i)
-    .map((x) => x.p);
-  const conGusti = suggeriti.some((p) => forza(p.id).posti > 0);
 
   const scegli = (t: Tab) => {
     setTab(t);
@@ -197,15 +150,7 @@ export default function PersoneView({
               )}
             </section>
 
-            {suggeriti.length > 0 && (
-              <section aria-labelledby="suggeriti-titolo" className="mt-7" data-testid="persone-suggerite">
-                <h2 id="suggeriti-titolo" className="font-title text-[20px] leading-tight text-text">Persone che potresti conoscere</h2>
-                <p className="mt-0.5 text-[13px] text-text-muted">{conGusti ? "Prima chi ha i tuoi gusti." : "Le seguono le persone che segui."}</p>
-                <ul className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2">
-                  {suggeriti.map((p) => <Suggerito key={p.id} p={p} viewer={viewer} gusto={gusti[p.id]} />)}
-                </ul>
-              </section>
-            )}
+            <PersoneSuggerite persone={tutte} viewer={viewer} gusti={gusti} returnPath="/profilo/persone" />
           </>
         )}
       </div>
