@@ -1817,7 +1817,8 @@ export default function MapView({
       const uuid: string = (await addRes.json()).place.id;
       const { error } = await (await browserClient()).from("saved_places").insert({ user_id: userId, place_id: uuid, tags, note: null });
       if (error && error.code !== "23505") throw new Error("insert");
-      if (!error) segnalaSalvato();
+      // Anche se era già salvato (23505): per chi guarda è un salvataggio riuscito, come in profilo-posti.
+      segnalaSalvato();
       setPlaceUuids((prev) => ({ ...prev, [place.id]: uuid }));
       setSavedIds((prev) => new Set(prev).add(uuid));
       const saved = { ...place, id: uuid, tags, note: null };
