@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Bookmark, Earth, LogIn, Sparkles, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { logout } from "@/lib/supabase/actions";
 import { withNext } from "@/lib/next-path";
+import { eNuova, leggiAmiciVisto, scriviAmiciVisto } from "@/lib/amici-visto";
 
 // Barra principale (piano 6.4): Assistente, Salvati, Mappa (al centro, tonda e più grande), Amici, Profilo.
 // Lorenzo 16/10: la mappa al centro, come un mappamondo, così si capisce subito che è la mappa.
@@ -60,6 +61,53 @@ function ritocco(id: string, active: boolean, pathname: string) {
   if (active && pathname === "/mappa") window.dispatchEvent(new CustomEvent("mapetite:barra", { detail: id }));
 }
 
+
+// Proposta 118 (6/12): pallino corallo su «Amici» quando c'è una novità (le stesse di «Novità per te») arrivata dopo
+// l'ultima visita ad Amici su questo telefono. Una lettura all'apertura dell'app e al ritorno dopo 10 minuti; l'ora
+// della visita si scrive uscendo da Amici (o chiudendo l'app lì), così dentro Amici le righe nuove restano segnate.
+const RILEGGI_MS = 10 * 60_000;
+function useAmiciNovita(userId: string | null, suAmici: boolean): boolean {
+  const [ultima, setUltima] = useState<string | null>(null);
+  const [visto, setVisto] = useState<string | null>(null);
+  const letta = useRef(0);
+  const entrata = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let vivo = true;
+    const leggi = () => {
+      if (Date.now() - letta.current < RILEGGI_MS) return;
+      letta.current = Date.now();
+      fetch("/api/amici/novita", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (vivo && d) setUltima(typeof d.ultima === "string" ? d.ultima : null); })
+        .catch(() => { /* senza rete niente pallino */ });
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage si legge solo dopo il montaggio
+    setVisto(leggiAmiciVisto());
+    leggi();
+    const alRitorno = () => { if (document.visibilityState === "visible") leggi(); };
+    document.addEventListener("visibilitychange", alRitorno);
+    return () => { vivo = false; document.removeEventListener("visibilitychange", alRitorno); };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !suAmici) return;
+    entrata.current = new Date().toISOString();
+    const segna = () => {
+      if (!entrata.current) return;
+      scriviAmiciVisto(entrata.current);
+      setVisto(entrata.current);
+    };
+    const nascosta = () => { if (document.visibilityState === "hidden") segna(); };
+    document.addEventListener("visibilitychange", nascosta);
+    window.addEventListener("pagehide", segna);
+    return () => { document.removeEventListener("visibilitychange", nascosta); window.removeEventListener("pagehide", segna); segna(); };
+  }, [userId, suAmici]);
+
+  return !suAmici && eNuova(ultima, visto);
+}
+
 export default function NavBar({ userId }: { userId: string | null }) {
   // useSearchParams va dentro Suspense; il fallback è la stessa barra senza i parametri.
   return (
@@ -77,6 +125,7 @@ function NavBarWithParams({ userId }: { userId: string | null }) {
 function NavBarInner({ userId, vista, search }: { userId: string | null; vista: string | null; search: string | null }) {
   const pathname = usePathname();
   const items = voci(pathname, vista, search, !!userId);
+  const amiciNovita = useAmiciNovita(userId, under(pathname, "/amici"));
   // Primo accesso a schermo intero (come Albo): la barra porterebbe fuori dal percorso.
   if (pathname.startsWith("/onboarding")) return null;
 
@@ -126,6 +175,7 @@ function NavBarInner({ userId, vista, search }: { userId: string | null; vista: 
                   href={href}
                   data-testid={`barra-${id}`}
                   aria-current={active ? "page" : undefined}
+                  aria-label={id === "amici" && amiciNovita ? "Amici, ci sono novità" : undefined}
                   onClick={() => ritocco(id, active, pathname)}
                   className={`group flex flex-1 flex-col items-center justify-center gap-1 select-none outline-none [-webkit-tap-highlight-color:transparent] transition-colors duration-150 ${
                     active ? "text-brand" : "text-text-muted"
@@ -143,6 +193,9 @@ function NavBarInner({ userId, vista, search }: { userId: string | null; vista: 
                       strokeWidth={active ? 2.25 : 1.75}
                       fill={active && id === "salvati" ? "currentColor" : "none"}
                     />
+                    {id === "amici" && amiciNovita && (
+                      <span data-testid="barra-amici-novita" className="absolute right-[13px] top-[3px] h-2.5 w-2.5 rounded-full border-2 border-white bg-accent" />
+                    )}
                   </span>
                   <span className={`text-[11px] leading-none font-display tracking-[0.01em] ${active ? "font-semibold" : "font-medium"}`}>
                     {label}
@@ -172,7 +225,10 @@ function NavBarInner({ userId, vista, search }: { userId: string | null; vista: 
                   active ? "text-white bg-brand" : "text-text-muted hover:text-text hover:bg-brand/10"
                 }`}
               >
-                <Icon aria-hidden className={`h-5 w-5 ${id === "assistente" && !active ? "text-accent" : ""}`} strokeWidth={1.75} />
+                <span className="relative">
+                  <Icon aria-hidden className={`h-5 w-5 ${id === "assistente" && !active ? "text-accent" : ""}`} strokeWidth={1.75} />
+                  {id === "amici" && amiciNovita && <span aria-label="novità" role="img" className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent" />}
+                </span>
                 {label}
               </Link>
             ))}
