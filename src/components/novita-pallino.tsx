@@ -10,5 +10,5 @@ export default function NovitaPallino({ quando }: { quando: string }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage si legge solo dopo il montaggio
   useEffect(() => setNuova(eNuova(quando, leggiAmiciVisto())), [quando]);
   if (!nuova) return null;
-  return <span data-testid="novita-nuova" aria-label="Nuova" role="img" className="absolute -left-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-accent" />;
+  return <span data-testid="novita-nuova" aria-label="Nuova" role="img" className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-accent shadow-[0_0_0_1px_rgba(26,60,64,0.35)]" />;
 }

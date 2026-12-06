@@ -77,10 +77,13 @@ function useAmiciNovita(userId: string | null, suAmici: boolean): boolean {
     let vivo = true;
     const leggi = () => {
       if (Date.now() - letta.current < RILEGGI_MS) return;
-      letta.current = Date.now();
       fetch("/api/amici/novita", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (vivo && d) setUltima(typeof d.ultima === "string" ? d.ultima : null); })
+        .then((d) => {
+          if (!d) return;
+          letta.current = Date.now(); // revisore 6/12: si segna solo una lettura riuscita
+          if (vivo) setUltima(typeof d.ultima === "string" ? d.ultima : null);
+        })
         .catch(() => { /* senza rete niente pallino */ });
     };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage si legge solo dopo il montaggio

@@ -14,5 +14,9 @@ export function scriviAmiciVisto(quando: string) {
 
 /** Una novità è da segnalare se è più recente dell'ultima visita (o se Amici non è mai stata aperta qui). */
 export function eNuova(quando: string | null, visto: string | null): boolean {
-  return !!quando && (!visto || quando > visto);
+  // Revisore 6/12: confronto tra istanti, non tra testi (il database scrive «+00:00», il telefono «Z»).
+  if (!quando) return false;
+  const q = Date.parse(quando);
+  const v = visto ? Date.parse(visto) : NaN;
+  return !Number.isNaN(q) && (Number.isNaN(v) || q > v);
 }

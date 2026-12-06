@@ -59,9 +59,17 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
   const text = amico ? cambioNomeMessage(b, name) : cancelMessage(b, name);
   const inizio = inizioLocale(b);
   const futuro = !!inizio && inizio.getTime() > aperta;
-  const perAmico = futuro ? passaAmicoMessage(b, linkPosto(b, typeof window === "undefined" ? "" : window.location.origin)) : null;
+  // Revisore 6/12: solo con il tavolo confermato («Ho un tavolo» su una richiesta in attesa sarebbe falso).
+  const perAmico = futuro && b.confirmed ? passaAmicoMessage(b, linkPosto(b, typeof window === "undefined" ? "" : window.location.origin)) : null;
   const wa = whatsappNumber(b.phone);
   const done = (contesto: string) => {
+    // Revisore 6/12: passato a un amico il tavolo non è liberato (ci va lui): niente «prenotazione_disdetta» per il
+    // pannello del ristoratore né «non ci sono andato»; un evento a parte, e la prenotazione esce dalla mia lista.
+    if (amico) {
+      track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_cambio_nome", contesto });
+      removeBooking(b.id);
+      return;
+    }
     // Con il locale e le ore di anticipo: il pannello del ristoratore conta i tavoli liberati per tempo.
     const quando = b.date && b.time ? dataOra(b.date, b.time) : null;
     const ore = quando ? Math.round((quando.getTime() - Date.now()) / 3_600_000) : null;
@@ -107,9 +115,14 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
           <UsersRound size={15} aria-hidden /> Prima passalo a un amico
         </a>
       )}
-      <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-9 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text-muted" : "text-white/80"}`}>
+      {amico && (
+        <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); }} className={`mt-2 block min-h-9 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
+          Non lo prende: disdici
+        </button>
+      )}
+      {!amico && <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-9 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text-muted" : "text-white/80"}`}>
         Non l&apos;avevo inviata: toglila
-      </button>
+      </button>}
     </div>
   );
 }

@@ -9300,18 +9300,9 @@ else {
     ok(await d.isVisible() && testo.includes("disdico la prenotazione per 2 persone") && testo.includes("alle 21:00") && await d.getByTestId("disdetta-copia").isVisible() && (await u1.getByTestId("prenotazione-non-vado").count()) === 0,
       `prenotazioni: «Non ci vado più» → disdetta già scritta per il locale (${testo.slice(0, 90)})`);
     await d.screenshot({ path: `${OUT}/prenotazioni-non-vado.png`, caret: "initial" });
-    // Proposta 120: prima di disdire, il tavolo passa a un amico (WhatsApp senza numero, link al posto); poi il
-    // messaggio al locale chiede solo se va bene un altro nome.
-    const amico = d.getByTestId("disdetta-amico");
-    const href = decodeURIComponent((await amico.getAttribute("href")) ?? "");
-    ok(href.startsWith("https://wa.me/?text=") && href.includes("Ho un tavolo per 2 da Terrazza Uno") && href.includes("lo vuoi tu?") && href.includes("query_place_id=P1"), `prenotazioni: «Prima passalo a un amico» con il messaggio e il link (${href.slice(20, 120)})`);
-    await amico.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault(), { once: true }));
-    await amico.click();
-    const dopo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";
-    ok(dopo.includes("al mio posto verrà un amico") && (await d.getByTestId("disdetta-amico").count()) === 0 && ((await d.textContent()) ?? "").includes("Se lo prende, avvisa il locale"), `prenotazioni: dopo averlo passato, il messaggio al locale chiede il cambio di nome (${dopo.slice(0, 80)})`);
-    await d.screenshot({ path: `${OUT}/prenotazioni-passa-amico.png`, caret: "initial" }); }
-  await u1.getByTestId("prenotazione-altro").click();
-  ok((await u1.getByTestId("promemoria-disdetta").count()) === 0, "prenotazioni: chiudendo «Altro» la disdetta si richiude");
+    ok((await d.getByTestId("disdetta-amico").count()) === 0 && (await u1.getByTestId("prenotazione-conferma").count()) === 0 && (await u1.getByTestId("prenotazione-altro-menu").count()) === 0, "prenotazioni (revisore 6/12): con la disdetta aperta solo la disdetta (niente «Sì, l'ho prenotato», niente menu); a richiesta non confermata niente «passalo a un amico»");
+    await u1.getByTestId("prenotazione-non-vado-indietro").click(); }
+  ok((await u1.getByTestId("promemoria-disdetta").count()) === 0 && await u1.getByTestId("prenotazione-conferma").isVisible(), "prenotazioni: «Indietro» richiude la disdetta e torna la card");
   { const cls = (await u1.getByTestId("prenotazione-conferma").getAttribute("class")) ?? "";
     ok(cls.includes("bg-accent"), "prenotazioni (revisore 14/11): 'Sì, l'ho prenotato' corallo come in home, mappa e foglio"); }
   ok((await past.nth(1).getByTestId("prenotazione-esito").textContent()).includes("Ti è piaciuto") && (await past.nth(0).getByTestId("prenotazione-com-e-andata").count()) === 1, "prenotazioni: passate con esito o con 'Com'è andata?'");
@@ -9336,6 +9327,22 @@ else {
   await u1.getByTestId("prenotazione-conferma").click();
   await pp.waitForTimeout(200);
   ok(pEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_confermata" && e.googlePlaceId === "P1"), "prenotazioni: conferma registrata con il locale");
+  // Proposta 120 (6/12), a tavolo confermato: «Prima passalo a un amico» (WhatsApp senza numero, link al posto); poi il
+  // messaggio al locale chiede solo il cambio di nome; «Non lo prende: disdici» torna alla disdetta.
+  await u1.getByTestId("prenotazione-altro").click();
+  await u1.getByTestId("prenotazione-non-vado").click();
+  { const d = u1.getByTestId("promemoria-disdetta");
+    const amico = d.getByTestId("disdetta-amico");
+    const href = decodeURIComponent((await amico.getAttribute("href")) ?? "");
+    ok(href.startsWith("https://wa.me/?text=") && href.includes("Ho un tavolo per 2 da Terrazza Uno") && href.includes("lo vuoi tu?") && href.includes("query_place_id=P1"), `prenotazioni: «Prima passalo a un amico» con il messaggio e il link (${href.slice(20, 120)})`);
+    await amico.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault(), { once: true }));
+    await amico.click();
+    const dopo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";
+    ok(dopo.includes("al mio posto verrà un amico") && (await d.getByTestId("disdetta-amico").count()) === 0 && ((await d.textContent()) ?? "").includes("Se lo prende, avvisa il locale") && !((await d.textContent()) ?? "").includes("Non l'avevo inviata"), `prenotazioni: dopo averlo passato, il messaggio al locale chiede il cambio di nome (${dopo.slice(0, 80)})`);
+    await d.screenshot({ path: `${OUT}/prenotazioni-passa-amico.png`, caret: "initial" });
+    await d.getByTestId("disdetta-amico-no").click();
+    ok(((await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "").includes("disdico la prenotazione") && await d.getByTestId("disdetta-amico").isVisible(), "prenotazioni: «Non lo prende: disdici» torna alla disdetta");
+    await u1.getByTestId("prenotazione-non-vado-indietro").click(); }
 
   // Aggiungi al calendario: file .ics generato nel browser
   const [dl] = await Promise.all([pp.waitForEvent("download", { timeout: 5000 }), u1.getByTestId("prenotazione-calendario").click()]);

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarPlus, Check, MessageCircle, MoreHorizontal, Navigation, Phone, Globe, Copy, Trash2, Undo2 } from "lucide-react";
+import { CalendarPlus, CalendarX, Check, MessageCircle, MoreHorizontal, Navigation, Phone, Globe, Copy, Trash2, Undo2 } from "lucide-react";
 import {
   bookingStatus,
   dayLabel,
@@ -238,7 +238,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
       {/* Finché non è confermata (revisore 14/11): in vista solo "Sì, l'ho prenotato" e "Altro";
           Percorso e Calendario servono a tavolo fissato, quindi stanno in "Altro". */}
       {!confermata && quando && <PerQuando b={b} onFatto={() => { signal("prenotazione_confermata", b); setQuando(false); }} />}
-      {!confermata && !quando && (
+      {!confermata && !quando && !disdici && (
         <div className="mt-3 flex gap-2">
           <button
             type="button"
@@ -255,7 +255,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
           {altroBtn}
         </div>
       )}
-      {confermata && (
+      {confermata && !disdici && (
         <div className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
           {percorso ?? <span />}
           {calendario}
@@ -263,7 +263,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
         </div>
       )}
       {/* "Altro" (revisore 14/11): le azioni rare fuori dalla vista, un tocco più in là. */}
-      {altro && (
+      {altro && !disdici && (
         <div data-testid="prenotazione-altro-menu" className="mt-2 overflow-hidden rounded-btn border border-border bg-white">
           {!confermata && percorso}
           {!confermata && calendario}
@@ -279,16 +279,16 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
           )}
           {/* 6/12 (no-show al 12,8%): «Non ci vado più» con la disdetta già scritta per il locale, anche per i tavoli
               lontani (prima la proponevano solo i promemoria del giorno prima e del giorno stesso). */}
-          {!disdici && (
+          {
             <button
               type="button"
               data-testid="prenotazione-non-vado"
               onClick={() => setDisdici(true)}
               className="flex min-h-11 w-full items-center gap-2 border-b border-border px-3 text-left text-sm font-display font-semibold text-text"
             >
-              <MessageCircle size={15} className="shrink-0 text-text-muted" /> Non ci vado più
+              <CalendarX size={15} className="shrink-0 text-text-muted" /> Non ci vado più
             </button>
-          )}
+          }
           <RemoveButton
             b={b}
             voce
@@ -296,7 +296,16 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
           />
         </div>
       )}
-      {altro && disdici && <Disdetta b={b} chiaro />}
+      {/* Revisore 6/12: con la disdetta aperta il resto della card si nasconde (niente «Sì, l'ho prenotato» sopra, niente
+          «Togli» doppio): una cosa sola, con «Indietro». */}
+      {altro && disdici && (
+        <>
+          <Disdetta b={b} chiaro />
+          <button type="button" data-testid="prenotazione-non-vado-indietro" onClick={() => { setDisdici(false); setAltro(false); }} className="mt-1 min-h-10 text-sm font-display font-semibold text-brand underline underline-offset-2">
+            Indietro
+          </button>
+        </>
+      )}
     </li>
   );
 }
