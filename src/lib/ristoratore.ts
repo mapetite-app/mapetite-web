@@ -303,19 +303,22 @@ function disdetteInAnticipo(
   to: number,
 ): { n: number; orePrimaMedia: number | null } {
   let n = 0;
-  let annullate = 0;
+  // «Annulla disdetta» (6/12, revisore): si toglie proprio quella disdetta (stesso id di prenotazione), non una a caso.
+  const annullate = new Set<string>();
+  for (const e of ev) {
+    if (e.r.type === "funzione" && e.r.props?.nome === "prenotazione_disdetta" && e.r.props?.stato === "annullata" && e.r.props?.pren) annullate.add(String(e.r.props.pren));
+  }
   const ore: number[] = [];
   for (const e of ev) {
     if (e.r.type !== "funzione" || e.r.props?.nome !== "prenotazione_disdetta" || e.day < from || e.day > to || placeOf(e.r) !== placeId) continue;
     if (e.r.props?.stato === "in_ritardo") continue; // dopo l'ora del tavolo: non è "per tempo"
-    // «Annulla disdetta» (6/12): il tavolo torna valido, la disdetta contata prima si toglie.
-    if (e.r.props?.stato === "annullata") { annullate++; continue; }
+    if (e.r.props?.stato === "annullata") continue;
+    if (e.r.props?.pren && annullate.has(String(e.r.props.pren))) continue;
     n++;
     const o = Number(e.r.props?.ore);
     if (e.r.props?.ore != null && Number.isFinite(o) && o >= 0) ore.push(o);
   }
-  n = Math.max(0, n - annullate);
-  return { n, orePrimaMedia: n === 0 ? null : ore.length ? Math.round(ore.reduce((s, x) => s + x, 0) / ore.length) : null };
+  return { n, orePrimaMedia: ore.length ? Math.round(ore.reduce((s, x) => s + x, 0) / ore.length) : null };
 }
 
 // Voti del "Com'è andata?" (= LIKE e DISLIKE di src/lib/diario.ts, ripetuti: qui nessun import).

@@ -79,7 +79,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
     const quando = b.date && b.time ? dataOra(b.date, b.time) : null;
     const ore = quando ? Math.round((quando.getTime() - Date.now()) / 3_600_000) : null;
     // Disdetta dopo l'ora del tavolo: si conta, ma non è un "tavolo liberato per tempo".
-    track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_disdetta", contesto, ...(ore != null && ore >= 0 ? { ore } : {}), ...(quando && quando.getTime() < Date.now() ? { stato: "in_ritardo" } : {}) });
+    track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_disdetta", contesto, pren: b.id, ...(ore != null && ore >= 0 ? { ore } : {}), ...(quando && quando.getTime() < Date.now() ? { stato: "in_ritardo" } : {}) });
     updateBooking(b.id, { outcome: "non-andato", dismissed: true, disdetta: Date.now() });
   };
   // chiaro (6/12): la stessa disdetta su fondo bianco, nel menu «Altro» di Le mie prenotazioni.
@@ -109,13 +109,13 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
         )}
       </div>
       {chiesta && (
-        <div data-testid="disdetta-mandata" role="group" aria-label={amico ? "Hai avvisato il locale?" : "Hai mandato la disdetta?"} className={`mt-2.5 rounded-btn p-2.5 ${chiaro ? "bg-white" : "bg-white/10"}`}>
+        <div data-testid="disdetta-mandata" role="group" aria-label={chiesta === "telefono" ? "Hai avvisato il locale?" : "L'hai mandata?"} className={`mt-2.5 rounded-btn p-2.5 ${chiaro ? "bg-white" : "bg-white/10"}`}>
           <p className={`text-sm font-display font-semibold ${chiaro ? "text-text" : "text-white"}`}>{chiesta === "telefono" ? "Hai avvisato il locale?" : "L'hai mandata?"}</p>
           <div className="mt-2 flex gap-2">
-            <button type="button" data-testid="disdetta-mandata-si" onClick={() => { done(chiesta); setChiesta(null); }} className="flex min-h-10 flex-1 items-center justify-center rounded-pill bg-accent px-3 text-sm font-display font-semibold text-white active:scale-[0.98]">
-              {chiesta === "telefono" ? "Sì, li ho avvisati" : "Sì, l'ho mandata"}
+            <button type="button" data-testid="disdetta-mandata-si" onClick={() => { done(chiesta); setChiesta(null); }} className="flex min-h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-pill bg-accent px-3 text-sm font-display font-semibold text-white active:scale-[0.98]">
+              {chiesta === "telefono" ? "Sì, avvisati" : "Sì, mandata"}
             </button>
-            <button type="button" data-testid="disdetta-mandata-no" onClick={() => { setChiesta(null); setCopied(false); }} className={`flex min-h-10 items-center justify-center rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border text-brand" : "border-white/30 text-white"}`}>
+            <button type="button" data-testid="disdetta-mandata-no" onClick={() => { setChiesta(null); setCopied(false); }} className={`flex min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border text-brand" : "border-white/30 text-white"}`}>
               Non ancora
             </button>
           </div>

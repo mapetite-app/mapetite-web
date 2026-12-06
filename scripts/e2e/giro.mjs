@@ -7782,7 +7782,7 @@ else {
     await futura.getByTestId("prenotazione-annulla-disdetta").click();
     await ap.waitForTimeout(300);
     const an1 = await ap.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni") ?? "[]").find((x) => x.id === "an1"));
-    ok(an1 && an1.disdetta == null && !an1.outcome && !an1.dismissed && (await ap.getByTestId("prenotazione-passata").filter({ hasText: "Terrazza Uno" }).count()) === 0 && aEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_disdetta" && e.props?.stato === "annullata"), "disdetta: annullata, il tavolo torna tra gli in arrivo e il pannello del locale la toglie (stato annullata)"); }
+    ok(an1 && an1.disdetta == null && !an1.outcome && !an1.dismissed && an1.confirmed === false && aEvents.some((e) => e.props?.stato === "annullata" && e.props?.pren === "an1") && (await ap.getByTestId("prenotazione-passata").filter({ hasText: "Terrazza Uno" }).count()) === 0 && aEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_disdetta" && e.props?.stato === "annullata"), "disdetta: annullata, il tavolo torna tra gli in arrivo come «Richiesta inviata» (il locale può averlo dato via) e il pannello toglie proprio quella disdetta"); }
   // Il giorno prima: "Domani alle 21:00", con "Non vado più" e senza Percorso.
   await ap.evaluate(() => {
     const x = new Date(); x.setDate(x.getDate() + 1); const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
