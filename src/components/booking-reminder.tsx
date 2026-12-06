@@ -82,7 +82,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
   const btn = `flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill px-3 text-sm font-display font-semibold ${chiaro ? "bg-brand text-white" : "bg-white text-brand"}`;
   return (
     <div data-testid="promemoria-disdetta" className={`mt-3 rounded-btn p-3 ${chiaro ? "bg-surface" : "bg-white/10"}`}>
-      <p className={`text-xs font-sans ${chiaro ? "text-text-muted" : "text-white/80"}`}>{amico ? "Se lo prende, avvisa il locale che viene lui:" : titolo ?? "Avvisa il locale: così dà il tavolo a qualcun altro."}</p>
+      <p className={`text-xs font-sans ${chiaro ? "text-text" : "text-white/80"}`}>{amico ? "Se lo prende, avvisa il locale che viene lui:" : titolo ?? "Avvisa il locale: così dà il tavolo a qualcun altro."}</p>
       <p data-testid="promemoria-disdetta-testo" className={`mt-1.5 text-sm font-sans italic ${chiaro ? "text-text" : "text-white"}`}>“{text}”</p>
       <div className="mt-2.5 flex gap-2">
         {wa ? (
@@ -113,7 +113,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
           onClick={() => { setAmico(true); setCopied(false); if (amicoContato) return; setAmicoContato(true); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
           className={`mt-2 flex min-h-10 items-center justify-center gap-1.5 rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border bg-white text-brand" : "border-white/30 text-white"}`}
         >
-          <UsersRound size={15} aria-hidden /> Prima passalo a un amico
+          <UsersRound size={15} aria-hidden /> Passalo a un amico
         </a>
       )}
       {amico && (
@@ -122,7 +122,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
         </button>
       )}
       {/* Revisore 6/12: «Non l'avevo inviata» è vera solo per una richiesta non confermata. */}
-      {!amico && !b.confirmed && <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text-muted" : "text-white/80"}`}>
+      {!amico && !b.confirmed && <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text" : "text-white/80"}`}>
         Non l&apos;avevo inviata: toglila
       </button>}
     </div>

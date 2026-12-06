@@ -172,6 +172,8 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
   const via = viaDi(b);
   const [altro, setAltro] = useState(false);
   const [disdici, setDisdici] = useState(false);
+  // Voce 119: bocciata due volte dai revisori il 6/12 → spenta per tutti, si prova con ?beta=non-vado.
+  const nonVadoAcceso = useOptIn("non-vado");
   const [quando, setQuando] = useState(false);
   // Chi conferma dipende dal canale (revisore 8/11): su TheFork lo segna la persona, non il locale.
   const pf = b.piattaforma;
@@ -279,7 +281,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
           )}
           {/* 6/12 (no-show al 12,8%): «Non ci vado più» con la disdetta già scritta per il locale, anche per i tavoli
               lontani (prima la proponevano solo i promemoria del giorno prima e del giorno stesso). */}
-          {
+          {nonVadoAcceso &&
             <button
               type="button"
               data-testid="prenotazione-non-vado"
@@ -322,7 +324,7 @@ function PastCard({ b }: { b: BookingRequest }) {
           <p className="mt-0.5 text-sm font-sans text-text-muted">{when}</p>
           {b.outcome && (
             <p data-testid="prenotazione-esito" className="mt-1.5 inline-flex rounded-pill bg-white px-2.5 py-1 text-xs font-display font-semibold text-brand">
-              {OUTCOME_LABEL[b.outcome]}
+              {b.disdetta ? "Disdetta" : OUTCOME_LABEL[b.outcome]}
             </p>
           )}
         </div>

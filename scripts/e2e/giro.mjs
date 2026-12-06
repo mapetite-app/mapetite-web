@@ -9235,6 +9235,8 @@ else {
     ];
     const s = bk.splitBookings(L, now);
     ok(s.upcoming.map((b) => b.id).join() === "c,a" && s.past.map((b) => b.id).join() === "b,d", `prenotazioni: in arrivo dalla più vicina (oggi compreso), passate dalla più recente (${s.upcoming.map((b) => b.id)} | ${s.past.map((b) => b.id)})`);
+    { const d = bk.splitBookings([...L, { ...L[0], id: "e", disdetta: 1, outcome: "non-andato" }], now);
+      ok(!d.upcoming.some((b) => b.id === "e") && d.past.some((b) => b.id === "e"), "prenotazioni (revisore 6/12): un tavolo disdetto va tra le passate, non resta «in arrivo»"); }
     ok(L.map((b) => bk.bookingStatus(b, now)).join() === "inviata,da-dire,confermata,fatta" && bk.bookingStatus({ ...L[1], outcome: "non-andato" }, now) === "non-andata", "prenotazioni: stati richiesta inviata → confermata → fatta / com'è andata");
     const ics = bk.bookingIcs(L[0], now);
     const unfolded = ics.replace(/\r\n /g, "");
@@ -9294,6 +9296,10 @@ else {
   await u1.getByTestId("prenotazione-altro").click();
   ok((await u1.getByTestId("prenotazione-percorso").getAttribute("href")).includes("destination=41.9,12.49") && await u1.getByTestId("prenotazione-calendario").isVisible(), "prenotazioni: Percorso verso il locale (e Calendario) dentro 'Altro'");
   // 6/12 (no-show): «Non ci vado più» in «Altro» apre la disdetta già scritta, anche per un tavolo fra 2 giorni.
+  // Bocciata due volte dai revisori il 6/12: spenta per tutti, accesa con ?beta=non-vado.
+  ok((await u1.getByTestId("prenotazione-non-vado").count()) === 0, "prenotazioni: «Non ci vado più» spenta per tutti (in prova con ?beta=non-vado)");
+  await pp.goto(`${BASE}/prenotazioni?beta=non-vado`, { waitUntil: "networkidle" });
+  await u1.getByTestId("prenotazione-altro").click();
   await u1.getByTestId("prenotazione-non-vado").click();
   { const d = u1.getByTestId("promemoria-disdetta");
     const testo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";
@@ -9334,7 +9340,7 @@ else {
   { const d = u1.getByTestId("promemoria-disdetta");
     const amico = d.getByTestId("disdetta-amico");
     const href = decodeURIComponent((await amico.getAttribute("href")) ?? "");
-    ok(href.startsWith("https://wa.me/?text=") && href.includes("Ho un tavolo per 2 da Terrazza Uno") && href.includes("lo vuoi tu?") && href.includes("query_place_id=P1"), `prenotazioni: «Prima passalo a un amico» con il messaggio e il link (${href.slice(20, 120)})`);
+    ok(href.startsWith("https://wa.me/?text=") && href.includes("Ho un tavolo per 2 da Terrazza Uno") && href.includes("lo vuoi tu?") && ((await amico.textContent()) ?? "").trim() === "Passalo a un amico" && href.includes("query_place_id=P1"), `prenotazioni: «Prima passalo a un amico» con il messaggio e il link (${href.slice(20, 120)})`);
     await amico.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault(), { once: true }));
     await amico.click();
     const dopo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";

@@ -541,8 +541,10 @@ export function splitBookings(list: BookingRequest[], now: Date = new Date()): {
   const todayKey = dateKey(now);
   // Ore a due cifre (revisore 4/12): "9:00" veniva dopo "13:00" nel confronto come testo.
   const when = (b: BookingRequest) => `${b.date ?? "9999-99-99"} ${(b.time ?? "99:99").padStart(5, "0")}`;
-  const upcoming = list.filter((b) => !b.date || b.date >= todayKey).sort((a, b) => when(a).localeCompare(when(b)));
-  const past = list.filter((b) => !!b.date && b.date < todayKey).sort((a, b) => when(b).localeCompare(when(a)));
+  // Revisore 6/12: un tavolo disdetto non è più «in arrivo» (restava «Prenotata»): va tra le passate, come «Disdetta».
+  const passata = (b: BookingRequest) => (!!b.date && b.date < todayKey) || !!b.disdetta;
+  const upcoming = list.filter((b) => !passata(b)).sort((a, b) => when(a).localeCompare(when(b)));
+  const past = list.filter(passata).sort((a, b) => when(b).localeCompare(when(a)));
   return { upcoming, past };
 }
 
