@@ -147,7 +147,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
           <UsersRound size={15} aria-hidden /> Passalo a un amico
         </a>
       )}
-      {amico && (
+      {amico && !chiesta && (
         <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); setChiesta(null); }} className={`mt-2 block min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
           Non lo prende: disdici
         </button>
@@ -157,7 +157,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
         <div data-testid="disdetta-togli-conferma" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className={`text-xs font-sans ${chiaro ? "text-text" : "text-white/80"}`}>La togli dalle prenotazioni?</span>
           <button type="button" data-testid="disdetta-togli-si" onClick={() => removeBooking(b.id)} className={`min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-accent" : "text-white"}`}>Sì, togli</button>
-          <button type="button" data-testid="disdetta-togli-no" onClick={() => setTogli(false)} className={`min-h-10 text-xs font-display font-semibold ${chiaro ? "text-text-muted" : "text-white/70"}`}>No</button>
+          <button type="button" data-testid="disdetta-togli-no" onClick={() => setTogli(false)} className={`min-h-10 min-w-10 px-2 text-xs font-display font-semibold ${chiaro ? "text-text-muted" : "text-white/70"}`}>No</button>
         </div>
       ) : (
         <button type="button" data-testid="disdetta-togli" onClick={() => setTogli(true)} className={`mt-2 min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text" : "text-white/80"}`}>
