@@ -51,6 +51,8 @@ export function pulisciPrenotazione(v: unknown): PrenotazioneAccount | null {
     disdetta: t(o.disdetta),
     piattaforma: s(o.piattaforma, 40),
   };
+  const annullata = t(o.disdettaAnnullata);
+  if (annullata != null) out.disdettaAnnullata = annullata;
   const ciVado = t(o.ciVado);
   if (ciVado != null) out.ciVado = ciVado;
   const nonAncora = t(o.nonAncora);
@@ -82,12 +84,24 @@ export function unisciPrenotazioni(locali: BookingRequest[], remote: BookingRequ
     if (via.has(l.id)) continue;
     const r = byId.get(l.id);
     if (!r) { byId.set(l.id, l); continue; }
-    const [base, sopra] = ultimaModifica(r) > ultimaModifica(l) ? [l, r] : [r, l];
+    // «Annulla disdetta» (6/12, revisore): la disdetta superata si toglie dal lato che ce l'ha ancora PRIMA di
+    // sovrapporre, così le scelte fatte dopo l'annullamento (es. «L'hai prenotato? Sì») restano.
+    const ann = Math.max(l.disdettaAnnullata ?? 0, r.disdettaAnnullata ?? 0);
+    const [l2, r2] = [senzaDisdettaAnnullata(l, ann), senzaDisdettaAnnullata(r, ann)];
+    const [base, sopra] = ultimaModifica(r2) > ultimaModifica(l2) ? [l2, r2] : [r2, l2];
     const m: Record<string, unknown> = { ...base };
     for (const [k, val] of Object.entries(sopra)) if (val !== null && val !== undefined) m[k] = val;
     byId.set(l.id, m as BookingRequest);
   }
   return [...byId.values()].sort((a, c) => a.createdAt - c.createdAt).slice(-30);
+}
+
+// «Annulla disdetta» (6/12): il telefono che annulla mette la disdetta a vuoto, e un vuoto non
+// sovrascrive nell'unione: la disdetta dell'altro telefono tornava. Una disdetta più vecchia dell'annullamento si toglie
+// (con quello che la disdetta aveva messo) solo dal lato che ce l'ha.
+function senzaDisdettaAnnullata(p: BookingRequest, annullata: number): BookingRequest {
+  if (p.disdetta == null || annullata <= p.disdetta) return p;
+  return { ...p, disdetta: null, dismissed: false, confirmed: false, outcome: p.outcome === "non-andato" ? null : p.outcome };
 }
 
 // Quando è stata toccata l'ultima volta (le prenotazioni di prima del 31/10 non hanno la data).

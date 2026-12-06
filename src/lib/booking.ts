@@ -339,6 +339,7 @@ export type BookingRequest = BookingDetails & {
   riapre?: number | null;  // richiesta mandata a locale chiuso: quando riapre (ms), per "ti hanno risposto?"
   dismissedRisposta?: boolean;
   disdetta?: number | null; // "Non vado più" toccato (ms): distingue la disdetta dal "Non ci sono andato" (dal 29/10)
+  disdettaAnnullata?: number | null; // «Annulla disdetta» toccato (ms, 6/12): vince su una disdetta più vecchia anche da un altro telefono
   piattaforma?: string | null; // "Prenota su TheFork" (via "sito"): il nome della piattaforma (dal 30/10)
   nonAncora?: number | null; // "L'hai prenotato? Non ancora" (ms, 14/11): la domanda torna dopo 3 ore
   ciVado?: number | null;  // "Ci vai domani? Sì" (ms, proposta 36): il promemoria del giorno prima non torna (dal 1/11)

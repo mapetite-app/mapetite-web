@@ -329,11 +329,55 @@ const CLASSIFICHE: Record<string, Classifica[]> = {
 };
 
 /** Le classifiche da mostrare: prima quelle giuste per l'ora, poi le altre (a rotazione per settimana). */
-export function classifiche(citta: string, momento: Momento, now: Date, n = 4, escludi: Set<string> = new Set()): Classifica[] {
+// Classifiche per i tuoi gusti (Blocco 2 «Scoperta», 6/12): quali gusti (tipi della mappa del gusto e id di «I miei
+// gusti») fanno salire una classifica. Solo segnali dati dalla persona: mai la fama.
+const GUSTI_CLASSIFICA: Record<string, string[]> = {
+  carbonara: ["trattoria", "romana", "osteria"],
+  cacio: ["trattoria", "romana", "osteria"],
+  risotto: ["trattoria", "milanese", "osteria", "regionale"],
+  cotoletta: ["trattoria", "milanese", "osteria", "regionale"],
+  pizza: ["pizza", "pizzeria"],
+  taglio: ["pizza-taglio", "street-food"],
+  maritozzo: ["pasticceria", "colazione"],
+  brioche: ["pasticceria", "colazione"],
+  vista: ["rooftop"],
+  vini: ["enoteca", "vini-naturali"],
+  cocktail: ["speakeasy", "cocktail"],
+  gelato: ["gelateria", "cioccolateria"],
+  suppli: ["friggitoria", "street-food", "romana"],
+  forno: ["forno"],
+  ciambelle: ["pasticceria", "colazione"],
+  salata: ["brunch", "colazione"],
+  brunch: ["brunch", "specialty", "colazione"],
+  torte: ["brunch", "pasticceria", "colazione"],
+  banco: ["colazione", "specialty"],
+  bancone: ["colazione", "specialty"],
+  birra: ["birra-artigianale", "pub"],
+  taglieri: ["enoteca", "aperitivo"],
+  mondeghili: ["aperitivo", "milanese"],
+  quartiere: ["aperitivo"],
+  aperitivo: ["aperitivo"],
+  crudi: ["pesce", "aperitivo"],
+  vermouth: ["aperitivo", "cocktail"],
+  amari: ["cocktail", "speakeasy"],
+  jazz: ["lounge"],
+  tardi: [],
+};
+
+/** Quanto una classifica è nei tuoi gusti: 1 sì, -1 tra i tipi che non ti piacciono, 0 nessun segnale. */
+export function gustoClassifica(c: Pick<Classifica, "id">, gusto?: Pick<MappaGusto, "su" | "giu" | "amati"> | null): -1 | 0 | 1 {
+  if (!gusto) return 0;
+  const g = GUSTI_CLASSIFICA[c.id] ?? [];
+  if (g.some((x) => gusto.su.includes(x) || gusto.amati.includes(x))) return 1;
+  return g.some((x) => gusto.giu.includes(x)) ? -1 : 0;
+}
+
+export function classifiche(citta: string, momento: Momento, now: Date, n = 4, escludi: Set<string> = new Set(), gusto?: Pick<MappaGusto, "su" | "giu" | "amati"> | null): Classifica[] {
   const pool = CLASSIFICHE[citta] ?? CLASSIFICHE.Roma;
   const settimana = Math.floor(now.getTime() / (7 * 24 * 3600 * 1000));
   const ruotate = pool.map((c, i) => ({ c, k: (i + settimana) % pool.length }));
-  ruotate.sort((a, b) => Number(b.c.momenti.includes(momento)) - Number(a.c.momenti.includes(momento)) || a.k - b.k);
+  // Prima quelle giuste per l'ora; tra queste prima i tuoi gusti, in fondo i tipi che non ti piacciono; poi la rotazione.
+  ruotate.sort((a, b) => Number(b.c.momenti.includes(momento)) - Number(a.c.momenti.includes(momento)) || gustoClassifica(b.c, gusto) - gustoClassifica(a.c, gusto) || a.k - b.k);
   // Mai fuori orario: di mattina niente cocktail, di notte niente colazioni.
   const stona = (c: Classifica) => FUORI_ORA[momento].length > 0 && c.momenti.every((x) => FUORI_ORA[momento].includes(x));
   // Un tipo di posto già mostrato più in alto (idee, "Per te") o in una classifica prima non si ripete.
