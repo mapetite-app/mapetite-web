@@ -9299,10 +9299,7 @@ else {
   await u1.getByTestId("prenotazione-altro").click();
   ok((await u1.getByTestId("prenotazione-percorso").getAttribute("href")).includes("destination=41.9,12.49") && await u1.getByTestId("prenotazione-calendario").isVisible(), "prenotazioni: Percorso verso il locale (e Calendario) dentro 'Altro'");
   // 6/12 (no-show): «Non ci vado più» in «Altro» apre la disdetta già scritta, anche per un tavolo fra 2 giorni.
-  // Bocciata due volte dai revisori il 6/12: spenta per tutti, accesa con ?beta=non-vado.
-  ok((await u1.getByTestId("prenotazione-non-vado").count()) === 0, "prenotazioni: «Non ci vado più» spenta per tutti (in prova con ?beta=non-vado)");
-  await pp.goto(`${BASE}/prenotazioni?beta=non-vado`, { waitUntil: "networkidle" });
-  await u1.getByTestId("prenotazione-altro").click();
+  // Terzo revisore 8,6 (6/12 alle 10:05): accesa per tutti.
   await u1.getByTestId("prenotazione-non-vado").click();
   { const d = u1.getByTestId("promemoria-disdetta");
     const testo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";
@@ -14935,6 +14932,93 @@ if (fakeUser) {
   await ic.close(); // cookie del profilo finto (privata/pubblica) e telefono tornano come prima
 }
 // FINE-INVITO-MAPPA
+// "＋ Amici" sulla mappa dei Salvati (proposta 121, 6/12): i posti degli amici che non hai, accanto ai tuoi, più
+// piccoli; tocco → card col verdetto e "＋" Salva; il posto diventa tuo (segnalino tuo), "Annulla" lo rimette.
+if (fakeUser) {
+  const ac = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const MIEI = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000004"];
+  const righe = [
+    { tags: ["Già visitato"], note: null, places: { id: MIEI[0], name: "Terrazza Uno", category: "bar", address: "Via Po, 2/a, 00198 Roma RM, Italy", lat: 41.905, lng: 12.49, google_place_id: "G1" } },
+    { tags: ["Da provare"], note: null, places: { id: MIEI[1], name: "Osteria Due", category: "restaurant", address: "Via dei Vascellari 29, 00153 Roma RM, Italy", lat: 41.889, lng: 12.476, google_place_id: "G2" } },
+    { tags: ["Da provare"], note: null, places: { id: MIEI[2], name: "Pizzeria Quattro", category: "pizza_restaurant", address: "Via Merulana 10, 00185 Roma RM, Italy", lat: 41.895, lng: 12.5, google_place_id: "G4" } },
+  ];
+  const scritture = [];
+  await ac.route("**/rest/v1/saved_places**", (r) => {
+    const m = r.request().method();
+    if (m === "POST") { scritture.push(r.request().postDataJSON()); return r.fulfill({ status: 201, json: [{ id: "riga-nuova" }] }); }
+    if (m === "DELETE") { scritture.push("tolto"); return r.fulfill({ status: 204, body: "" }); }
+    return r.request().url().includes("select=place_id") ? r.fulfill({ json: righe.map((x) => ({ place_id: x.places.id })) }) : r.fulfill({ json: righe });
+  });
+  await ac.route("**/rest/v1/place_synthesis**", (r) => r.fulfill({ json: [] }));
+  await ac.route("**/api/places/photo**", (r) => r.fulfill({ status: 429, json: {} }));
+  const sal = (u, n, id, name, cat, lat, lng, tags) => ({ user_id: u, handle: n.toLowerCase(), display_name: n, place_id: id, tags, created_at: "2026-12-01T10:00:00Z", name, category: cat, address: "Roma", lat, lng });
+  const socialA = {
+    seguo: ["u-g", "u-m"], profili: [{ id: "u-g", handle: "giulia", display_name: "Giulia Rossi" }, { id: "u-m", handle: "marco", display_name: "Marco" }, { id: "u-x", handle: "xx", display_name: "Sconosciuto" }], miei: MIEI,
+    salvati: [
+      sal("u-g", "Giulia", "a1", "Trattoria Monti", "restaurant", 41.896, 12.492, ["Già visitato", "Mi è piaciuto"]),
+      sal("u-m", "Marco", "a1", "Trattoria Monti", "restaurant", 41.896, 12.492, ["Da provare"]),
+      sal("u-g", "Giulia", "a2", "Gelateria del Teatro", "ice_cream_shop", 41.9, 12.47, ["Da provare"]),
+      sal("u-m", "Marco", "a3", "Bar Nero", "bar", 41.885, 12.485, ["Già visitato"]),
+      sal("u-m", "Marco", "a4", "Osteria Bocciata", "restaurant", 41.891, 12.48, ["Già visitato", "Non fa per me"]),
+      sal("u-m", "Marco", MIEI[1], "Osteria Due", "restaurant", 41.889, 12.476, ["Già visitato"]),
+      sal("u-x", "Sconosciuto", "a5", "Non Seguito", "bar", 41.893, 12.483, ["Da provare"]),
+    ],
+    verdetti: { a1: "Carbonara cremosa e sala di quartiere." },
+  };
+  await ac.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify(socialA)), url: BASE }]);
+  const ap = await ac.newPage();
+  const aerr = []; ap.on("pageerror", (e) => aerr.push(e.message));
+  // API: solo i posti di chi segui, niente 👎, niente posti già miei.
+  { const j = await ap.request.get(`${BASE}/api/amici/posti`).then((r) => r.json());
+    const ids = (j.posti ?? []).map((x) => x.id).sort().join(",");
+    ok(ids === "a1,a2,a3" && j.posti.find((x) => x.id === "a1")?.chi.length === 2 && j.posti.find((x) => x.id === "a1")?.verdetto === "Carbonara cremosa e sala di quartiere.", `amici sulla mappa: API con i soli posti nuovi di chi segui, uno per locale (${ids})`); }
+  await ap.goto(`${BASE}/mappa`, { waitUntil: "networkidle" });
+  await vaiSalvatiMappa(ap);
+  const pill = ap.getByTestId("salvati-amici");
+  await pill.waitFor({ timeout: 6000 }).catch(() => {});
+  ok(((await pill.textContent().catch(() => "")) ?? "").replace(/\s+/g, " ").trim() === "Amici 3" && (await pill.getAttribute("aria-pressed")) === "false" && (await ap.getByTestId("pin-amico").count()) === 0, "amici sulla mappa: pillola «＋ Amici 3» spenta, nessun segnalino degli amici finché non la tocchi");
+  await pill.click();
+  await ap.waitForTimeout(1200);
+  { const pins = await ap.getByTestId("pin-amico").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-place")}:${e.getAttribute("data-stato")}`).sort());
+    ok(pins.join(",") === "a1:provato,a2:provare,a3:provato" && (await pill.getAttribute("aria-pressed")) === "true", `amici sulla mappa: accesa, i 3 posti in vista (corallo provati, teal da provare) (${pins.join(",")})`);
+    // Sopra i nomi dei tuoi segnalini: ogni segnalino dell'amico si tocca.
+    const coperti = await ap.getByTestId("pin-amico").evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !e.contains(top); }).length);
+    ok(coperti === 0, `amici sulla mappa: nessun segnalino dell'amico coperto (${coperti})`); }
+  ok(await ap.getByTestId("salvati-amici-legenda").isVisible(), "amici sulla mappa: accesa, legenda corallo provati / teal da provare");
+  await ap.locator('[data-testid="pin-amico"][data-place="a1"]').click();
+  const card = ap.getByTestId("card-amico");
+  await card.waitFor({ timeout: 3000 }).catch(() => {});
+  { const t = ((await card.innerText().catch(() => "")) ?? "").replace(/\s+/g, " ");
+    const bb = await card.boundingBox();
+    ok(t.includes("Trattoria Monti") && t.includes("di Giulia e Marco") && t.includes("Carbonara cremosa") && t.includes("Provato da Giulia") && (await card.getByTestId("card-attivita").getAttribute("href")) === "/locali/a1", `amici sulla mappa: card con chi, verdetto e link alla scheda (${t.slice(0, 80)})`);
+    ok(!!bb && bb.y + bb.height <= 844 - 64 && bb.x >= 0 && bb.x + bb.width <= 390, `amici sulla mappa: card sopra la barra in basso (${bb && Math.round(bb.y + bb.height)})`); }
+  await ap.screenshot({ path: `${OUT}/62c-salvati-amici.png`, caret: "initial" });
+  await card.getByTestId("card-amico-salva").click();
+  await card.getByTestId("card-amico-salvato").waitFor({ timeout: 4000 }).catch(() => {});
+  ok(JSON.stringify(scritture[0]) === JSON.stringify({ user_id: "00000000-0000-0000-0000-000000000001", place_id: "a1", tags: ["Da provare"], consigliato_da: "Giulia" }) && (await ap.locator('[data-testid="pin-amico"][data-place="a1"]').count()) === 0 && ((await pill.textContent()) ?? "").includes("2"), "amici sulla mappa: «＋» lo salva tra i Da provare con «consigliato da Giulia», diventa tuo (pillola a 2)");
+  { const bb = await ap.getByTestId("card-amico-salvato").boundingBox();
+    ok(!!bb && bb.y > 0 && bb.y + bb.height <= 844 - 64, "amici sulla mappa: «Ora è sulla tua mappa · Annulla» visibile, sopra la barra"); }
+  await ap.getByTestId("card-amico-annulla").click();
+  await ap.waitForTimeout(600);
+  ok(scritture[1] === "tolto" && ((await pill.textContent()) ?? "").includes("3") && (await ap.locator('[data-testid="pin-amico"][data-place="a1"]').count()) === 1, "amici sulla mappa: «Annulla» lo toglie e torna tra quelli dell'amico");
+  await ap.mouse.click(200, 400);
+  await ap.waitForTimeout(400);
+  ok((await ap.getByTestId("card-amico").count()) === 0, "amici sulla mappa: un tocco sulla mappa chiude la card");
+  // Revisore 6/12: aperta la scheda di un tuo posto, la card dell'amico non deve tornare quando la chiudi.
+  await ap.locator('[data-testid="pin-amico"][data-place="a2"]').click();
+  await ap.getByTestId("card-amico").waitFor({ timeout: 3000 }).catch(() => {});
+  { const card1 = await ap.getByTestId("card-amico").count();
+    // Un tuo segnalino: primo tocco porta la card del carosello, il secondo apre la scheda; poi la si chiude.
+    for (let i = 0; i < 2 && (await ap.getByTestId("card-amico").count()) > 0; i++) { await ap.getByTestId("pin").first().evaluate((e) => e.click()); await ap.waitForTimeout(500); }
+    const chiusaAprendo = (await ap.getByTestId("card-amico").count()) === 0;
+    await ap.keyboard.press("Escape");
+    await ap.waitForTimeout(600);
+    ok(card1 === 1 && chiusaAprendo && (await ap.getByTestId("card-amico").count()) === 0, "amici sulla mappa: aprendo un tuo posto la card dell'amico si chiude e non torna dopo (revisore 6/12)"); }
+  await pill.click();
+  ok((await ap.getByTestId("pin-amico").count()) === 0, "amici sulla mappa: spenta, i loro segnalini spariscono");
+  ok(aerr.length === 0, `amici sulla mappa: nessun errore nella pagina (${aerr.join(" | ").slice(0, 200)})`);
+  await ac.close();
+}
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
 process.exit(failed === 0 ? 0 : 1);

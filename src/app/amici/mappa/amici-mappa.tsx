@@ -16,12 +16,8 @@ import SalvaDaAmico from "@/components/salva-da-amico";
 import Avatar from "@/components/avatar";
 import { trackFeature } from "@/lib/track";
 
-export type Chi = { id: string; nome: string; handle: string; provato: boolean; piaciuto: boolean };
-export type PostoAmici = {
-  id: string; name: string; category: string | null; address: string | null; lat: number; lng: number;
-  chi: Chi[]; mio: boolean; verdetto: string | null; quando: string;
-};
-type Amico = { id: string; nome: string; handle: string; display_name: string | null; n: number };
+import type { AmicoMappa as Amico, PostoAmici } from "@/lib/amici-posti";
+export type { Chi, PostoAmici } from "@/lib/amici-posti";
 
 // Stessa forma di "Dai tuoi amici" in home: "Giulia", "Giulia e Marco", "Giulia e altri 2".
 function diChi(nomi: string[]): string {

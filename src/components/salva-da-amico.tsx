@@ -4,14 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Plus } from "lucide-react";
-import { browserClient } from "@/lib/supabase/client-lazy";
+import { annullaPostoAmico, salvaPostoAmico } from "@/lib/salva-da-amico";
 import { trackFeature } from "@/lib/track";
 import { segnalaSalvato } from "@/lib/invito-mappa";
 
 // "Salva" in un tocco sulle card del feed Amici (blocco 1, passo 4, Lorenzo 2/12): il posto di un amico finisce
 // tra i tuoi "Da provare" con "Te l'ha consigliato <nome>". Sta sopra la card (fratello del link, mai dentro:
 // un pulsante dentro un link non si può toccare bene). Chi ha già il posto vede "✓ Già tuo", senza azione.
-const WANT_TAG = "Da provare";
 const TONDO = "absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full shadow-card active:scale-95 transition-transform duration-150";
 
 export default function SalvaDaAmico({ userId, placeId, nome, chi, giaMio }: { userId: string; placeId: string; nome: string; chi: string; giaMio: boolean }) {
@@ -33,9 +32,7 @@ export default function SalvaDaAmico({ userId, placeId, nome, chi, giaMio }: { u
   const annulla = async (id: string) => {
     setNuovo(null);
     try {
-      const client = await browserClient();
-      const { error } = await client.from("saved_places").delete().eq("id", id).eq("user_id", userId);
-      if (error) throw new Error(error.message);
+      await annullaPostoAmico(userId, id);
       trackFeature("salva_da_amico", { stato: "annullato" });
       setAnnullato(true);
       setStato("idle");
@@ -75,15 +72,7 @@ export default function SalvaDaAmico({ userId, placeId, nome, chi, giaMio }: { u
     setStato("saving");
     // Revisore 4/12: anche un errore lanciato (rete giù) rimette il tasto, mai bloccato su "saving".
     try {
-      const client = await browserClient();
-      const riga = { user_id: userId, place_id: placeId, tags: [WANT_TAG] };
-      const opz = { onConflict: "user_id,place_id", ignoreDuplicates: true } as const;
-      let { data, error } = await client.from("saved_places").upsert({ ...riga, consigliato_da: chi }, opz).select("id");
-      // Colonna consigliato_da non ancora creata (migrazione 20261115e): si salva senza il nome.
-      if (error?.code === "PGRST204" || error?.code === "42703") ({ data, error } = await client.from("saved_places").upsert(riga, opz).select("id"));
-      if (error) throw new Error(`${error.code ?? ""} ${error.message}`);
-      // Con ignoreDuplicates torna la riga solo se è nuova: solo allora si può annullare.
-      const id = (data as { id: string }[] | null)?.[0]?.id ?? null;
+      const id = await salvaPostoAmico(userId, placeId, chi);
       setNuovo(id);
       setAnnullato(false);
     } catch (e) {

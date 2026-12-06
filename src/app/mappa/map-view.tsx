@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import type { Orari } from "@/lib/orari";
 import { pulisciGlutineTutti, type Glutine } from "@/lib/glutine";
 import { parseBooking, type BookingDetails } from "@/lib/booking";
@@ -61,6 +61,7 @@ import { grantedPosition, readLastView, saveLastView } from "@/lib/last-view";
 import { zoneDeiSalvati, zonaIniziale, type Zona } from "@/lib/salvati-zone";
 import { firmaPer, rememberFirme } from "@/lib/catalog-firme";
 import { segnalaSalvato } from "@/lib/invito-mappa";
+import { CardAmico, LegendaAmici, PillolaAmici, SegnaliniAmici, entro20km, marginiAmici, riquadroConAmici, usePostiAmici, type PostoAmico } from "@/components/amici-sulla-mappa";
 import { aperturaRipetuta, arrotonda, chiaveRicerca, ricorda, ricordata } from "@/lib/ricerca-memoria";
 
 // Versione da computer (piano 6.5): da 1024px la mappa sta a sinistra e ricerca, lista e scheda
@@ -1507,6 +1508,33 @@ export default function MapView({
   // più "Cerca in N salvati"; sotto, le zone (Roma, Milano…) quando i salvati sono in più città.
   const salvatiMappaOn = savedControlsOn && !salvatiListaOn && aiSearch === null;
   const zoneSalvati = salvatiMappaOn ? zoneDeiSalvati(displayedPlaces) : [];
+  // Proposta 121 (6/12): "＋ Amici" sulla mappa dei Salvati, i posti degli amici che non hai accanto ai tuoi.
+  // Letti al primo ingresso nella mappa dei Salvati; la pillola compare solo se ce n'è almeno uno.
+  const postiAmici = usePostiAmici(salvatiMappaOn);
+  const [amiciAccesi, setAmiciAccesi] = useState(false);
+  const [amicoScelto, setAmicoScelto] = useState<string | null>(null);
+  // Con il filtro "Ci sono stato" / "Da provare" acceso, degli amici si vedono solo i posti nello stesso stato.
+  const amiciNuovi = useMemo(() => {
+    const miei = new Set(savedPlaces.map((p) => p.id));
+    return (postiAmici ?? []).filter((p) => {
+      if (miei.has(p.id)) return false;
+      const provato = p.chi.some((c) => c.provato);
+      if (activeTag === "Già visitato") return provato;
+      if (activeTag === "Da provare") return !provato;
+      return true;
+    });
+  }, [postiAmici, savedPlaces, activeTag]);
+  const amiciN = amiciNuovi.length;
+  const amiciOn = salvatiMappaOn && amiciAccesi && amiciN > 0;
+  const cardAmico = salvatiMappaOn && amiciAccesi ? (postiAmici ?? []).find((p) => p.id === amicoScelto) ?? null : null;
+  // Aperta la scheda di un tuo posto, la card dell'amico si chiude (revisore 6/12: chiusa la scheda, ricompariva
+  // sopra il carosello dei tuoi posti).
+  const [schedaPrima, setSchedaPrima] = useState<string | null>(null);
+  if ((selected?.id ?? null) !== schedaPrima) {
+    setSchedaPrima(selected?.id ?? null);
+    if (selected && amicoScelto) setAmicoScelto(null);
+  }
+  const chiudiCardAmico = useCallback(() => setAmicoScelto(null), []);
   // Le card seguono l'ordine della lista solo sulla mappa dei salvati, senza ricerca né gruppo aperto.
   const ordineListaOn = salvatiMappaOn && clusterPlaces === null && ordineLista != null;
   // Proposta 46 (21/11): nella lista di un gruppo di segnalini "dopo i primi 3" non vale (ordine diverso): niente frase.
@@ -3726,7 +3754,7 @@ export default function MapView({
         )}
         {/* Sotto il campo: le zone dei salvati (se sono in più città) e i filtri accesi, un tocco li toglie.
             "Stasera" non sta più qui: è uno strumento, accanto al "+" nella lista (revisore 2/11). */}
-        {salvatiMappaOn && (zoneSalvati.length > 1 || activeTag !== null || activeCity !== null || savedNearestOn) && (
+        {salvatiMappaOn && (zoneSalvati.length > 1 || activeTag !== null || activeCity !== null || savedNearestOn || amiciN > 0) && (
           <div data-testid="salvati-sotto" className={`pointer-events-auto -ml-1 flex gap-1.5 overflow-x-auto py-1 pl-1 [scrollbar-width:none] ${barOn ? "mr-14 lg:mr-0" : ""}`}>
             {zoneSalvati.length > 1 && (
               <span role="group" aria-label="Zone dei salvati" data-testid="salvati-zone" className="flex shrink-0 gap-1.5">
@@ -3766,6 +3794,28 @@ export default function MapView({
                   )}
               </span>
             )}
+            {amiciN > 0 && (
+              <PillolaAmici n={amiciN} accesa={amiciAccesi} onToggle={() => {
+                const on = !amiciAccesi;
+                setAmiciAccesi(on);
+                setAmicoScelto(null);
+                trackFeature("salvati_amici", { acceso: on ? "si" : "no", posti: amiciN });
+                // Accesi: la mappa si allarga quanto basta per vedere anche i loro posti vicini.
+                const map = (mapRef.current as { getMap?: () => { fitBounds: (b: [[number, number], [number, number]], o: object) => void } } | null)?.getMap?.();
+                const r = on && map ? riquadroConAmici(displayedPlaces, amiciNuovi, { lat: viewState.latitude, lng: viewState.longitude }) : null;
+                if (r && map) {
+                  map.fitBounds(r.riquadro, { padding: marginiAmici(mapBox?.h ?? 700), maxZoom: 15, duration: 600 });
+                  // In un'altra città (revisore 6/12): la zona accesa diventa quella di arrivo, o nessuna, così
+                  // testata e carosello non restano su Milano mentre la mappa mostra Roma.
+                  if (r.altrove) {
+                    const arrivo = zoneSalvati.find((z) => z.posti.some((p) => entro20km(p, r.altrove!)));
+                    if (arrivo) { setZonaMappa(arrivo.nome); setZonaScelta(arrivo.nome); }
+                    else { setZonaMappa(null); setZonaScelta(null); setActiveCity(null); }
+                  }
+                }
+              }} />
+            )}
+            {amiciOn && <LegendaAmici solo={activeTag === "Già visitato" ? "provati" : activeTag === "Da provare" ? "provare" : null} />}
           </div>
         )}
       </div>
@@ -4222,8 +4272,23 @@ export default function MapView({
           hidePoiLabels(map);
           if (mapVariant === "calda") vernicaMappaCalda(map);
         }}
-        onClick={() => { setClusterPlaces(null); setFilterError(null); dispatch({ type: "CLOSE" }); }}
+        onClick={() => { setClusterPlaces(null); setFilterError(null); setAmicoScelto(null); dispatch({ type: "CLOSE" }); }}
       >
+        {amiciOn && (
+          <SegnaliniAmici
+            posti={amiciNuovi}
+            zoom={viewState.zoom}
+            scelto={amicoScelto}
+            onScegli={(p) => { dispatch({ type: "CLOSE" }); setAmicoScelto(p.id); trackFeature("salvati_amici", { tocco: "segnalino" }); }}
+            onAvvicina={(lista, z) => {
+              const map = (mapRef.current as { getMap?: () => { fitBounds: (b: [[number, number], [number, number]], o: object) => void } } | null)?.getMap?.();
+              if (!map) return;
+              const lats = lista.map((p) => p.lat);
+              const lngs = lista.map((p) => p.lng);
+              map.fitBounds([[Math.min(...lngs) - 0.002, Math.min(...lats) - 0.002], [Math.max(...lngs) + 0.002, Math.max(...lats) + 0.002]], { padding: marginiAmici(mapBox?.h ?? 700), maxZoom: Math.max(z, 13), duration: 500 });
+            }}
+          />
+        )}
         {clusters.map((c) => {
           const [lng, lat] = c.geometry.coordinates;
 
@@ -4640,6 +4705,24 @@ export default function MapView({
             </button>
           </div>
         </div>
+      )}
+      {cardAmico && userId && !selected && (
+        <CardAmico
+          key={cardAmico.id}
+          posto={cardAmico}
+          userId={userId}
+          onChiudi={chiudiCardAmico}
+          // Salvato: diventa uno dei tuoi (segnalino tuo al posto di quello dell'amico), senza rileggere la pagina.
+          onSalvato={(p: PostoAmico) => {
+            const nuovo: Place = { id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: ["Da provare"], note: null, rating: null, priceLevel: null, savedAt: new Date().toISOString(), consigliatoDa: p.chi[0]?.nome ?? null };
+            setSavedPlaces((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, nuovo]));
+            setSavedIds((prev) => new Set(prev).add(p.id));
+          }}
+          onAnnullato={(p: PostoAmico) => {
+            setSavedPlaces((prev) => prev.filter((x) => x.id !== p.id));
+            setSavedIds((prev) => { const n = new Set(prev); n.delete(p.id); return n; });
+          }}
+        />
       )}
       {savedToast && (
         <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-3 lg:right-[var(--pannello)]" style={{ bottom: selected ? "calc(var(--nav-height-mobile) + 5.75rem)" : "calc(var(--nav-height-mobile) + var(--nav-sporgenza) + 0.5rem)" }}>

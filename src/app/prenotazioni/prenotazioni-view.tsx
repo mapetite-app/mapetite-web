@@ -19,7 +19,7 @@ import { track } from "@/lib/track";
 import { PerQuando } from "@/components/domanda-prenotato";
 import PrenotazioniAccount from "@/components/prenotazioni-account";
 import type { StatoAccount } from "@/lib/prenotazioni-sync";
-import { useOptIn } from "@/lib/beta";
+import { useBeta, useOptIn } from "@/lib/beta";
 import { useInfoLocale } from "@/components/posto-locale";
 import { Disdetta } from "@/components/booking-reminder";
 import { caparraPer, pulisciTavolate, scadenzaDisdetta, TAVOLATA_DA } from "@/lib/tavolate";
@@ -172,8 +172,9 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
   const via = viaDi(b);
   const [altro, setAltro] = useState(false);
   const [disdici, setDisdici] = useState(false);
-  // Voce 119: bocciata due volte dai revisori il 6/12 → spenta per tutti, si prova con ?beta=non-vado.
-  const nonVadoAcceso = useOptIn("non-vado");
+  // Voce 119: bocciata due volte il 6/12 alle 03:05, terzo revisore 8,6 alle 10:05 → accesa per tutti; si spegne
+  // con ?beta=-non-vado.
+  const nonVadoAcceso = useBeta("non-vado");
   const [quando, setQuando] = useState(false);
   // Chi conferma dipende dal canale (revisore 8/11): su TheFork lo segna la persona, non il locale.
   const pf = b.piattaforma;
