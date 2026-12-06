@@ -5998,7 +5998,9 @@ else {
     await nv.screenshot({ path: `${OUT}/amici-novita.png`, caret: "initial" });
     // Proposta 118 (6/12): pallino corallo su «Amici» nella barra finché non apro Amici; dentro Amici le righe nuove
     // hanno il loro pallino; uscendo si spegne; con una visita più vecchia della novità torna.
-    { await sp.goto(`${BASE}/raccolte`, { waitUntil: "networkidle" });
+    { // La barra da collegato (con Profilo e il pallino) serve il cookie "e2e_collegato" (solo sviluppo).
+      await soctx.addCookies([{ name: "e2e_collegato", value: "1", url: BASE }]);
+      await sp.goto(`${BASE}/raccolte`, { waitUntil: "networkidle" });
       await sp.evaluate(() => localStorage.removeItem("mapetite.amici.visto"));
       await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
       const pallinoRighe = await nv.getByTestId("novita-nuova").count();
@@ -6023,7 +6025,8 @@ else {
     await sp.evaluate(() => localStorage.removeItem("mapetite.amici.visto"));
     await sp.reload({ waitUntil: "networkidle" });
     await sp.waitForTimeout(600);
-    ok((await sp.getByTestId("barra-amici-novita").count()) === 0, "barra: senza novità nessun pallino su «Amici»"); }
+    ok((await sp.getByTestId("barra-amici-novita").count()) === 0, "barra: senza novità nessun pallino su «Amici»");
+    await soctx.addCookies([{ name: "e2e_collegato", value: "", url: BASE, expires: 1 }]); }
   // 5/12: accesa per tutti. Prima la mia città (Milano), poi i posti scelti da più amici; più amici sullo stesso posto
   // in una card sola, "di Giulia e Marco", chi c'è stato davvero per primo.
   { const MI = (id, user, h, n, name, tags, created_at) => ({ ...sv(user, h, n, id, name, "restaurant", tags, created_at, 45.47, 9.18), address: "Via Tortona 5, 20144 Milano MI, Italy" });
