@@ -2,8 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarCheck, Copy, MessageCircle, Navigation, Phone, X } from "lucide-react";
-import { appenaPrenotata, bookingReminders, cancelMessage, daConfermare, dateKey, doubleBookings, loadBookings, popupPrenotazione, portamiLiUrl, quandoTavolo, removeBooking, subscribeBookings, subscribePopupPrenotazione, telHref, updateBooking, whatsappNumber, type BookingRequest } from "@/lib/booking";
+import { CalendarCheck, Copy, MessageCircle, Navigation, Phone, UsersRound, X } from "lucide-react";
+import { appenaPrenotata, bookingReminders, cambioNomeMessage, cancelMessage, inizioLocale, linkPosto, passaAmicoMessage, daConfermare, dateKey, doubleBookings, loadBookings, popupPrenotazione, portamiLiUrl, quandoTavolo, removeBooking, subscribeBookings, subscribePopupPrenotazione, telHref, updateBooking, whatsappNumber, type BookingRequest } from "@/lib/booking";
 import { track, trackFeature } from "@/lib/track";
 import { dataOra } from "@/lib/orari";
 import { DomandaPrenotato, PerQuando } from "@/components/domanda-prenotato";
@@ -49,11 +49,17 @@ export function AzioniTavolo({ b, fonte, chiaro = false, soloChiama = false }: {
 
 // "Non vado più" (contro i tavoli vuoti, docs/autonomia/POSIZIONAMENTO.md): il messaggio per il locale
 // è già scritto; un tocco per mandarlo da dove era partita la richiesta. Senza numero si copia.
-export function Disdetta({ b, titolo }: { b: BookingRequest; titolo?: string }) {
+export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; titolo?: string; chiaro?: boolean }) {
   const [copied, setCopied] = useState(false);
+  // Proposta 120: passato a un amico, il messaggio al locale chiede solo se va bene un altro nome.
+  const [amico, setAmico] = useState(false);
+  const [aperta] = useState(() => Date.now());
   let name = "";
   try { name = window.localStorage.getItem("mapetite.nome") ?? ""; } catch { /* storage non disponibile */ }
-  const text = cancelMessage(b, name);
+  const text = amico ? cambioNomeMessage(b, name) : cancelMessage(b, name);
+  const inizio = inizioLocale(b);
+  const futuro = !!inizio && inizio.getTime() > aperta;
+  const perAmico = futuro ? passaAmicoMessage(b, linkPosto(b, typeof window === "undefined" ? "" : window.location.origin)) : null;
   const wa = whatsappNumber(b.phone);
   const done = (contesto: string) => {
     // Con il locale e le ore di anticipo: il pannello del ristoratore conta i tavoli liberati per tempo.
@@ -63,11 +69,12 @@ export function Disdetta({ b, titolo }: { b: BookingRequest; titolo?: string }) 
     track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_disdetta", contesto, ...(ore != null && ore >= 0 ? { ore } : {}), ...(quando && quando.getTime() < Date.now() ? { stato: "in_ritardo" } : {}) });
     updateBooking(b.id, { outcome: "non-andato", dismissed: true, disdetta: Date.now() });
   };
-  const btn = "flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill bg-white px-3 text-sm font-display font-semibold text-brand";
+  // chiaro (6/12): la stessa disdetta su fondo bianco, nel menu «Altro» di Le mie prenotazioni.
+  const btn = `flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill px-3 text-sm font-display font-semibold ${chiaro ? "bg-brand text-white" : "bg-white text-brand"}`;
   return (
-    <div data-testid="promemoria-disdetta" className="mt-3 rounded-btn bg-white/10 p-3">
-      <p className="text-xs font-sans text-white/80">{titolo ?? "Avvisa il locale: così dà il tavolo a qualcun altro."}</p>
-      <p data-testid="promemoria-disdetta-testo" className="mt-1.5 text-sm font-sans italic text-white">“{text}”</p>
+    <div data-testid="promemoria-disdetta" className={`mt-3 rounded-btn p-3 ${chiaro ? "bg-surface" : "bg-white/10"}`}>
+      <p className={`text-xs font-sans ${chiaro ? "text-text-muted" : "text-white/80"}`}>{amico ? "Se lo prende, avvisa il locale che viene lui:" : titolo ?? "Avvisa il locale: così dà il tavolo a qualcun altro."}</p>
+      <p data-testid="promemoria-disdetta-testo" className={`mt-1.5 text-sm font-sans italic ${chiaro ? "text-text" : "text-white"}`}>“{text}”</p>
       <div className="mt-2.5 flex gap-2">
         {wa ? (
           <a href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" data-testid="disdetta-whatsapp" onClick={() => done("whatsapp")} className={btn}>
@@ -88,7 +95,19 @@ export function Disdetta({ b, titolo }: { b: BookingRequest; titolo?: string }) 
           </button>
         )}
       </div>
-      <button type="button" onClick={() => removeBooking(b.id)} className="mt-2 min-h-9 text-xs font-display font-semibold text-white/80 underline underline-offset-2">
+      {perAmico && !amico && (
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(perAmico)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="disdetta-amico"
+          onClick={() => { setAmico(true); setCopied(false); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
+          className={`mt-2 flex min-h-10 items-center justify-center gap-1.5 rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border bg-white text-brand" : "border-white/30 text-white"}`}
+        >
+          <UsersRound size={15} aria-hidden /> Prima passalo a un amico
+        </a>
+      )}
+      <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-9 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text-muted" : "text-white/80"}`}>
         Non l&apos;avevo inviata: toglila
       </button>
     </div>

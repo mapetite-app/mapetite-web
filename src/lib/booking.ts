@@ -282,6 +282,31 @@ export function cancelMessage(b: BookingDetails, name: string | null, now: Date 
   return `${parts.join("")} ${sign}`;
 }
 
+// Proposta 120 (6/12): prima di disdire, il tavolo passa a un amico. Il messaggio per l'amico (con il link al posto)
+// e quello per il locale, che chiede solo se va bene un altro nome: niente dati in più, il nome lo darà l'amico.
+const UUID_PRENOTAZIONE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function linkPosto(b: { placeId: string; placeName: string }, origin: string): string {
+  if (UUID_PRENOTAZIONE.test(b.placeId)) return `${origin}/locali/${b.placeId}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.placeName)}&query_place_id=${encodeURIComponent(b.placeId)}`;
+}
+
+export function passaAmicoMessage(b: BookingDetails & { placeName: string }, link: string, now: Date = new Date()): string {
+  const quando = [b.date ? dayLabel(b.date, now) : null, b.time ? `alle ${b.time}` : null].filter(Boolean).join(" ");
+  const per = b.people ? ` per ${b.people}` : "";
+  return `Ho un tavolo${per} da ${b.placeName}${quando ? ` ${quando}` : ""} e non riesco più ad andarci: lo vuoi tu? ${link}`;
+}
+
+export function cambioNomeMessage(b: BookingDetails, name: string | null, now: Date = new Date()): string {
+  const greeting = now.getHours() < 13 ? "Buongiorno" : "Buonasera";
+  const parts = [`${greeting}, per la prenotazione`];
+  if (b.people) parts.push(` per ${b.people} ${b.people === 1 ? "persona" : "persone"}`);
+  if (b.date) parts.push(` di ${dayLabel(b.date, now)}`);
+  if (b.time) parts.push(` alle ${b.time}`);
+  parts.push(": io non riesco a venire, ma al mio posto verrà un amico. Va bene se vi scrive lui il suo nome?");
+  const sign = name?.trim() ? `Grazie, ${name.trim()}` : "Grazie";
+  return `${parts.join("")} ${sign}`;
+}
+
 // Numero per WhatsApp: solo i cellulari italiani (3xx) o numeri già internazionali.
 // Un fisso di solito non ha WhatsApp: meglio non proporre una via che non funziona.
 export function whatsappNumber(phone: string | null | undefined): string | null {
