@@ -97,6 +97,8 @@ export function HomeClassifiche({ momento, cittaProfilo, adesso, gusto, weekend 
   for (const q of recenti.slice(0, 3)) { const t = tipoRicerca(q); if (t) sopra.add(t); }
   const top = classifiche(dove, momento, now, 4, sopra, gusto);
   const tuoi = top.filter((c) => gustoClassifica(c, gusto) === 1).length;
+  // Revisore 6/12: se lo sono tutte, la riga su ognuna non distingue niente: lo dice il sottotitolo.
+  const tutte = tuoi > 0 && tuoi === top.length;
   const fade = usePronto();
   // Meno di 2 classifiche adatte all'ora: la sezione con una riga sola sembrava vuota (revisore 7/11).
   // Revisore 7/11 (home 8,0): senza classifiche la home restava mezza vuota; con una sola la sezione regge.
@@ -104,7 +106,7 @@ export function HomeClassifiche({ momento, cittaProfilo, adesso, gusto, weekend 
   return (
     <section data-testid="home-classifiche" className="mt-8">
       <h2 className={`${SERIF} text-[28px] font-medium leading-none text-text`}>Le classifiche di {dove}</h2>
-      <p className="mt-1.5 text-xs font-sans text-text-muted">{tuoi > 0 ? "Prima quelle dei tuoi gusti. Dentro, conta il verdetto, non la fama." : "Ordinate dalle recensioni e dal verdetto Mapetite, non dalla fama."}</p>
+      <p className="mt-1.5 text-xs font-sans text-text-muted">{tutte ? "Scelte per i tuoi gusti, ordinate dal verdetto, non dalla fama." : tuoi > 0 ? "Prima quelle per i tuoi gusti, ordinate dal verdetto, non dalla fama." : "Ordinate dalle recensioni e dal verdetto Mapetite, non dalla fama."}</p>
       <ol className={`${fade} mt-3 divide-y divide-border overflow-hidden rounded-card border border-border bg-white`}>
         {top.map((c, i) => (
           <li key={c.id}>
@@ -112,6 +114,7 @@ export function HomeClassifiche({ momento, cittaProfilo, adesso, gusto, weekend 
               href={`/mappa?q=${encodeURIComponent(c.q)}`}
               onClick={() => trackFeature("home_classifica", { nome: c.id })}
               data-testid="home-classifica"
+              data-gusto={gustoClassifica(c, gusto) === 1 ? "1" : undefined}
               className="flex min-h-[4.5rem] items-center gap-3 px-3.5 py-3 active:bg-surface"
             >
               <span aria-hidden className={`${SERIF} w-6 shrink-0 text-center text-[28px] font-medium leading-none text-accent`}>{i + 1}</span>
@@ -119,7 +122,7 @@ export function HomeClassifiche({ momento, cittaProfilo, adesso, gusto, weekend 
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-display font-semibold leading-tight text-text">{c.titolo}</span>
                 <span className="mt-0.5 line-clamp-2 text-xs font-sans leading-snug text-text-muted">{c.sotto}</span>
-                {gustoClassifica(c, gusto) === 1 && (
+                {!tutte && gustoClassifica(c, gusto) === 1 && (
                   <span data-testid="home-classifica-gusto" className="mt-1 flex items-center gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
                     <span aria-hidden>✦</span> Per i tuoi gusti
                   </span>

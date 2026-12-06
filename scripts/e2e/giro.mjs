@@ -6071,9 +6071,9 @@ else {
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria"], su: [], v: 2 })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
     if (await sp.getByTestId("home-classifiche").count()) {
-      const segni = await sp.getByTestId("home-classifica").evaluateAll((els) => els.map((e) => !!e.querySelector('[data-testid="home-classifica-gusto"]')));
+      const segni = await sp.getByTestId("home-classifica").evaluateAll((els) => els.map((e) => e.getAttribute("data-gusto") === "1"));
       const ordinati = segni.every((x, i) => i === 0 || x <= segni[i - 1]);
-      ok(segni.some(Boolean) && ordinati && /Prima quelle dei tuoi gusti/.test(await sp.getByTestId("home-classifiche").innerText()), `home: classifiche della città, prima quelle dei tuoi gusti con «✦ Per i tuoi gusti» (${JSON.stringify(segni)})`);
+      ok(segni.some(Boolean) && ordinati && /per i tuoi gusti/i.test(await sp.getByTestId("home-classifiche").innerText()), `home: classifiche della città, prima quelle dei tuoi gusti con «✦ Per i tuoi gusti» (${JSON.stringify(segni)})`);
       await sp.getByTestId("home-classifiche").scrollIntoViewIfNeeded();
       await sp.screenshot({ path: `${OUT}/home-classifiche-gusti.png`, caret: "initial" });
     }
@@ -7235,13 +7235,18 @@ else {
           const tardi = Date.UTC(2026, 9, 10, 20, 30);
           ok(bk.clienteDiParola([b({ id: "t1", date: "2026-10-10", time: "21:00", outcome: "non-andato", disdetta: tardi }), b({ id: "t2", outcome: "bene" }), b({ id: "t3", outcome: "bene" }), b({ id: "t4", outcome: "bene" })]) === null, "cliente di parola: ora del tavolo in ora italiana (disdetta dopo l'ora non conta)"); }
         ok(pa.pulisciPrenotazione(b({ id: "abcd6", createdAt: 1_790_000_000_000, modificataAt: 1_790_000_100_000 }))?.modificataAt === 1_790_000_100_000 && !("modificataAt" in pa.pulisciPrenotazione(b({ id: "abcd7", createdAt: 1_790_000_000_000, modificataAt: 5 }))), "prenotazioni sull'account: data dell'ultima modifica tenuta solo se plausibile");
-        { const disd = b({ id: "d1", createdAt: 2, outcome: "non-andato", dismissed: true, disdetta: 1_790_000_000_000, modificataAt: 1_790_000_000_000 });
-          const ann = b({ id: "d1", createdAt: 2, outcome: null, dismissed: false, confirmed: false, disdetta: null, disdettaAnnullata: 1_790_000_500_000, modificataAt: 1_790_000_500_000 });
+        { const disd = b({ id: "dd11", createdAt: 1_789_000_000_000, outcome: "non-andato", dismissed: true, disdetta: 1_790_000_000_000, modificataAt: 1_790_000_000_000 });
+          const ann = b({ id: "dd11", createdAt: 1_789_000_000_000, outcome: null, dismissed: false, confirmed: false, disdetta: null, disdettaAnnullata: 1_790_000_500_000, modificataAt: 1_790_000_500_000 });
           const x = pa.unisciPrenotazioni([disd], [pa.pulisciPrenotazione(ann)])[0];
           const y = pa.unisciPrenotazioni([ann], [pa.pulisciPrenotazione(disd)])[0];
           const ri = b({ ...ann, disdetta: 1_790_000_900_000, outcome: "non-andato", dismissed: true, modificataAt: 1_790_000_900_000 });
           const z = pa.unisciPrenotazioni([ann], [pa.pulisciPrenotazione(ri)])[0];
-          ok(x.disdetta == null && x.outcome == null && !x.dismissed && y.disdetta == null && y.outcome == null && z.disdetta === 1_790_000_900_000 && z.outcome === "non-andato", `prenotazioni sull'account: «Annulla disdetta» arriva anche sull'altro telefono; una disdetta rifatta dopo vince (${JSON.stringify([x.disdetta, y.disdetta, z.disdetta])})`); }
+          ok(x.disdetta == null && x.outcome == null && !x.dismissed && y.disdetta == null && y.outcome == null && z.disdetta === 1_790_000_900_000 && z.outcome === "non-andato", `prenotazioni sull'account: «Annulla disdetta» arriva anche sull'altro telefono; una disdetta rifatta dopo vince (${JSON.stringify([x.disdetta, y.disdetta, z.disdetta])})`);
+          // Revisore 6/12: le scelte fatte dopo l'annullamento restano (conferma, «non ci sono andato», promemoria nascosto).
+          const dopo = (extra) => pa.unisciPrenotazioni([disd], [pa.pulisciPrenotazione(b({ ...ann, ...extra, modificataAt: 1_790_000_600_000 }))])[0];
+          const c2 = dopo({ confirmed: true }); const c3 = dopo({ outcome: "non-andato" }); const c5 = dopo({ dismissed: true });
+          const c8 = pa.unisciPrenotazioni([b({ ...ann, confirmed: true, modificataAt: 1_790_000_600_000 })], [pa.pulisciPrenotazione(disd)])[0];
+          ok(c2.confirmed === true && c2.disdetta == null && c3.outcome === "non-andato" && c3.disdetta == null && c5.dismissed === true && c8.confirmed === true && c8.disdetta == null, `prenotazioni sull'account: dopo «Annulla disdetta» le scelte nuove non si perdono nella sincronizzazione (${JSON.stringify([c2.confirmed, c3.outcome, c5.dismissed, c8.confirmed])})`); }
         ok(pa.pulisciPrenotazione(b({ id: "abcd8", createdAt: 1_790_000_000_000, ciVado: 1_790_000_200_000 }))?.ciVado === 1_790_000_200_000 && !("ciVado" in pa.pulisciPrenotazione(b({ id: "abcd9", createdAt: 1_790_000_000_000, ciVado: "si" }))), "prenotazioni sull'account: 'Sì, ci vado' arriva anche sull'account (un altro telefono non ripete la domanda)");
       }
       ok(bk.bookingMessage({ date: null, time: null, people: 2, special: null }, "Lorenzo", new Date(2026, 9, 15, 18), null, 4).includes(" Con Mapetite ho già prenotato 4 tavoli, anche altrove: sempre presente o disdetto in tempo. Grazie, Lorenzo"), "cliente di parola: la frase nel messaggio, prima della firma");
