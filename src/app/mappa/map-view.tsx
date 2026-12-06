@@ -61,7 +61,7 @@ import { grantedPosition, readLastView, saveLastView } from "@/lib/last-view";
 import { zoneDeiSalvati, zonaIniziale, type Zona } from "@/lib/salvati-zone";
 import { firmaPer, rememberFirme } from "@/lib/catalog-firme";
 import { segnalaSalvato } from "@/lib/invito-mappa";
-import { CardAmico, LegendaAmici, PillolaAmici, SegnaliniAmici, marginiAmici, riquadroConAmici, usePostiAmici, type PostoAmico } from "@/components/amici-sulla-mappa";
+import { CardAmico, LegendaAmici, PillolaAmici, SegnaliniAmici, entro20km, marginiAmici, riquadroConAmici, usePostiAmici, type PostoAmico } from "@/components/amici-sulla-mappa";
 import { aperturaRipetuta, arrotonda, chiaveRicerca, ricorda, ricordata } from "@/lib/ricerca-memoria";
 
 // Versione da computer (piano 6.5): da 1024px la mappa sta a sinistra e ricerca, lista e scheda
@@ -3756,19 +3756,6 @@ export default function MapView({
             "Stasera" non sta più qui: è uno strumento, accanto al "+" nella lista (revisore 2/11). */}
         {salvatiMappaOn && (zoneSalvati.length > 1 || activeTag !== null || activeCity !== null || savedNearestOn || amiciN > 0) && (
           <div data-testid="salvati-sotto" className={`pointer-events-auto -ml-1 flex gap-1.5 overflow-x-auto py-1 pl-1 [scrollbar-width:none] ${barOn ? "mr-14 lg:mr-0" : ""}`}>
-            {amiciN > 0 && (
-              <PillolaAmici n={amiciN} accesa={amiciAccesi} onToggle={() => {
-                const on = !amiciAccesi;
-                setAmiciAccesi(on);
-                setAmicoScelto(null);
-                trackFeature("salvati_amici", { acceso: on ? "si" : "no", posti: amiciN });
-                // Accesi: la mappa si allarga quanto basta per vedere anche i loro posti vicini.
-                const map = (mapRef.current as { getMap?: () => { fitBounds: (b: [[number, number], [number, number]], o: object) => void } } | null)?.getMap?.();
-                const r = on && map ? riquadroConAmici(displayedPlaces, amiciNuovi, { lat: viewState.latitude, lng: viewState.longitude }) : null;
-                if (r && map) map.fitBounds(r, { padding: marginiAmici(mapBox?.h ?? 700), maxZoom: 15, duration: 600 });
-              }} />
-            )}
-            {amiciOn && <LegendaAmici />}
             {zoneSalvati.length > 1 && (
               <span role="group" aria-label="Zone dei salvati" data-testid="salvati-zone" className="flex shrink-0 gap-1.5">
                 {zoneSalvati.map((z) => {
@@ -3807,6 +3794,28 @@ export default function MapView({
                   )}
               </span>
             )}
+            {amiciN > 0 && (
+              <PillolaAmici n={amiciN} accesa={amiciAccesi} onToggle={() => {
+                const on = !amiciAccesi;
+                setAmiciAccesi(on);
+                setAmicoScelto(null);
+                trackFeature("salvati_amici", { acceso: on ? "si" : "no", posti: amiciN });
+                // Accesi: la mappa si allarga quanto basta per vedere anche i loro posti vicini.
+                const map = (mapRef.current as { getMap?: () => { fitBounds: (b: [[number, number], [number, number]], o: object) => void } } | null)?.getMap?.();
+                const r = on && map ? riquadroConAmici(displayedPlaces, amiciNuovi, { lat: viewState.latitude, lng: viewState.longitude }) : null;
+                if (r && map) {
+                  map.fitBounds(r.riquadro, { padding: marginiAmici(mapBox?.h ?? 700), maxZoom: 15, duration: 600 });
+                  // In un'altra città (revisore 6/12): la zona accesa diventa quella di arrivo, o nessuna, così
+                  // testata e carosello non restano su Milano mentre la mappa mostra Roma.
+                  if (r.altrove) {
+                    const arrivo = zoneSalvati.find((z) => z.posti.some((p) => entro20km(p, r.altrove!)));
+                    if (arrivo) { setZonaMappa(arrivo.nome); setZonaScelta(arrivo.nome); }
+                    else { setZonaMappa(null); setZonaScelta(null); setActiveCity(null); }
+                  }
+                }
+              }} />
+            )}
+            {amiciOn && <LegendaAmici solo={activeTag === "Già visitato" ? "provati" : activeTag === "Da provare" ? "provare" : null} />}
           </div>
         )}
       </div>

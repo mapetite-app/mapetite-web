@@ -42,21 +42,28 @@ export function usePostiAmici(attivo: boolean): PostoAmico[] | null {
 
 // Dove guardare quando si accendono: i tuoi posti in vista più quelli degli amici entro ~15 km dal centro della
 // mappa (un amico in vacanza a Lisbona non deve rimpicciolire la mappa fino a mezza Europa).
-export function riquadroConAmici(miei: { lat: number; lng: number }[], amici: { lat: number; lng: number }[], centro: { lat: number; lng: number }): [[number, number], [number, number]] | null {
+export function riquadroConAmici(miei: { lat: number; lng: number }[], amici: { lat: number; lng: number }[], centro: { lat: number; lng: number }): { riquadro: [[number, number], [number, number]]; altrove: { lat: number; lng: number } | null } | null {
   if (amici.length === 0) return null;
   const km = (a: { lat: number; lng: number }, c: { lat: number; lng: number }) => Math.hypot((a.lat - c.lat) * 111, (a.lng - c.lng) * 111 * Math.cos((c.lat * Math.PI) / 180));
   let vicini = amici.filter((a) => km(a, centro) <= 15);
   let tutti = [...miei.filter((m) => km(m, centro) <= 15), ...vicini];
   // Nessun posto degli amici qui (revisore 6/12: Milano in vista, amici a Roma): si va dal loro posto più vicino.
+  let altrove: { lat: number; lng: number } | null = null;
   if (vicini.length === 0) {
     const primo = [...amici].sort((a, b) => km(a, centro) - km(b, centro))[0];
+    altrove = primo;
     vicini = amici.filter((a) => km(a, primo) <= 15);
     tutti = vicini;
   }
   const lats = tutti.map((p) => p.lat);
   const lngs = tutti.map((p) => p.lng);
   const pad = 0.002;
-  return [[Math.min(...lngs) - pad, Math.min(...lats) - pad], [Math.max(...lngs) + pad, Math.max(...lats) + pad]];
+  return { riquadro: [[Math.min(...lngs) - pad, Math.min(...lats) - pad], [Math.max(...lngs) + pad, Math.max(...lats) + pad]], altrove };
+}
+
+// Vicino a un punto (entro 20 km): per accendere la zona dei tuoi salvati dove la mappa è andata.
+export function entro20km(a: { lat: number; lng: number }, b: { lat: number; lng: number }): boolean {
+  return Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 111 * Math.cos((b.lat * Math.PI) / 180)) <= 20;
 }
 
 // Margini dell'inquadratura secondo l'altezza della mappa (revisore 6/12: a 667 px restava una fascia di 110 px).
@@ -68,11 +75,12 @@ export function marginiAmici(h: number): { top: number; bottom: number; left: nu
 }
 
 // Corallo provati, teal da provare: la stessa legenda di /amici/mappa (revisore 6/12: sui Salvati mancava).
-export function LegendaAmici() {
+// Con il filtro "Ci sono stato" / "Da provare" acceso solo la voce che si vede (revisore 6/12).
+export function LegendaAmici({ solo }: { solo: "provati" | "provare" | null }) {
   return (
-    <span data-testid="salvati-amici-legenda" aria-label="Posti degli amici. Corallo: provati. Teal: da provare." className="flex min-h-9 shrink-0 items-center gap-2 rounded-pill bg-surface/95 px-3 text-[11px] font-sans text-text-muted shadow-float">
-      <span aria-hidden className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full border-2 border-accent bg-white" />provati</span>
-      <span aria-hidden className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full border-2 border-brand bg-white" />da provare</span>
+    <span data-testid="salvati-amici-legenda" aria-label={solo === "provati" ? "Posti provati dagli amici" : solo === "provare" ? "Posti che gli amici vogliono provare" : "Posti degli amici. Corallo: provati. Teal: da provare."} className="flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-pill bg-surface/95 px-3 text-[11px] font-sans text-text-muted shadow-float">
+      {solo !== "provare" && <span aria-hidden className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full border-2 border-accent bg-white" />provati</span>}
+      {solo !== "provati" && <span aria-hidden className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full border-2 border-brand bg-white" />da provare</span>}
     </span>
   );
 }
@@ -202,7 +210,7 @@ export function CardAmico({ posto, userId, onSalvato, onAnnullato, onChiudi }: {
         {/* Sopra la card (sotto c'è la barra dell'app): il posto ora è tuo, "Annulla" per 5 secondi. */}
         {stato === "fatto" ? (
           <div role="status" data-testid="card-amico-salvato" className="mb-2 flex items-center justify-between gap-3 rounded-card bg-[#1c1c1e] py-1.5 pl-4 pr-1.5 text-sm font-sans text-white shadow-card">
-            <span className="min-w-0 truncate">📌 Ora è sulla tua mappa · Da provare</span>
+            <span className="min-w-0 truncate">📌 Salvato · Da provare</span>
             {nuovo ? (
               <button type="button" data-testid="card-amico-annulla" onClick={() => void annulla()} className="min-h-10 shrink-0 rounded-pill px-3 font-display font-semibold text-accent active:opacity-70">Annulla</button>
             ) : (

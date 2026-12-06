@@ -14955,11 +14955,11 @@ if (fakeUser) {
   const socialA = {
     seguo: ["u-g", "u-m"], profili: [{ id: "u-g", handle: "giulia", display_name: "Giulia Rossi" }, { id: "u-m", handle: "marco", display_name: "Marco" }, { id: "u-x", handle: "xx", display_name: "Sconosciuto" }], miei: MIEI,
     salvati: [
-      sal("u-g", "Giulia", "a1", "Trattoria Monti", "restaurant", 41.896, 12.492, ["Già visitato", "👍"]),
+      sal("u-g", "Giulia", "a1", "Trattoria Monti", "restaurant", 41.896, 12.492, ["Già visitato", "Mi è piaciuto"]),
       sal("u-m", "Marco", "a1", "Trattoria Monti", "restaurant", 41.896, 12.492, ["Da provare"]),
       sal("u-g", "Giulia", "a2", "Gelateria del Teatro", "ice_cream_shop", 41.9, 12.47, ["Da provare"]),
       sal("u-m", "Marco", "a3", "Bar Nero", "bar", 41.885, 12.485, ["Già visitato"]),
-      sal("u-m", "Marco", "a4", "Osteria Bocciata", "restaurant", 41.891, 12.48, ["Già visitato", "👎"]),
+      sal("u-m", "Marco", "a4", "Osteria Bocciata", "restaurant", 41.891, 12.48, ["Già visitato", "Non fa per me"]),
       sal("u-m", "Marco", MIEI[1], "Osteria Due", "restaurant", 41.889, 12.476, ["Già visitato"]),
       sal("u-x", "Sconosciuto", "a5", "Non Seguito", "bar", 41.893, 12.483, ["Da provare"]),
     ],
