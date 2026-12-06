@@ -53,6 +53,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
   const [copied, setCopied] = useState(false);
   // Proposta 120: passato a un amico, il messaggio al locale chiede solo se va bene un altro nome.
   const [amico, setAmico] = useState(false);
+  const [amicoContato, setAmicoContato] = useState(false);
   const [aperta] = useState(() => Date.now());
   let name = "";
   try { name = window.localStorage.getItem("mapetite.nome") ?? ""; } catch { /* storage non disponibile */ }
@@ -96,7 +97,7 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
           <button
             type="button"
             data-testid="disdetta-copia"
-            onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* copia non riuscita: il testo resta da leggere */ } done("copiato"); }}
+            onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* copia non riuscita: il testo resta da leggere */ } if (!amico) done("copiato"); }}
             className={btn}
           >
             <Copy size={15} /> {copied ? "Copiato" : "Copia il messaggio"}
@@ -109,18 +110,19 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
           target="_blank"
           rel="noopener noreferrer"
           data-testid="disdetta-amico"
-          onClick={() => { setAmico(true); setCopied(false); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
+          onClick={() => { setAmico(true); setCopied(false); if (amicoContato) return; setAmicoContato(true); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
           className={`mt-2 flex min-h-10 items-center justify-center gap-1.5 rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border bg-white text-brand" : "border-white/30 text-white"}`}
         >
           <UsersRound size={15} aria-hidden /> Prima passalo a un amico
         </a>
       )}
       {amico && (
-        <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); }} className={`mt-2 block min-h-9 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
+        <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); }} className={`mt-2 block min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
           Non lo prende: disdici
         </button>
       )}
-      {!amico && <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-9 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text-muted" : "text-white/80"}`}>
+      {/* Revisore 6/12: «Non l'avevo inviata» è vera solo per una richiesta non confermata. */}
+      {!amico && !b.confirmed && <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text-muted" : "text-white/80"}`}>
         Non l&apos;avevo inviata: toglila
       </button>}
     </div>
