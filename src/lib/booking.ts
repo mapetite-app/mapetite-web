@@ -282,6 +282,31 @@ export function cancelMessage(b: BookingDetails, name: string | null, now: Date 
   return `${parts.join("")} ${sign}`;
 }
 
+// Proposta 120 (6/12): prima di disdire, il tavolo passa a un amico. Il messaggio per l'amico (con il link al posto)
+// e quello per il locale, che chiede solo se va bene un altro nome: niente dati in più, il nome lo darà l'amico.
+const UUID_PRENOTAZIONE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function linkPosto(b: { placeId: string; placeName: string }, origin: string): string {
+  if (UUID_PRENOTAZIONE.test(b.placeId)) return `${origin}/locali/${b.placeId}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.placeName)}&query_place_id=${encodeURIComponent(b.placeId)}`;
+}
+
+export function passaAmicoMessage(b: BookingDetails & { placeName: string }, link: string, now: Date = new Date()): string {
+  const quando = [b.date ? dayLabel(b.date, now) : null, b.time ? `alle ${b.time}` : null].filter(Boolean).join(" ");
+  const per = b.people ? ` per ${b.people}` : "";
+  return `Ho un tavolo${per} da ${b.placeName}${quando ? ` ${quando}` : ""} e non riesco più ad andarci: lo vuoi tu? ${link}`;
+}
+
+export function cambioNomeMessage(b: BookingDetails, name: string | null, now: Date = new Date()): string {
+  const greeting = now.getHours() < 13 ? "Buongiorno" : "Buonasera";
+  const parts = [`${greeting}, per la prenotazione`];
+  if (b.people) parts.push(` per ${b.people} ${b.people === 1 ? "persona" : "persone"}`);
+  if (b.date) parts.push(` di ${dayLabel(b.date, now)}`);
+  if (b.time) parts.push(` alle ${b.time}`);
+  parts.push(": io non riesco a venire, ma al mio posto verrà un amico. Va bene se vi scrive lui il suo nome?");
+  const sign = name?.trim() ? `Grazie, ${name.trim()}` : "Grazie";
+  return `${parts.join("")} ${sign}`;
+}
+
 // Numero per WhatsApp: solo i cellulari italiani (3xx) o numeri già internazionali.
 // Un fisso di solito non ha WhatsApp: meglio non proporre una via che non funziona.
 export function whatsappNumber(phone: string | null | undefined): string | null {
@@ -516,8 +541,10 @@ export function splitBookings(list: BookingRequest[], now: Date = new Date()): {
   const todayKey = dateKey(now);
   // Ore a due cifre (revisore 4/12): "9:00" veniva dopo "13:00" nel confronto come testo.
   const when = (b: BookingRequest) => `${b.date ?? "9999-99-99"} ${(b.time ?? "99:99").padStart(5, "0")}`;
-  const upcoming = list.filter((b) => !b.date || b.date >= todayKey).sort((a, b) => when(a).localeCompare(when(b)));
-  const past = list.filter((b) => !!b.date && b.date < todayKey).sort((a, b) => when(b).localeCompare(when(a)));
+  // Revisore 6/12: un tavolo disdetto non è più «in arrivo» (restava «Prenotata»): va tra le passate, come «Disdetta».
+  const passata = (b: BookingRequest) => (!!b.date && b.date < todayKey) || !!b.disdetta;
+  const upcoming = list.filter((b) => !passata(b)).sort((a, b) => when(a).localeCompare(when(b)));
+  const past = list.filter(passata).sort((a, b) => when(b).localeCompare(when(a)));
   return { upcoming, past };
 }
 

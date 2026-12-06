@@ -5996,9 +5996,37 @@ else {
     ok(await nv.isVisible() && JSON.stringify(tipi) === '["provato","vuole","seguace"]' && testi[0].includes("Giulia ha provato Trattoria del Vicolo") && (await nv.getByTestId("novita-piaciuto").count()) === 1 && testi[1].includes("vuole provare Bar Nero") && testi[2].includes("Sara ti segue") && testi[2].includes("Ricambia") && !testi.join("|").includes("Consiglialo") && !((await sp.getByTestId("attivita").allInnerTexts()).join("|").includes("Trattoria del Vicolo")) && !testi.join("|").includes("Vecchio") && (await nv.locator('a[href="/locali/44444444-0000-4000-8000-000000000005"]').count()) === 1,
       `amici: «Novità per te» con provato, vuole e nuovo seguace, niente vecchi né senza nome, niente doppioni nel feed (${JSON.stringify(tipi)} ${testi.join(" | ")})`);
     await nv.screenshot({ path: `${OUT}/amici-novita.png`, caret: "initial" });
+    // Proposta 118 (6/12): pallino corallo su «Amici» nella barra finché non apro Amici; dentro Amici le righe nuove
+    // hanno il loro pallino; uscendo si spegne; con una visita più vecchia della novità torna.
+    { // La barra da collegato (con Profilo e il pallino) serve il cookie "e2e_collegato" (solo sviluppo).
+      await soctx.addCookies([{ name: "e2e_collegato", value: "1", url: BASE }]);
+      await sp.goto(`${BASE}/raccolte`, { waitUntil: "networkidle" });
+      await sp.evaluate(() => localStorage.removeItem("mapetite.amici.visto"));
+      await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+      const pallinoRighe = await nv.getByTestId("novita-nuova").count();
+      ok((await sp.getByTestId("barra-amici-novita").count()) === 0 && pallinoRighe === 3, `barra: dentro Amici niente pallino sulla voce, le 3 righe nuove segnate (${pallinoRighe})`);
+      await sp.getByTestId("barra-salvati").click();
+      await sp.waitForURL(/\/mappa/);
+      const visto = await sp.evaluate(() => localStorage.getItem("mapetite.amici.visto"));
+      await sp.goto(`${BASE}/raccolte`, { waitUntil: "networkidle" });
+      await sp.waitForTimeout(400);
+      ok(!!visto && (await sp.getByTestId("barra-amici-novita").count()) === 0, `barra: uscito da Amici il pallino si spegne (visto ${visto})`);
+      await sp.evaluate(() => localStorage.setItem("mapetite.amici.visto", new Date(Date.now() - 5 * 86400000).toISOString()));
+      await sp.goto(`${BASE}/raccolte`, { waitUntil: "networkidle" });
+      await sp.getByTestId("barra-amici-novita").waitFor({ timeout: 5000 }).catch(() => {});
+      ok(await sp.getByTestId("barra-amici-novita").isVisible() && (await sp.getByTestId("barra-amici").getAttribute("aria-label")) === "Amici, ci sono novità", "barra: novità dopo l'ultima visita → pallino corallo su «Amici»");
+      await sp.getByTestId("barra").screenshot({ path: `${OUT}/barra-amici-novita.png`, caret: "initial" });
+      await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+      ok((await sp.getByTestId("novita-nuova").count()) === 3, "amici: con la visita di 5 giorni fa le 3 righe di oggi sono segnate come nuove"); }
     await setSocial(soctx, { ...social, miei: ["44444444-0000-4000-8000-000000000007"] });
     await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
-    ok((await sp.getByTestId("amici-novita").count()) === 0, "amici: senza novità la sezione «Novità per te» non c'è"); }
+    ok((await sp.getByTestId("amici-novita").count()) === 0, "amici: senza novità la sezione «Novità per te» non c'è"); 
+    await sp.goto(`${BASE}/raccolte`, { waitUntil: "networkidle" });
+    await sp.evaluate(() => localStorage.removeItem("mapetite.amici.visto"));
+    await sp.reload({ waitUntil: "networkidle" });
+    await sp.waitForTimeout(600);
+    ok((await sp.getByTestId("barra-amici-novita").count()) === 0, "barra: senza novità nessun pallino su «Amici»");
+    await soctx.addCookies([{ name: "e2e_collegato", value: "", url: BASE, expires: 1 }]); }
   // 5/12: accesa per tutti. Prima la mia città (Milano), poi i posti scelti da più amici; più amici sullo stesso posto
   // in una card sola, "di Giulia e Marco", chi c'è stato davvero per primo.
   { const MI = (id, user, h, n, name, tags, created_at) => ({ ...sv(user, h, n, id, name, "restaurant", tags, created_at, 45.47, 9.18), address: "Via Tortona 5, 20144 Milano MI, Italy" });
@@ -9210,6 +9238,8 @@ else {
     ];
     const s = bk.splitBookings(L, now);
     ok(s.upcoming.map((b) => b.id).join() === "c,a" && s.past.map((b) => b.id).join() === "b,d", `prenotazioni: in arrivo dalla più vicina (oggi compreso), passate dalla più recente (${s.upcoming.map((b) => b.id)} | ${s.past.map((b) => b.id)})`);
+    { const d = bk.splitBookings([...L, { ...L[0], id: "e", disdetta: 1, outcome: "non-andato" }], now);
+      ok(!d.upcoming.some((b) => b.id === "e") && d.past.some((b) => b.id === "e"), "prenotazioni (revisore 6/12): un tavolo disdetto va tra le passate, non resta «in arrivo»"); }
     ok(L.map((b) => bk.bookingStatus(b, now)).join() === "inviata,da-dire,confermata,fatta" && bk.bookingStatus({ ...L[1], outcome: "non-andato" }, now) === "non-andata", "prenotazioni: stati richiesta inviata → confermata → fatta / com'è andata");
     const ics = bk.bookingIcs(L[0], now);
     const unfolded = ics.replace(/\r\n /g, "");
@@ -9268,7 +9298,20 @@ else {
   ok((await u1.getByTestId("prenotazione-percorso").count()) === 0 && (await u1.getByTestId("prenotazione-calendario").count()) === 0 && await u1.getByTestId("prenotazione-conferma").isVisible() && await u1.getByTestId("prenotazione-altro").isVisible(), "prenotazioni: richiesta non confermata → in vista solo 'Sì, l'ho prenotato' e 'Altro'");
   await u1.getByTestId("prenotazione-altro").click();
   ok((await u1.getByTestId("prenotazione-percorso").getAttribute("href")).includes("destination=41.9,12.49") && await u1.getByTestId("prenotazione-calendario").isVisible(), "prenotazioni: Percorso verso il locale (e Calendario) dentro 'Altro'");
+  // 6/12 (no-show): «Non ci vado più» in «Altro» apre la disdetta già scritta, anche per un tavolo fra 2 giorni.
+  // Bocciata due volte dai revisori il 6/12: spenta per tutti, accesa con ?beta=non-vado.
+  ok((await u1.getByTestId("prenotazione-non-vado").count()) === 0, "prenotazioni: «Non ci vado più» spenta per tutti (in prova con ?beta=non-vado)");
+  await pp.goto(`${BASE}/prenotazioni?beta=non-vado`, { waitUntil: "networkidle" });
   await u1.getByTestId("prenotazione-altro").click();
+  await u1.getByTestId("prenotazione-non-vado").click();
+  { const d = u1.getByTestId("promemoria-disdetta");
+    const testo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";
+    ok(await d.isVisible() && testo.includes("disdico la prenotazione per 2 persone") && testo.includes("alle 21:00") && await d.getByTestId("disdetta-copia").isVisible() && (await u1.getByTestId("prenotazione-non-vado").count()) === 0,
+      `prenotazioni: «Non ci vado più» → disdetta già scritta per il locale (${testo.slice(0, 90)})`);
+    await d.screenshot({ path: `${OUT}/prenotazioni-non-vado.png`, caret: "initial" });
+    ok((await d.getByTestId("disdetta-amico").count()) === 0 && (await u1.getByTestId("prenotazione-conferma").count()) === 0 && (await u1.getByTestId("prenotazione-altro-menu").count()) === 0, "prenotazioni (revisore 6/12): con la disdetta aperta solo la disdetta (niente «Sì, l'ho prenotato», niente menu); a richiesta non confermata niente «passalo a un amico»");
+    await u1.getByTestId("prenotazione-non-vado-indietro").click(); }
+  ok((await u1.getByTestId("promemoria-disdetta").count()) === 0 && await u1.getByTestId("prenotazione-conferma").isVisible(), "prenotazioni: «Indietro» richiude la disdetta e torna la card");
   { const cls = (await u1.getByTestId("prenotazione-conferma").getAttribute("class")) ?? "";
     ok(cls.includes("bg-accent"), "prenotazioni (revisore 14/11): 'Sì, l'ho prenotato' corallo come in home, mappa e foglio"); }
   ok((await past.nth(1).getByTestId("prenotazione-esito").textContent()).includes("Ti è piaciuto") && (await past.nth(0).getByTestId("prenotazione-com-e-andata").count()) === 1, "prenotazioni: passate con esito o con 'Com'è andata?'");
@@ -9293,6 +9336,22 @@ else {
   await u1.getByTestId("prenotazione-conferma").click();
   await pp.waitForTimeout(200);
   ok(pEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_confermata" && e.googlePlaceId === "P1"), "prenotazioni: conferma registrata con il locale");
+  // Proposta 120 (6/12), a tavolo confermato: «Prima passalo a un amico» (WhatsApp senza numero, link al posto); poi il
+  // messaggio al locale chiede solo il cambio di nome; «Non lo prende: disdici» torna alla disdetta.
+  await u1.getByTestId("prenotazione-altro").click();
+  await u1.getByTestId("prenotazione-non-vado").click();
+  { const d = u1.getByTestId("promemoria-disdetta");
+    const amico = d.getByTestId("disdetta-amico");
+    const href = decodeURIComponent((await amico.getAttribute("href")) ?? "");
+    ok(href.startsWith("https://wa.me/?text=") && href.includes("Ho un tavolo per 2 da Terrazza Uno") && href.includes("lo vuoi tu?") && ((await amico.textContent()) ?? "").trim() === "Passalo a un amico" && href.includes("query_place_id=P1"), `prenotazioni: «Prima passalo a un amico» con il messaggio e il link (${href.slice(20, 120)})`);
+    await amico.evaluate((a) => a.addEventListener("click", (e) => e.preventDefault(), { once: true }));
+    await amico.click();
+    const dopo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";
+    ok(dopo.includes("al mio posto verrà un amico") && (await d.getByTestId("disdetta-amico").count()) === 0 && ((await d.textContent()) ?? "").includes("Se lo prende, avvisa il locale") && !((await d.textContent()) ?? "").includes("Non l'avevo inviata"), `prenotazioni: dopo averlo passato, il messaggio al locale chiede il cambio di nome (${dopo.slice(0, 80)})`);
+    await d.screenshot({ path: `${OUT}/prenotazioni-passa-amico.png`, caret: "initial" });
+    await d.getByTestId("disdetta-amico-no").click();
+    ok(((await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "").includes("disdico la prenotazione") && await d.getByTestId("disdetta-amico").isVisible(), "prenotazioni: «Non lo prende: disdici» torna alla disdetta");
+    await u1.getByTestId("prenotazione-non-vado-indietro").click(); }
 
   // Aggiungi al calendario: file .ics generato nel browser
   const [dl] = await Promise.all([pp.waitForEvent("download", { timeout: 5000 }), u1.getByTestId("prenotazione-calendario").click()]);

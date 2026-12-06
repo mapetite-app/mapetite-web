@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarPlus, Check, MessageCircle, MoreHorizontal, Navigation, Phone, Globe, Copy, Trash2, Undo2 } from "lucide-react";
+import { CalendarPlus, CalendarX, Check, MessageCircle, MoreHorizontal, Navigation, Phone, Globe, Copy, Trash2, Undo2 } from "lucide-react";
 import {
   bookingStatus,
   dayLabel,
@@ -21,6 +21,7 @@ import PrenotazioniAccount from "@/components/prenotazioni-account";
 import type { StatoAccount } from "@/lib/prenotazioni-sync";
 import { useOptIn } from "@/lib/beta";
 import { useInfoLocale } from "@/components/posto-locale";
+import { Disdetta } from "@/components/booking-reminder";
 import { caparraPer, pulisciTavolate, scadenzaDisdetta, TAVOLATA_DA } from "@/lib/tavolate";
 import { romaAlle } from "@/lib/voto-gruppo";
 
@@ -170,6 +171,9 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
   const status = bookingStatus(b);
   const via = viaDi(b);
   const [altro, setAltro] = useState(false);
+  const [disdici, setDisdici] = useState(false);
+  // Voce 119: bocciata due volte dai revisori il 6/12 → spenta per tutti, si prova con ?beta=non-vado.
+  const nonVadoAcceso = useOptIn("non-vado");
   const [quando, setQuando] = useState(false);
   // Chi conferma dipende dal canale (revisore 8/11): su TheFork lo segna la persona, non il locale.
   const pf = b.piattaforma;
@@ -205,7 +209,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
       data-testid="prenotazione-altro"
       aria-expanded={altro}
       aria-label={`Altro per ${b.placeName}`}
-      onClick={() => setAltro(!altro)}
+      onClick={() => { setAltro(!altro); setDisdici(false); }}
       className="flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-pill px-1.5 text-sm font-display font-semibold text-text-muted"
     >
       <MoreHorizontal size={18} className="shrink-0" /> Altro
@@ -236,7 +240,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
       {/* Finché non è confermata (revisore 14/11): in vista solo "Sì, l'ho prenotato" e "Altro";
           Percorso e Calendario servono a tavolo fissato, quindi stanno in "Altro". */}
       {!confermata && quando && <PerQuando b={b} onFatto={() => { signal("prenotazione_confermata", b); setQuando(false); }} />}
-      {!confermata && !quando && (
+      {!confermata && !quando && !disdici && (
         <div className="mt-3 flex gap-2">
           <button
             type="button"
@@ -253,7 +257,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
           {altroBtn}
         </div>
       )}
-      {confermata && (
+      {confermata && !disdici && (
         <div className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
           {percorso ?? <span />}
           {calendario}
@@ -261,7 +265,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
         </div>
       )}
       {/* "Altro" (revisore 14/11): le azioni rare fuori dalla vista, un tocco più in là. */}
-      {altro && (
+      {altro && !disdici && (
         <div data-testid="prenotazione-altro-menu" className="mt-2 overflow-hidden rounded-btn border border-border bg-white">
           {!confermata && percorso}
           {!confermata && calendario}
@@ -275,12 +279,34 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
               <Undo2 size={15} className="shrink-0 text-text-muted" /> Annulla conferma
             </button>
           )}
+          {/* 6/12 (no-show al 12,8%): «Non ci vado più» con la disdetta già scritta per il locale, anche per i tavoli
+              lontani (prima la proponevano solo i promemoria del giorno prima e del giorno stesso). */}
+          {nonVadoAcceso &&
+            <button
+              type="button"
+              data-testid="prenotazione-non-vado"
+              onClick={() => setDisdici(true)}
+              className="flex min-h-11 w-full items-center gap-2 border-b border-border px-3 text-left text-sm font-display font-semibold text-text"
+            >
+              <CalendarX size={15} className="shrink-0 text-text-muted" /> Non ci vado più
+            </button>
+          }
           <RemoveButton
             b={b}
             voce
             confirmText={b.confirmed ? "La togli da qui. Se non ci vai più, avvisa il locale." : "La togli dall'elenco. Se l'avevi già inviata, avvisa il locale."}
           />
         </div>
+      )}
+      {/* Revisore 6/12: con la disdetta aperta il resto della card si nasconde (niente «Sì, l'ho prenotato» sopra, niente
+          «Togli» doppio): una cosa sola, con «Indietro». */}
+      {altro && disdici && (
+        <>
+          <Disdetta b={b} chiaro />
+          <button type="button" data-testid="prenotazione-non-vado-indietro" onClick={() => { setDisdici(false); setAltro(false); }} className="mt-1 min-h-10 text-sm font-display font-semibold text-brand underline underline-offset-2">
+            Indietro
+          </button>
+        </>
       )}
     </li>
   );
@@ -298,7 +324,7 @@ function PastCard({ b }: { b: BookingRequest }) {
           <p className="mt-0.5 text-sm font-sans text-text-muted">{when}</p>
           {b.outcome && (
             <p data-testid="prenotazione-esito" className="mt-1.5 inline-flex rounded-pill bg-white px-2.5 py-1 text-xs font-display font-semibold text-brand">
-              {OUTCOME_LABEL[b.outcome]}
+              {b.disdetta ? "Disdetta" : OUTCOME_LABEL[b.outcome]}
             </p>
           )}
         </div>
