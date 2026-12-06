@@ -43,14 +43,38 @@ export function usePostiAmici(attivo: boolean): PostoAmico[] | null {
 // Dove guardare quando si accendono: i tuoi posti in vista più quelli degli amici entro ~15 km dal centro della
 // mappa (un amico in vacanza a Lisbona non deve rimpicciolire la mappa fino a mezza Europa).
 export function riquadroConAmici(miei: { lat: number; lng: number }[], amici: { lat: number; lng: number }[], centro: { lat: number; lng: number }): [[number, number], [number, number]] | null {
-  const km = (a: { lat: number; lng: number }) => Math.hypot((a.lat - centro.lat) * 111, (a.lng - centro.lng) * 111 * Math.cos((centro.lat * Math.PI) / 180));
-  const vicini = amici.filter((a) => km(a) <= 15);
-  if (vicini.length === 0) return null;
-  const tutti = [...miei.filter((m) => km(m) <= 15), ...vicini];
+  if (amici.length === 0) return null;
+  const km = (a: { lat: number; lng: number }, c: { lat: number; lng: number }) => Math.hypot((a.lat - c.lat) * 111, (a.lng - c.lng) * 111 * Math.cos((c.lat * Math.PI) / 180));
+  let vicini = amici.filter((a) => km(a, centro) <= 15);
+  let tutti = [...miei.filter((m) => km(m, centro) <= 15), ...vicini];
+  // Nessun posto degli amici qui (revisore 6/12: Milano in vista, amici a Roma): si va dal loro posto più vicino.
+  if (vicini.length === 0) {
+    const primo = [...amici].sort((a, b) => km(a, centro) - km(b, centro))[0];
+    vicini = amici.filter((a) => km(a, primo) <= 15);
+    tutti = vicini;
+  }
   const lats = tutti.map((p) => p.lat);
   const lngs = tutti.map((p) => p.lng);
   const pad = 0.002;
   return [[Math.min(...lngs) - pad, Math.min(...lats) - pad], [Math.max(...lngs) + pad, Math.max(...lats) + pad]];
+}
+
+// Margini dell'inquadratura secondo l'altezza della mappa (revisore 6/12: a 667 px restava una fascia di 110 px).
+export function marginiAmici(h: number): { top: number; bottom: number; left: number; right: number } {
+  // Sotto c'è il carosello dei tuoi posti (~42% dell'altezza sui telefoni piccoli), sopra barra e pillole.
+  const top = h < 700 ? 150 : 230;
+  const bottom = Math.min(300, Math.round(h * 0.42));
+  return { top, bottom, left: 40, right: 40 };
+}
+
+// Corallo provati, teal da provare: la stessa legenda di /amici/mappa (revisore 6/12: sui Salvati mancava).
+export function LegendaAmici() {
+  return (
+    <span data-testid="salvati-amici-legenda" aria-label="Posti degli amici. Corallo: provati. Teal: da provare." className="flex min-h-9 shrink-0 items-center gap-2 rounded-pill bg-surface/95 px-3 text-[11px] font-sans text-text-muted shadow-float">
+      <span aria-hidden className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full border-2 border-accent bg-white" />provati</span>
+      <span aria-hidden className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full border-2 border-brand bg-white" />da provare</span>
+    </span>
+  );
 }
 
 export function PillolaAmici({ n, accesa, onToggle }: { n: number; accesa: boolean; onToggle: () => void }) {
@@ -100,8 +124,8 @@ export function SegnaliniAmici({ posti, zoom, scelto, onScegli, onAvvicina }: {
                 onAvvicina(foglie, z);
               }}>
               <button type="button" data-testid="pin-amico-gruppo" aria-label={`${props.point_count} posti dei tuoi amici qui: avvicina`}
-                className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-brand bg-white text-xs font-display font-bold text-brand shadow-card active:scale-95">
-                {props.point_count}
+                className="flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-full border-2 border-brand bg-white px-1.5 text-xs font-display font-bold text-brand shadow-card active:scale-95">
+                <Users size={11} aria-hidden />{props.point_count}
               </button>
             </Marker>
           );
@@ -137,11 +161,12 @@ export function CardAmico({ posto, userId, onSalvato, onAnnullato, onChiudi }: {
 }) {
   const [stato, setStato] = useState<"idle" | "saving" | "fatto" | "errore">("idle");
   const [nuovo, setNuovo] = useState<string | null>(null);
+  // Dopo il Salva la card si chiude da sola quando "Annulla" scade (revisore 6/12: restava aperta per sempre).
   useEffect(() => {
-    if (!nuovo) return;
-    const t = setTimeout(() => setNuovo(null), 5000);
+    if (stato !== "fatto") return;
+    const t = setTimeout(() => { setNuovo(null); onChiudi(); }, 5000);
     return () => clearTimeout(t);
-  }, [nuovo]);
+  }, [stato, onChiudi]);
   const provati = posto.chi.filter((c) => c.provato).map((c) => c.nome);
   const salva = async () => {
     setStato("saving");
@@ -181,7 +206,7 @@ export function CardAmico({ posto, userId, onSalvato, onAnnullato, onChiudi }: {
             {nuovo ? (
               <button type="button" data-testid="card-amico-annulla" onClick={() => void annulla()} className="min-h-10 shrink-0 rounded-pill px-3 font-display font-semibold text-accent active:opacity-70">Annulla</button>
             ) : (
-              <button type="button" onClick={onChiudi} className="min-h-10 shrink-0 rounded-pill px-3 font-display font-semibold text-white/80 active:opacity-70">Chiudi</button>
+              <button type="button" data-testid="card-amico-chiudi" onClick={onChiudi} className="min-h-10 shrink-0 rounded-pill px-3 font-display font-semibold text-white/80 active:opacity-70">Chiudi</button>
             )}
           </div>
         ) : null}

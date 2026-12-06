@@ -9299,10 +9299,7 @@ else {
   await u1.getByTestId("prenotazione-altro").click();
   ok((await u1.getByTestId("prenotazione-percorso").getAttribute("href")).includes("destination=41.9,12.49") && await u1.getByTestId("prenotazione-calendario").isVisible(), "prenotazioni: Percorso verso il locale (e Calendario) dentro 'Altro'");
   // 6/12 (no-show): «Non ci vado più» in «Altro» apre la disdetta già scritta, anche per un tavolo fra 2 giorni.
-  // Bocciata due volte dai revisori il 6/12: spenta per tutti, accesa con ?beta=non-vado.
-  ok((await u1.getByTestId("prenotazione-non-vado").count()) === 0, "prenotazioni: «Non ci vado più» spenta per tutti (in prova con ?beta=non-vado)");
-  await pp.goto(`${BASE}/prenotazioni?beta=non-vado`, { waitUntil: "networkidle" });
-  await u1.getByTestId("prenotazione-altro").click();
+  // Terzo revisore 8,6 (6/12 alle 10:05): accesa per tutti.
   await u1.getByTestId("prenotazione-non-vado").click();
   { const d = u1.getByTestId("promemoria-disdetta");
     const testo = (await d.getByTestId("promemoria-disdetta-testo").textContent()) ?? "";
@@ -14987,6 +14984,7 @@ if (fakeUser) {
     // Sopra i nomi dei tuoi segnalini: ogni segnalino dell'amico si tocca.
     const coperti = await ap.getByTestId("pin-amico").evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !e.contains(top); }).length);
     ok(coperti === 0, `amici sulla mappa: nessun segnalino dell'amico coperto (${coperti})`); }
+  ok(await ap.getByTestId("salvati-amici-legenda").isVisible(), "amici sulla mappa: accesa, legenda corallo provati / teal da provare");
   await ap.locator('[data-testid="pin-amico"][data-place="a1"]').click();
   const card = ap.getByTestId("card-amico");
   await card.waitFor({ timeout: 3000 }).catch(() => {});
@@ -15006,6 +15004,16 @@ if (fakeUser) {
   await ap.mouse.click(200, 400);
   await ap.waitForTimeout(400);
   ok((await ap.getByTestId("card-amico").count()) === 0, "amici sulla mappa: un tocco sulla mappa chiude la card");
+  // Revisore 6/12: aperta la scheda di un tuo posto, la card dell'amico non deve tornare quando la chiudi.
+  await ap.locator('[data-testid="pin-amico"][data-place="a2"]').click();
+  await ap.getByTestId("card-amico").waitFor({ timeout: 3000 }).catch(() => {});
+  { const card1 = await ap.getByTestId("card-amico").count();
+    // Un tuo segnalino: primo tocco porta la card del carosello, il secondo apre la scheda; poi la si chiude.
+    for (let i = 0; i < 2 && (await ap.getByTestId("card-amico").count()) > 0; i++) { await ap.getByTestId("pin").first().evaluate((e) => e.click()); await ap.waitForTimeout(500); }
+    const chiusaAprendo = (await ap.getByTestId("card-amico").count()) === 0;
+    await ap.keyboard.press("Escape");
+    await ap.waitForTimeout(600);
+    ok(card1 === 1 && chiusaAprendo && (await ap.getByTestId("card-amico").count()) === 0, "amici sulla mappa: aprendo un tuo posto la card dell'amico si chiude e non torna dopo (revisore 6/12)"); }
   await pill.click();
   ok((await ap.getByTestId("pin-amico").count()) === 0, "amici sulla mappa: spenta, i loro segnalini spariscono");
   ok(aerr.length === 0, `amici sulla mappa: nessun errore nella pagina (${aerr.join(" | ").slice(0, 200)})`);

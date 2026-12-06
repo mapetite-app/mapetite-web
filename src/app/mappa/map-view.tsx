@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import type { Orari } from "@/lib/orari";
 import { pulisciGlutineTutti, type Glutine } from "@/lib/glutine";
 import { parseBooking, type BookingDetails } from "@/lib/booking";
@@ -61,7 +61,7 @@ import { grantedPosition, readLastView, saveLastView } from "@/lib/last-view";
 import { zoneDeiSalvati, zonaIniziale, type Zona } from "@/lib/salvati-zone";
 import { firmaPer, rememberFirme } from "@/lib/catalog-firme";
 import { segnalaSalvato } from "@/lib/invito-mappa";
-import { CardAmico, PillolaAmici, SegnaliniAmici, riquadroConAmici, usePostiAmici, type PostoAmico } from "@/components/amici-sulla-mappa";
+import { CardAmico, LegendaAmici, PillolaAmici, SegnaliniAmici, marginiAmici, riquadroConAmici, usePostiAmici, type PostoAmico } from "@/components/amici-sulla-mappa";
 import { aperturaRipetuta, arrotonda, chiaveRicerca, ricorda, ricordata } from "@/lib/ricerca-memoria";
 
 // Versione da computer (piano 6.5): da 1024px la mappa sta a sinistra e ricerca, lista e scheda
@@ -1513,13 +1513,28 @@ export default function MapView({
   const postiAmici = usePostiAmici(salvatiMappaOn);
   const [amiciAccesi, setAmiciAccesi] = useState(false);
   const [amicoScelto, setAmicoScelto] = useState<string | null>(null);
+  // Con il filtro "Ci sono stato" / "Da provare" acceso, degli amici si vedono solo i posti nello stesso stato.
   const amiciNuovi = useMemo(() => {
     const miei = new Set(savedPlaces.map((p) => p.id));
-    return (postiAmici ?? []).filter((p) => !miei.has(p.id));
-  }, [postiAmici, savedPlaces]);
+    return (postiAmici ?? []).filter((p) => {
+      if (miei.has(p.id)) return false;
+      const provato = p.chi.some((c) => c.provato);
+      if (activeTag === "Già visitato") return provato;
+      if (activeTag === "Da provare") return !provato;
+      return true;
+    });
+  }, [postiAmici, savedPlaces, activeTag]);
   const amiciN = amiciNuovi.length;
   const amiciOn = salvatiMappaOn && amiciAccesi && amiciN > 0;
   const cardAmico = salvatiMappaOn && amiciAccesi ? (postiAmici ?? []).find((p) => p.id === amicoScelto) ?? null : null;
+  // Aperta la scheda di un tuo posto, la card dell'amico si chiude (revisore 6/12: chiusa la scheda, ricompariva
+  // sopra il carosello dei tuoi posti).
+  const [schedaPrima, setSchedaPrima] = useState<string | null>(null);
+  if ((selected?.id ?? null) !== schedaPrima) {
+    setSchedaPrima(selected?.id ?? null);
+    if (selected && amicoScelto) setAmicoScelto(null);
+  }
+  const chiudiCardAmico = useCallback(() => setAmicoScelto(null), []);
   // Le card seguono l'ordine della lista solo sulla mappa dei salvati, senza ricerca né gruppo aperto.
   const ordineListaOn = salvatiMappaOn && clusterPlaces === null && ordineLista != null;
   // Proposta 46 (21/11): nella lista di un gruppo di segnalini "dopo i primi 3" non vale (ordine diverso): niente frase.
@@ -3750,9 +3765,10 @@ export default function MapView({
                 // Accesi: la mappa si allarga quanto basta per vedere anche i loro posti vicini.
                 const map = (mapRef.current as { getMap?: () => { fitBounds: (b: [[number, number], [number, number]], o: object) => void } } | null)?.getMap?.();
                 const r = on && map ? riquadroConAmici(displayedPlaces, amiciNuovi, { lat: viewState.latitude, lng: viewState.longitude }) : null;
-                if (r && map) map.fitBounds(r, { padding: { top: 230, bottom: 300, left: 40, right: 40 }, maxZoom: 15, duration: 600 });
+                if (r && map) map.fitBounds(r, { padding: marginiAmici(mapBox?.h ?? 700), maxZoom: 15, duration: 600 });
               }} />
             )}
+            {amiciOn && <LegendaAmici />}
             {zoneSalvati.length > 1 && (
               <span role="group" aria-label="Zone dei salvati" data-testid="salvati-zone" className="flex shrink-0 gap-1.5">
                 {zoneSalvati.map((z) => {
@@ -4260,7 +4276,7 @@ export default function MapView({
               if (!map) return;
               const lats = lista.map((p) => p.lat);
               const lngs = lista.map((p) => p.lng);
-              map.fitBounds([[Math.min(...lngs) - 0.002, Math.min(...lats) - 0.002], [Math.max(...lngs) + 0.002, Math.max(...lats) + 0.002]], { padding: { top: 230, bottom: 260, left: 48, right: 48 }, maxZoom: Math.max(z, 13), duration: 500 });
+              map.fitBounds([[Math.min(...lngs) - 0.002, Math.min(...lats) - 0.002], [Math.max(...lngs) + 0.002, Math.max(...lats) + 0.002]], { padding: marginiAmici(mapBox?.h ?? 700), maxZoom: Math.max(z, 13), duration: 500 });
             }}
           />
         )}
@@ -4686,7 +4702,7 @@ export default function MapView({
           key={cardAmico.id}
           posto={cardAmico}
           userId={userId}
-          onChiudi={() => setAmicoScelto(null)}
+          onChiudi={chiudiCardAmico}
           // Salvato: diventa uno dei tuoi (segnalino tuo al posto di quello dell'amico), senza rileggere la pagina.
           onSalvato={(p: PostoAmico) => {
             const nuovo: Place = { id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: ["Da provare"], note: null, rating: null, priceLevel: null, savedAt: new Date().toISOString(), consigliatoDa: p.chi[0]?.nome ?? null };
