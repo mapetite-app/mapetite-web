@@ -18,7 +18,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 6/12/2026 (domenica, sessione delle 03:05 — tema: gli amici che avvisano, i tavoli che non restano vuoti)
 
-### 119. «Non ci vado più» per ogni prenotazione, non solo il giorno prima — COSTRUITA 6/12, SPENTA (`?beta=non-vado`): bocciata due volte (8,0, 8,2, poi 7,0)
+### 119. «Non ci vado più» per ogni prenotazione, non solo il giorno prima — FATTA 6/12: bocciata due volte (8,0, 8,2, 7,0), terzo revisore 8,6 → ACCESA per tutti alle 10:05
 - **Problema:** PROBLEMI 46: chi prenota presto e cambia programma non avvisa; la disdetta già scritta compariva solo nei promemoria del giorno prima e del giorno stesso.
 - **Cosa fa:** in Le mie prenotazioni, «Altro» → «Non ci vado più»: il messaggio per il locale già scritto, con WhatsApp, Chiama o Copia.
 - **Da dove nasce:** TheFork e i gestionali puntano su caparre e penali; nessuna app di chi esce rende facile avvisare per tempo.
@@ -36,7 +36,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Problema:** per decidere guardo due mappe (la mia e quella degli amici); Mapstr fa sovrapporre le mappe solo con l'abbonamento Plus (COMPETITOR 6/12).
 - **Cosa fa:** in Mappa, sui Salvati, una pillola «＋ Amici»: i posti degli amici che non ho compaiono come puntini più piccoli accanto ai miei, con l'iniziale; un tocco apre la card con «＋» Salva.
 - **Valore per l'utente:** una mappa sola per scegliere. **Per il ristoratore:** il passaparola diventa visibile sulla mappa.
-- **Sforzo:** M (map-view è grande; i dati sono quelli di `/amici/mappa`). **Costo:** zero Google, nessuna apertura Mapbox in più. **Stato proposto:** PRONTA.
+- **Sforzo:** M (map-view è grande; i dati sono quelli di `/amici/mappa`). **Costo:** zero Google, nessuna apertura Mapbox in più. **Stato:** COSTRUITA 6/12 alle 10:05 (esito del revisore nel BACKLOG).
 
 ## 5/12/2026 (sabato notte, sessione delle 22:05 — tema: il social che ti avvisa quando serve)
 
