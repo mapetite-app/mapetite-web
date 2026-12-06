@@ -112,16 +112,16 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
         <div data-testid="disdetta-mandata" role="group" aria-label={chiesta === "telefono" ? "Hai avvisato il locale?" : "L'hai mandata?"} className={`mt-2.5 rounded-btn p-2.5 ${chiaro ? "bg-white" : "bg-white/10"}`}>
           <p className={`text-sm font-display font-semibold ${chiaro ? "text-text" : "text-white"}`}>{chiesta === "telefono" ? "Hai avvisato il locale?" : "L'hai mandata?"}</p>
           <div className="mt-2 flex gap-2">
-            <button type="button" data-testid="disdetta-mandata-si" onClick={() => { done(chiesta); setChiesta(null); }} className="flex min-h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-pill bg-accent px-3 text-sm font-display font-semibold text-white active:scale-[0.98]">
+            <button type="button" data-testid="disdetta-mandata-si" onClick={() => { done(chiesta); setChiesta(null); }} className="flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-pill bg-accent px-3 text-sm font-display font-semibold text-white active:scale-[0.98]">
               {chiesta === "telefono" ? "Sì, avvisati" : "Sì, mandata"}
             </button>
-            <button type="button" data-testid="disdetta-mandata-no" onClick={() => { setChiesta(null); setCopied(false); }} className={`flex min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border text-brand" : "border-white/30 text-white"}`}>
+            <button type="button" data-testid="disdetta-mandata-no" onClick={() => { setChiesta(null); setCopied(false); }} className={`flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border text-brand" : "border-white/30 text-white"}`}>
               Non ancora
             </button>
           </div>
         </div>
       )}
-      {perAmico && !amico && (
+      {perAmico && !amico && !chiesta && (
         <a
           href={`https://wa.me/?text=${encodeURIComponent(perAmico)}`}
           target="_blank"

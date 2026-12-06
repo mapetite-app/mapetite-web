@@ -296,24 +296,28 @@ export function computeRistoratore(
 
 // Disdette arrivate da Mapetite nel periodo, e in media quante ore prima della prenotazione.
 function disdetteInAnticipo(
-  ev: { r: RistEvento; day: number }[],
+  ev: { r: RistEvento; day: number; t?: number }[],
   placeOf: (r: RistEvento) => string | null,
   placeId: string,
   from: number,
   to: number,
 ): { n: number; orePrimaMedia: number | null } {
   let n = 0;
-  // «Annulla disdetta» (6/12, revisore): si toglie proprio quella disdetta (stesso id di prenotazione), non una a caso.
-  const annullate = new Set<string>();
+  // «Annulla disdetta» (6/12, revisori): per ogni prenotazione (pren) conta solo il suo ultimo evento, così
+  // disdetta → annullata non conta, e disdetta → annullata → disdetta di nuovo conta una volta.
+  const ultimo = new Map<string, { r: RistEvento; t: number }>();
   for (const e of ev) {
-    if (e.r.type === "funzione" && e.r.props?.nome === "prenotazione_disdetta" && e.r.props?.stato === "annullata" && e.r.props?.pren) annullate.add(String(e.r.props.pren));
+    if (e.r.type !== "funzione" || e.r.props?.nome !== "prenotazione_disdetta" || !e.r.props?.pren) continue;
+    const k = String(e.r.props.pren);
+    const prima = ultimo.get(k);
+    if (!prima || (e.t ?? 0) >= prima.t) ultimo.set(k, { r: e.r, t: e.t ?? 0 });
   }
   const ore: number[] = [];
   for (const e of ev) {
     if (e.r.type !== "funzione" || e.r.props?.nome !== "prenotazione_disdetta" || e.day < from || e.day > to || placeOf(e.r) !== placeId) continue;
     if (e.r.props?.stato === "in_ritardo") continue; // dopo l'ora del tavolo: non è "per tempo"
     if (e.r.props?.stato === "annullata") continue;
-    if (e.r.props?.pren && annullate.has(String(e.r.props.pren))) continue;
+    if (e.r.props?.pren && ultimo.get(String(e.r.props.pren))?.r !== e.r) continue;
     n++;
     const o = Number(e.r.props?.ore);
     if (e.r.props?.ore != null && Number.isFinite(o) && o >= 0) ore.push(o);
