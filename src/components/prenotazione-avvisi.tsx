@@ -230,7 +230,9 @@ export function PrenotazionePopup() {
           data-testid="popup-ho-disdetto"
           onClick={() => {
             updateBooking(b.id, { outcome: "non-andato", dismissed: true, disdetta: Date.now() });
-            trackFeature("prenotazione_disdetta", { contesto: "popup" });
+            // Revisore 6/12 sera: con il locale e l'id della prenotazione, come le altre disdette; senza «pren» una
+            // disdetta poi annullata restava contata nel pannello del ristoratore.
+            track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_disdetta", contesto: "popup", pren: b.id });
             chiudi();
           }}
           className="mt-2 flex min-h-12 w-full items-center justify-center rounded-pill border border-border bg-white px-4 text-[15px] font-display font-semibold text-brand active:scale-[0.98]"

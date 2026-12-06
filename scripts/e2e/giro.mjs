@@ -9336,6 +9336,11 @@ else {
       `prenotazioni: «Non ci vado più» → disdetta già scritta per il locale (${testo.slice(0, 90)})`);
     await d.screenshot({ path: `${OUT}/prenotazioni-non-vado.png`, caret: "initial" });
     ok((await d.getByTestId("disdetta-amico").count()) === 0 && (await u1.getByTestId("prenotazione-conferma").count()) === 0 && (await u1.getByTestId("prenotazione-altro-menu").count()) === 0, "prenotazioni (revisore 6/12): con la disdetta aperta solo la disdetta (niente «Sì, l'ho prenotato», niente menu); a richiesta non confermata niente «passalo a un amico»");
+    // 6/12 sera (minore della 119): «Non l'avevo inviata: toglila» chiede conferma; «No» torna al link, niente tolto.
+    await d.getByTestId("disdetta-togli").click();
+    ok(await d.getByTestId("disdetta-togli-conferma").isVisible() && (await pp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni") ?? "[]").some((b) => b.id === "u1"))), "prenotazioni: «toglila» chiede conferma prima di togliere");
+    await d.getByTestId("disdetta-togli-no").click();
+    ok((await d.getByTestId("disdetta-togli-conferma").count()) === 0 && await d.getByTestId("disdetta-togli").isVisible(), "prenotazioni: «No» lascia la prenotazione");
     await u1.getByTestId("prenotazione-non-vado-indietro").click(); }
   ok((await u1.getByTestId("promemoria-disdetta").count()) === 0 && await u1.getByTestId("prenotazione-conferma").isVisible(), "prenotazioni: «Indietro» richiude la disdetta e torna la card");
   { const cls = (await u1.getByTestId("prenotazione-conferma").getAttribute("class")) ?? "";
