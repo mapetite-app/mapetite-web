@@ -19,7 +19,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 ## 6/12/2026 (domenica, sessione delle 03:05 — tema: gli amici che avvisano, i tavoli che non restano vuoti)
 
 ### 119. «Non ci vado più» per ogni prenotazione, non solo il giorno prima — FATTA 6/12: bocciata due volte (8,0, 8,2, 7,0), terzo revisore 8,6 → ACCESA per tutti alle 10:05
-- **6/12 alle 14:05 (minori):** la disdetta si conta solo dopo «L'hai mandata?» e si annulla dalle passate (torna «Richiesta inviata»). Due revisori (8,2; 8,6 con un conteggio da correggere): corretto, PR aperta in attesa di un revisore nuovo.
+- **6/12 alle 14:05 (minori):** la disdetta si conta solo dopo «L'hai mandata?» e si annulla dalle passate (torna «Richiesta inviata»). Due revisori (8,2; 8,6 con un conteggio da correggere): corretto, 6/12 alle 18:05: revisore nuovo 8,0 (un pulsante fuori dal riquadro a 320 px) → corretto → **8,6 APPROVATA**; «toglila» con conferma.
 - **Problema:** PROBLEMI 46: chi prenota presto e cambia programma non avvisa; la disdetta già scritta compariva solo nei promemoria del giorno prima e del giorno stesso.
 - **Cosa fa:** in Le mie prenotazioni, «Altro» → «Non ci vado più»: il messaggio per il locale già scritto, con WhatsApp, Chiama o Copia.
 - **Da dove nasce:** TheFork e i gestionali puntano su caparre e penali; nessuna app di chi esce rende facile avvisare per tempo.
