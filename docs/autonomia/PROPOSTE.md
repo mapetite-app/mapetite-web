@@ -18,7 +18,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 6/12/2026 (domenica, sessione delle 03:05 — tema: gli amici che avvisano, i tavoli che non restano vuoti)
 
-### 119. «Non ci vado più» per ogni prenotazione, non solo il giorno prima — FATTA 6/12
+### 119. «Non ci vado più» per ogni prenotazione, non solo il giorno prima — COSTRUITA 6/12, SPENTA (`?beta=non-vado`): bocciata due volte (8,0, 8,2, poi 7,0)
 - **Problema:** PROBLEMI 46: chi prenota presto e cambia programma non avvisa; la disdetta già scritta compariva solo nei promemoria del giorno prima e del giorno stesso.
 - **Cosa fa:** in Le mie prenotazioni, «Altro» → «Non ci vado più»: il messaggio per il locale già scritto, con WhatsApp, Chiama o Copia.
 - **Da dove nasce:** TheFork e i gestionali puntano su caparre e penali; nessuna app di chi esce rende facile avvisare per tempo.
@@ -30,7 +30,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Cosa fa:** nella disdetta, sopra il messaggio al locale, «Passalo a un amico»: WhatsApp con "Ho un tavolo per 4 da X sabato alle 21: lo vuoi?" e il link alla scheda; se l'amico dice sì, il messaggio al locale diventa "cambia il nome della prenotazione".
 - **Da dove nasce:** nessuno: le app dei locali parlano solo col locale. Da noi gli amici ci sono già (Amici, «Ci andiamo?»).
 - **Valore per l'utente:** non butta via un tavolo difficile da trovare. **Per il ristoratore:** il coperto non si perde affatto.
-- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+- **Sforzo:** S. **Costo:** zero. **Stato:** FATTA 6/12 (revisore 8,0 → corretto → **8,5 APPROVATA**): nella disdetta, solo a tavolo confermato.
 
 ### 121. "Anche gli amici" sulla mia mappa: i loro posti sopra i miei, gratis
 - **Problema:** per decidere guardo due mappe (la mia e quella degli amici); Mapstr fa sovrapporre le mappe solo con l'abbonamento Plus (COMPETITOR 6/12).
