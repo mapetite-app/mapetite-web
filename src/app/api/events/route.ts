@@ -14,6 +14,8 @@ const PROP_KEYS = [
   "nome", "pagina", "giorni", "prima_volta", "installata", "origine", "voto", "contesto", "risultati", "messaggio",
   // Disdette da Mapetite (pannello del ristoratore, 20/10): quante ore prima della prenotazione.
   "ore",
+  // «Annulla disdetta» (6/12): l'id della prenotazione (casuale, nato sul telefono) abbina l'annullamento alla sua disdetta.
+  "pren",
 ] as const;
 const LONG_PROPS: readonly string[] = ["messaggio"];
 // Nomi che scrive solo il server: alcuni fanno da contatore delle quote (25 verdetti e 20 letture di

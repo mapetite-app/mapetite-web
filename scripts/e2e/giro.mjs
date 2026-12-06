@@ -7750,11 +7750,39 @@ else {
     await ashot("56b-promemoria-disdetta");
     await ap.getByTestId("disdetta-whatsapp").evaluate((a) => { a.removeAttribute("target"); a.setAttribute("href", "#"); a.click(); });
     await ap.waitForTimeout(300);
+    // Minore della 119 (6/12): il tocco su WhatsApp non basta, la disdetta si conta solo dopo «Sì, l'ho mandata».
+    ok(await ap.getByTestId("disdetta-mandata").isVisible() && !aEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_disdetta") && (await ap.getByTestId("promemoria-oggi").count()) === 1, "disdetta: dopo WhatsApp «L'hai mandata?», niente ancora contato");
+    await ashot("56b1-disdetta-mandata");
+    await ap.getByTestId("disdetta-mandata-no").click();
+    ok((await ap.getByTestId("disdetta-mandata").count()) === 0 && await ap.getByTestId("disdetta-whatsapp").isVisible(), "disdetta: «Non ancora» torna al messaggio, niente contato");
+    await ap.getByTestId("disdetta-whatsapp").evaluate((a) => { a.removeAttribute("target"); a.setAttribute("href", "#"); a.click(); });
+    await ap.getByTestId("disdetta-mandata-si").click();
+    await ap.waitForTimeout(300);
     ok((await ap.getByTestId("promemoria-oggi").count()) === 0 && aEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_disdetta" && e.props?.contesto === "whatsapp"), "promemoria: dopo la disdetta il promemoria sparisce e la disdetta si conta");
     { const ev = aEvents.find((e) => e.type === "funzione" && e.props?.nome === "prenotazione_disdetta");
       const salvata = await ap.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni") ?? "[]").find((x) => x.placeId === "P1"));
       ok(salvata?.outcome === "non-andato" && typeof salvata?.disdetta === "number" && Math.abs(salvata.disdetta - Date.now()) < 120_000, "cliente di parola: 'Non vado più' segna l'ora della disdetta (distinta da 'Non ci sono andato')");
       ok(ev?.googlePlaceId === "P1" && (typeof ev?.props?.ore === "number" || ev?.props?.stato === "in_ritardo"), `disdetta: segnale con il locale e le ore di anticipo (o "in ritardo" dopo l'ora del tavolo), per il pannello del ristoratore (${JSON.stringify({ g: ev?.googlePlaceId, ore: ev?.props?.ore, stato: ev?.props?.stato })})`); } }
+  // Minore della 119 (6/12): una disdetta per sbaglio si annulla dalle passate finché il tavolo non è passato.
+  await ap.evaluate(() => {
+    const x = new Date(); x.setDate(x.getDate() + 2); const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    const y = new Date(); y.setDate(y.getDate() - 2); const d2 = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+    localStorage.setItem("mapetite.prenotazioni", JSON.stringify([
+      { id: "an1", placeId: "P1", placeName: "Terrazza Uno", lat: 41.9, lng: 12.49, date: d, time: "21:00", people: 2, special: null, via: "whatsapp", confirmed: true, phone: "+39 333 123 4567", createdAt: Date.now() - 86_400_000, outcome: "non-andato", dismissed: true, disdetta: Date.now() - 60_000 },
+      { id: "an2", placeId: "P3", placeName: "Rooftop Tre", lat: 41.902, lng: 12.494, date: d2, time: "20:30", people: 2, special: null, via: "whatsapp", confirmed: true, phone: "+39 333 123 4567", createdAt: Date.now() - 5 * 86_400_000, outcome: "non-andato", dismissed: true, disdetta: Date.now() - 4 * 86_400_000 },
+    ]));
+  });
+  await ap.goto(`${BASE}/prenotazioni`, { waitUntil: "networkidle" });
+  { const pas = ap.getByTestId("prenotazione-passata");
+    await pas.first().waitFor({ timeout: 5000 }).catch(() => {});
+    const futura = pas.filter({ hasText: "Terrazza Uno" });
+    const vecchia = pas.filter({ hasText: "Rooftop Tre" });
+    ok(await futura.getByTestId("prenotazione-annulla-disdetta").isVisible() && (await vecchia.getByTestId("prenotazione-annulla-disdetta").count()) === 0, "disdetta: «Annulla disdetta» tra le passate solo se il tavolo non è ancora passato");
+    await futura.screenshot({ path: `${OUT}/prenotazioni-annulla-disdetta.png`, caret: "initial" });
+    await futura.getByTestId("prenotazione-annulla-disdetta").click();
+    await ap.waitForTimeout(300);
+    const an1 = await ap.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni") ?? "[]").find((x) => x.id === "an1"));
+    ok(an1 && an1.disdetta == null && !an1.outcome && !an1.dismissed && an1.confirmed === false && aEvents.some((e) => e.props?.stato === "annullata" && e.props?.pren === "an1") && (await ap.getByTestId("prenotazione-passata").filter({ hasText: "Terrazza Uno" }).count()) === 0 && aEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_disdetta" && e.props?.stato === "annullata"), "disdetta: annullata, il tavolo torna tra gli in arrivo come «Richiesta inviata» (il locale può averlo dato via) e il pannello toglie proprio quella disdetta"); }
   // Il giorno prima: "Domani alle 21:00", con "Non vado più" e senza Percorso.
   await ap.evaluate(() => {
     const x = new Date(); x.setDate(x.getDate() + 1); const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
@@ -7796,6 +7824,7 @@ else {
     ok(((await dop.textContent()) ?? "").includes("Tieni Terrazza Uno") && (await dop.getByTestId("promemoria-disdetta").count()) === 1 && testo.includes("alle 20:30") && href.startsWith("https://wa.me/393331234567"), "doppia prenotazione: scelto quello da tenere, la disdetta dell'altro (Rooftop Tre, 20:30) è già scritta");
     await ashot("56d-due-tavoli-scelto");
     await dop.getByTestId("disdetta-whatsapp").evaluate((a) => { a.removeAttribute("target"); a.setAttribute("href", "#"); a.click(); });
+    await dop.getByTestId("disdetta-mandata-si").click();
     await ap.waitForTimeout(300);
     ok((await ap.getByTestId("promemoria-doppio").count()) === 0 && ((await ap.getByTestId("promemoria-domani").textContent()) ?? "").includes("Terrazza Uno") && aEvents.some((e) => e.type === "funzione" && e.props?.nome === "doppia_prenotazione"), "doppia prenotazione: avvisato l'altro locale resta il promemoria del tavolo tenuto"); }
 
