@@ -28,7 +28,7 @@ as $$
     ))
   group by s.place_id
   having count(distinct s.user_id) >= greatest(p_min, 2)
-  order by 2 desc
+  order by s.place_id -- ordine neutro (revisore 6/12): il taglio a 1.500 non premia i posti più salvati
   limit 1500
 $$;
 
