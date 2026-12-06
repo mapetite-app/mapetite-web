@@ -54,6 +54,10 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
   // Proposta 120: passato a un amico, il messaggio al locale chiede solo se va bene un altro nome.
   const [amico, setAmico] = useState(false);
   const [amicoContato, setAmicoContato] = useState(false);
+  // Minore della 119 (6/12): il tocco su WhatsApp/Chiama/Copia apre l'app, ma non vuol dire che il messaggio sia partito.
+  // La disdetta si registra solo dopo «Sì, l'ho mandata» (prima «Copia il messaggio» la contava subito, anche se poi
+  // non la mandavi): il pannello del ristoratore conta solo tavoli liberati davvero.
+  const [chiesta, setChiesta] = useState<string | null>(null);
   const [aperta] = useState(() => Date.now());
   let name = "";
   try { name = window.localStorage.getItem("mapetite.nome") ?? ""; } catch { /* storage non disponibile */ }
@@ -86,38 +90,51 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
       <p data-testid="promemoria-disdetta-testo" className={`mt-1.5 text-sm font-sans italic ${chiaro ? "text-text" : "text-white"}`}>“{text}”</p>
       <div className="mt-2.5 flex gap-2">
         {wa ? (
-          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" data-testid="disdetta-whatsapp" onClick={() => done("whatsapp")} className={btn}>
+          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" data-testid="disdetta-whatsapp" onClick={() => setChiesta("whatsapp")} className={btn}>
             <MessageCircle size={15} /> WhatsApp
           </a>
         ) : b.phone ? (
-          <a href={telHref(b.phone)} data-testid="disdetta-chiama" onClick={() => done("telefono")} className={btn}>
+          <a href={telHref(b.phone)} data-testid="disdetta-chiama" onClick={() => setChiesta("telefono")} className={btn}>
             <Phone size={15} /> Chiama
           </a>
         ) : (
           <button
             type="button"
             data-testid="disdetta-copia"
-            onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* copia non riuscita: il testo resta da leggere */ } if (!amico) done("copiato"); }}
+            onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* copia non riuscita: il testo resta da leggere */ } setChiesta("copiato"); }}
             className={btn}
           >
             <Copy size={15} /> {copied ? "Copiato" : "Copia il messaggio"}
           </button>
         )}
       </div>
+      {chiesta && (
+        <div data-testid="disdetta-mandata" role="group" aria-label={amico ? "Hai avvisato il locale?" : "Hai mandato la disdetta?"} className={`mt-2.5 rounded-btn p-2.5 ${chiaro ? "bg-white" : "bg-white/10"}`}>
+          <p className={`text-sm font-display font-semibold ${chiaro ? "text-text" : "text-white"}`}>{chiesta === "telefono" ? "Hai avvisato il locale?" : "L'hai mandata?"}</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" data-testid="disdetta-mandata-si" onClick={() => { done(chiesta); setChiesta(null); }} className="flex min-h-10 flex-1 items-center justify-center rounded-pill bg-accent px-3 text-sm font-display font-semibold text-white active:scale-[0.98]">
+              {chiesta === "telefono" ? "Sì, li ho avvisati" : "Sì, l'ho mandata"}
+            </button>
+            <button type="button" data-testid="disdetta-mandata-no" onClick={() => { setChiesta(null); setCopied(false); }} className={`flex min-h-10 items-center justify-center rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border text-brand" : "border-white/30 text-white"}`}>
+              Non ancora
+            </button>
+          </div>
+        </div>
+      )}
       {perAmico && !amico && (
         <a
           href={`https://wa.me/?text=${encodeURIComponent(perAmico)}`}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="disdetta-amico"
-          onClick={() => { setAmico(true); setCopied(false); if (amicoContato) return; setAmicoContato(true); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
+          onClick={() => { setAmico(true); setCopied(false); setChiesta(null); if (amicoContato) return; setAmicoContato(true); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
           className={`mt-2 flex min-h-10 items-center justify-center gap-1.5 rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border bg-white text-brand" : "border-white/30 text-white"}`}
         >
           <UsersRound size={15} aria-hidden /> Passalo a un amico
         </a>
       )}
       {amico && (
-        <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); }} className={`mt-2 block min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
+        <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); setChiesta(null); }} className={`mt-2 block min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
           Non lo prende: disdici
         </button>
       )}

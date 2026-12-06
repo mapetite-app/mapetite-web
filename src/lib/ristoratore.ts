@@ -303,15 +303,19 @@ function disdetteInAnticipo(
   to: number,
 ): { n: number; orePrimaMedia: number | null } {
   let n = 0;
+  let annullate = 0;
   const ore: number[] = [];
   for (const e of ev) {
     if (e.r.type !== "funzione" || e.r.props?.nome !== "prenotazione_disdetta" || e.day < from || e.day > to || placeOf(e.r) !== placeId) continue;
     if (e.r.props?.stato === "in_ritardo") continue; // dopo l'ora del tavolo: non è "per tempo"
+    // «Annulla disdetta» (6/12): il tavolo torna valido, la disdetta contata prima si toglie.
+    if (e.r.props?.stato === "annullata") { annullate++; continue; }
     n++;
     const o = Number(e.r.props?.ore);
     if (e.r.props?.ore != null && Number.isFinite(o) && o >= 0) ore.push(o);
   }
-  return { n, orePrimaMedia: ore.length ? Math.round(ore.reduce((s, x) => s + x, 0) / ore.length) : null };
+  n = Math.max(0, n - annullate);
+  return { n, orePrimaMedia: n === 0 ? null : ore.length ? Math.round(ore.reduce((s, x) => s + x, 0) / ore.length) : null };
 }
 
 // Voti del "Com'è andata?" (= LIKE e DISLIKE di src/lib/diario.ts, ripetuti: qui nessun import).

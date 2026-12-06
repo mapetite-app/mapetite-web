@@ -7,6 +7,7 @@ import {
   bookingStatus,
   dayLabel,
   fromKey,
+  inizioLocale,
   loadBookings,
   removeBooking,
   scaricaIcs,
@@ -315,6 +316,9 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
 
 function PastCard({ b }: { b: BookingRequest }) {
   const status = bookingStatus(b);
+  const [ora] = useState(() => Date.now());
+  const inizio = inizioLocale(b);
+  const annullabile = !!inizio && inizio.getTime() > ora;
   const when = [b.date ? capitalize(dayLabel(b.date)) : null, b.time ? `alle ${b.time}` : null, people(b.people)].filter(Boolean).join(" · ");
   return (
     <li data-testid="prenotazione-passata" data-stato={status} className="rounded-card border border-border bg-surface p-4">
@@ -330,6 +334,22 @@ function PastCard({ b }: { b: BookingRequest }) {
           )}
         </div>
       </div>
+      {/* Minore della 119 (6/12): una disdetta per sbaglio si annulla finché il tavolo non è passato. Il pannello del
+          ristoratore toglie la disdetta contata (evento con stato «annullata»). */}
+      {b.disdetta != null && annullabile && (
+        <button
+          type="button"
+          data-testid="prenotazione-annulla-disdetta"
+          onClick={() => {
+            const ore = inizio ? Math.round((inizio.getTime() - Date.now()) / 3_600_000) : null;
+            updateBooking(b.id, { outcome: null, dismissed: false, disdetta: null });
+            track("funzione", placeOf(b), { nome: "prenotazione_disdetta", contesto: "annullata", stato: "annullata", ...(ore != null && ore >= 0 ? { ore } : {}) });
+          }}
+          className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95"
+        >
+          <Undo2 size={15} aria-hidden /> Annulla disdetta
+        </button>
+      )}
       {status === "da-dire" && (
         <div data-testid="prenotazione-com-e-andata" className="mt-3">
           <p className="text-sm font-display font-semibold text-accent">Com&apos;è andata?</p>
