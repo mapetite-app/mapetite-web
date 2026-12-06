@@ -7,6 +7,7 @@ import {
   bookingStatus,
   dayLabel,
   fromKey,
+  inizioLocale,
   loadBookings,
   removeBooking,
   scaricaIcs,
@@ -315,6 +316,9 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
 
 function PastCard({ b }: { b: BookingRequest }) {
   const status = bookingStatus(b);
+  const [ora] = useState(() => Date.now());
+  const inizio = inizioLocale(b);
+  const annullabile = !!inizio && inizio.getTime() > ora;
   const when = [b.date ? capitalize(dayLabel(b.date)) : null, b.time ? `alle ${b.time}` : null, people(b.people)].filter(Boolean).join(" · ");
   return (
     <li data-testid="prenotazione-passata" data-stato={status} className="rounded-card border border-border bg-surface p-4">
@@ -351,8 +355,27 @@ function PastCard({ b }: { b: BookingRequest }) {
           </div>
         </div>
       )}
-      <div className="mt-2 flex justify-end">
-        <RemoveButton b={b} confirmText="La togli dallo storico delle prenotazioni." />
+      {/* Revisore 6/12: «Annulla disdetta» e «Togli» sulla stessa riga. */}
+      <div className="mt-2 flex items-center justify-between gap-2">
+      {/* Minore della 119 (6/12): una disdetta per sbaglio si annulla finché il tavolo non è passato. Il pannello del
+          ristoratore toglie la disdetta contata (evento con stato «annullata»). */}
+      {b.disdetta != null && annullabile && (
+        <button
+          type="button"
+          data-testid="prenotazione-annulla-disdetta"
+          onClick={() => {
+            const ore = inizio ? Math.round((inizio.getTime() - Date.now()) / 3_600_000) : null;
+            // Revisore 6/12: il locale ha già ricevuto la disdetta e può aver dato via il tavolo: torna «Richiesta
+            // inviata» (con «L'hai prenotato?»), mai «Prenotata» da sola.
+            updateBooking(b.id, { outcome: null, dismissed: false, disdetta: null, confirmed: false });
+            track("funzione", placeOf(b), { nome: "prenotazione_disdetta", contesto: "annullata", stato: "annullata", pren: b.id, ...(ore != null && ore >= 0 ? { ore } : {}) });
+          }}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95"
+        >
+          <Undo2 size={15} aria-hidden /> Annulla disdetta
+        </button>
+      )}
+        <span className="ml-auto"><RemoveButton b={b} confirmText="La togli dallo storico delle prenotazioni." /></span>
       </div>
     </li>
   );

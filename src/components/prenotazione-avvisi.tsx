@@ -7,6 +7,7 @@ import { CalendarCheck, Navigation, X } from "lucide-react";
 import {
   appenaPrenotata,
   daConfermare,
+  inizioLocale,
   removeBooking,
   loadBookings,
   popupPrenotazione,
@@ -23,6 +24,14 @@ import {
 } from "@/lib/booking";
 import { track, trackFeature } from "@/lib/track";
 import { AzioniTavolo, Disdetta } from "@/components/booking-reminder";
+
+// Ore di anticipo della disdetta (revisore 6/12 sera), come le altre disdette: il pannello del ristoratore ne fa la media.
+function oreAnticipo(b: BookingRequest): { ore?: number; stato?: string } {
+  const inizio = inizioLocale(b);
+  if (!inizio) return {};
+  const ore = Math.round((inizio.getTime() - Date.now()) / 3_600_000);
+  return ore >= 0 ? { ore } : { stato: "in_ritardo" };
+}
 import { DomandaPrenotato, PerQuando } from "@/components/domanda-prenotato";
 
 // Promemoria che si vedono (Lorenzo, 8/11: "gli ricordi con un banner, con un pop-up"):
@@ -230,7 +239,9 @@ export function PrenotazionePopup() {
           data-testid="popup-ho-disdetto"
           onClick={() => {
             updateBooking(b.id, { outcome: "non-andato", dismissed: true, disdetta: Date.now() });
-            trackFeature("prenotazione_disdetta", { contesto: "popup" });
+            // Revisore 6/12 sera: con il locale e l'id della prenotazione, come le altre disdette; senza «pren» una
+            // disdetta poi annullata restava contata nel pannello del ristoratore.
+            track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_disdetta", contesto: "popup", pren: b.id, ...oreAnticipo(b) });
             chiudi();
           }}
           className="mt-2 flex min-h-12 w-full items-center justify-center rounded-pill border border-border bg-white px-4 text-[15px] font-display font-semibold text-brand active:scale-[0.98]"

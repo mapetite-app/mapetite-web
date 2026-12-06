@@ -54,7 +54,15 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
   // Proposta 120: passato a un amico, il messaggio al locale chiede solo se va bene un altro nome.
   const [amico, setAmico] = useState(false);
   const [amicoContato, setAmicoContato] = useState(false);
+  // Minore della 119 (6/12): il tocco su WhatsApp/Chiama/Copia apre l'app, ma non vuol dire che il messaggio sia partito.
+  // La disdetta si registra solo dopo «Sì, l'ho mandata» (prima «Copia il messaggio» la contava subito, anche se poi
+  // non la mandavi): il pannello del ristoratore conta solo tavoli liberati davvero.
+  const [chiesta, setChiesta] = useState<string | null>(null);
   const [aperta] = useState(() => Date.now());
+  const [passata, setPassata] = useState(false);
+  // «Non l'avevo inviata: toglila» chiede conferma (minore della 119): un tocco per sbaglio non cancella più il tavolo.
+  const [togli, setTogli] = useState(false);
+
   let name = "";
   try { name = window.localStorage.getItem("mapetite.nome") ?? ""; } catch { /* storage non disponibile */ }
   const text = amico ? cambioNomeMessage(b, name) : cancelMessage(b, name);
@@ -68,63 +76,94 @@ export function Disdetta({ b, titolo, chiaro = false }: { b: BookingRequest; tit
     // pannello del ristoratore né «non ci sono andato»; un evento a parte, e la prenotazione esce dalla mia lista.
     if (amico) {
       track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_cambio_nome", contesto });
-      removeBooking(b.id);
+      // Minore del revisore 6/12: prima la prenotazione spariva senza un riscontro. Ora «Passata a un amico» per un
+      // attimo, poi esce dalla lista (anche se nel frattempo il riquadro si chiude).
+      setPassata(true);
+      window.setTimeout(() => removeBooking(b.id), 2200);
       return;
     }
     // Con il locale e le ore di anticipo: il pannello del ristoratore conta i tavoli liberati per tempo.
     const quando = b.date && b.time ? dataOra(b.date, b.time) : null;
     const ore = quando ? Math.round((quando.getTime() - Date.now()) / 3_600_000) : null;
     // Disdetta dopo l'ora del tavolo: si conta, ma non è un "tavolo liberato per tempo".
-    track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_disdetta", contesto, ...(ore != null && ore >= 0 ? { ore } : {}), ...(quando && quando.getTime() < Date.now() ? { stato: "in_ritardo" } : {}) });
+    track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_disdetta", contesto, pren: b.id, ...(ore != null && ore >= 0 ? { ore } : {}), ...(quando && quando.getTime() < Date.now() ? { stato: "in_ritardo" } : {}) });
     updateBooking(b.id, { outcome: "non-andato", dismissed: true, disdetta: Date.now() });
   };
   // chiaro (6/12): la stessa disdetta su fondo bianco, nel menu «Altro» di Le mie prenotazioni.
   const btn = `flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-pill px-3 text-sm font-display font-semibold ${chiaro ? "bg-brand text-white" : "bg-white text-brand"}`;
+  if (passata) {
+    return (
+      <div data-testid="disdetta-passata" role="status" className={`mt-3 flex items-center gap-2 rounded-btn p-3 text-sm font-display font-semibold ${chiaro ? "bg-surface text-text" : "bg-white/10 text-white"}`}>
+        <UsersRound size={16} aria-hidden className="shrink-0 text-accent" /> Passata a un amico: la tolgo dalle tue prenotazioni.
+      </div>
+    );
+  }
   return (
     <div data-testid="promemoria-disdetta" className={`mt-3 rounded-btn p-3 ${chiaro ? "bg-surface" : "bg-white/10"}`}>
       <p className={`text-xs font-sans ${chiaro ? "text-text" : "text-white/80"}`}>{amico ? "Se lo prende, avvisa il locale che viene lui:" : titolo ?? "Avvisa il locale: così dà il tavolo a qualcun altro."}</p>
       <p data-testid="promemoria-disdetta-testo" className={`mt-1.5 text-sm font-sans italic ${chiaro ? "text-text" : "text-white"}`}>“{text}”</p>
       <div className="mt-2.5 flex gap-2">
         {wa ? (
-          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" data-testid="disdetta-whatsapp" onClick={() => done("whatsapp")} className={btn}>
+          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" data-testid="disdetta-whatsapp" onClick={() => setChiesta("whatsapp")} className={btn}>
             <MessageCircle size={15} /> WhatsApp
           </a>
         ) : b.phone ? (
-          <a href={telHref(b.phone)} data-testid="disdetta-chiama" onClick={() => done("telefono")} className={btn}>
+          <a href={telHref(b.phone)} data-testid="disdetta-chiama" onClick={() => setChiesta("telefono")} className={btn}>
             <Phone size={15} /> Chiama
           </a>
         ) : (
           <button
             type="button"
             data-testid="disdetta-copia"
-            onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* copia non riuscita: il testo resta da leggere */ } if (!amico) done("copiato"); }}
+            onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* copia non riuscita: il testo resta da leggere */ } setChiesta("copiato"); }}
             className={btn}
           >
             <Copy size={15} /> {copied ? "Copiato" : "Copia il messaggio"}
           </button>
         )}
       </div>
-      {perAmico && !amico && (
+      {chiesta && (
+        <div data-testid="disdetta-mandata" role="group" aria-label={chiesta === "telefono" ? "Hai avvisato il locale?" : "L'hai mandata?"} className={`mt-2.5 rounded-btn p-2.5 ${chiaro ? "bg-white" : "bg-white/10"}`}>
+          <p className={`text-sm font-display font-semibold ${chiaro ? "text-text" : "text-white"}`}>{chiesta === "telefono" ? "Hai avvisato il locale?" : "L'hai mandata?"}</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" data-testid="disdetta-mandata-si" onClick={() => { done(chiesta); setChiesta(null); }} className="flex min-h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-pill bg-accent px-2 text-sm font-display font-semibold text-white active:scale-[0.98]">
+              {chiesta === "telefono" ? "Sì, avvisati" : "Sì, mandata"}
+            </button>
+            <button type="button" data-testid="disdetta-mandata-no" onClick={() => { setChiesta(null); setCopied(false); }} className={`flex min-h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-pill border px-2 text-sm font-display font-semibold ${chiaro ? "border-border text-brand" : "border-white/30 text-white"}`}>
+              Non ancora
+            </button>
+          </div>
+        </div>
+      )}
+      {perAmico && !amico && !chiesta && (
         <a
           href={`https://wa.me/?text=${encodeURIComponent(perAmico)}`}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="disdetta-amico"
-          onClick={() => { setAmico(true); setCopied(false); if (amicoContato) return; setAmicoContato(true); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
+          onClick={() => { setAmico(true); setCopied(false); setChiesta(null); if (amicoContato) return; setAmicoContato(true); track("funzione", { id: b.placeId, ...(b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : {}) }, { nome: "prenotazione_passata_amico", contesto: "whatsapp" }); }}
           className={`mt-2 flex min-h-10 items-center justify-center gap-1.5 rounded-pill border px-3 text-sm font-display font-semibold ${chiaro ? "border-border bg-white text-brand" : "border-white/30 text-white"}`}
         >
           <UsersRound size={15} aria-hidden /> Passalo a un amico
         </a>
       )}
-      {amico && (
-        <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); }} className={`mt-2 block min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
+      {amico && !chiesta && (
+        <button type="button" data-testid="disdetta-amico-no" onClick={() => { setAmico(false); setCopied(false); setChiesta(null); }} className={`mt-2 block min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-brand" : "text-white"}`}>
           Non lo prende: disdici
         </button>
       )}
       {/* Revisore 6/12: «Non l'avevo inviata» è vera solo per una richiesta non confermata. */}
-      {!amico && !b.confirmed && <button type="button" onClick={() => removeBooking(b.id)} className={`mt-2 min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text" : "text-white/80"}`}>
-        Non l&apos;avevo inviata: toglila
-      </button>}
+      {!amico && !b.confirmed && !chiesta && (togli ? (
+        <div data-testid="disdetta-togli-conferma" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className={`text-xs font-sans ${chiaro ? "text-text" : "text-white/80"}`}>La togli dalle prenotazioni?</span>
+          <button type="button" data-testid="disdetta-togli-si" onClick={() => removeBooking(b.id)} className={`min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-accent" : "text-white"}`}>Sì, togli</button>
+          <button type="button" data-testid="disdetta-togli-no" onClick={() => setTogli(false)} className={`min-h-10 min-w-10 px-2 text-xs font-display font-semibold ${chiaro ? "text-text-muted" : "text-white/70"}`}>No</button>
+        </div>
+      ) : (
+        <button type="button" data-testid="disdetta-togli" onClick={() => setTogli(true)} className={`mt-2 min-h-10 text-xs font-display font-semibold underline underline-offset-2 ${chiaro ? "text-text" : "text-white/80"}`}>
+          Non l&apos;avevo inviata: toglila
+        </button>
+      ))}
     </div>
   );
 }
