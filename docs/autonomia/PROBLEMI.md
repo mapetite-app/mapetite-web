@@ -7,7 +7,7 @@ Continua `RICERCA-RISTORATORI.md` (base di Lorenzo del 17/10). Qui ogni problema
 - **DAVVERO, in futuro:** cosa serve (partner, integrazioni, pagamenti, accordi, norme).
 - **Primo passo** e **chi lo fa**: "team" (sessioni di sviluppo) oppure "Lorenzo/Roberto" (contatti, contratti, soldi).
 
-Ultimo aggiornamento: 1/12/2026.
+Ultimo aggiornamento: 6/12/2026.
 
 ---
 
@@ -398,3 +398,10 @@ Ultimo aggiornamento: 1/12/2026.
 - **DAVVERO, in futuro:** Amici non è mai vuota: con zero seguiti mostra i passi per iniziare (mappa visibile, 3 inviti col messaggio pronto) e i posti Scoperti della tua città (proposta 113).
 - **Primo passo:** Lorenzo rende pubblica la sua mappa e la manda a 3 amici (DA-FARE 16); team proposta 113.
 
+
+## 46. "Ho prenotato la cena delle feste un mese fa, poi è cambiato tutto: disdire mi scoccia e non lo faccio" — 6/12 (CEO che chiude)
+- **Chi lo ha:** entrambi. Il cliente prenota presto (a dicembre i posti finiscono) e poi cambia programma; il ristoratore tiene un tavolo che resterà vuoto proprio nelle sere più piene.
+- **Quanto pesa:** no-show medio 12,8% delle prenotazioni (Osservatorio Incrementoo 2025, 212.000 prenotazioni in 300 locali: [BusinessOnline](https://www.businessonline.it/news/cosa-si-rischia-se-si-prenota-al-ristorante-e-non-ci-si-presenta_n83960.html)); il no-show non è reato e le penali valgono solo se scritte nelle condizioni ([Money.it](https://www.money.it/multa-per-chi-non-rispetta-prenotazione-ristorante-come-funziona)); a Natale molti locali sono "tutto esaurito da mesi" ([La Nazione](https://www.lanazione.it/massa-carrara/cronaca/un-natale-da-tutto-esaurito-da-mesi-i-ristoranti-in-sold-out-pranzi-e-cene-insieme-fuori-casa-d6a5fa7e), data dell'articolo non verificata). Quante disdette arrivano più di 2 giorni prima: dato non trovato.
+- **OGGI nell'app (6/12):** «Non ci vado più» anche nel menu «Altro» di Le mie prenotazioni, per i tavoli lontani: il messaggio di disdetta per il locale è già scritto (WhatsApp, Chiama o Copia). Prima si offriva solo il giorno prima e il giorno stesso.
+- **DAVVERO, in futuro:** prima di disdire, "Lo vuole un amico?" (proposta 120): il tavolo passa a un amico invece di restare vuoto; con un gestionale partner (Zenchef, CoverManager) la disdetta libera il tavolo da sola.
+- **Primo passo:** team proposta 120; Lorenzo/Roberto chiedono a 3 ristoratori quante disdette arrivano con più di 2 giorni di anticipo.

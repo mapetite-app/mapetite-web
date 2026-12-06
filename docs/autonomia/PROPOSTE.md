@@ -16,6 +16,28 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 6/12/2026 (domenica, sessione delle 03:05 — tema: gli amici che avvisano, i tavoli che non restano vuoti)
+
+### 119. «Non ci vado più» per ogni prenotazione, non solo il giorno prima — FATTA 6/12
+- **Problema:** PROBLEMI 46: chi prenota presto e cambia programma non avvisa; la disdetta già scritta compariva solo nei promemoria del giorno prima e del giorno stesso.
+- **Cosa fa:** in Le mie prenotazioni, «Altro» → «Non ci vado più»: il messaggio per il locale già scritto, con WhatsApp, Chiama o Copia.
+- **Da dove nasce:** TheFork e i gestionali puntano su caparre e penali; nessuna app di chi esce rende facile avvisare per tempo.
+- **Valore per l'utente:** disdire costa un tocco, senza imbarazzo. **Per il ristoratore:** il tavolo torna libero giorni prima (evento `prenotazione_disdetta` con le ore di anticipo, già nel pannello).
+- **Sforzo:** S. **Costo:** zero.
+
+### 120. "Lo vuole un amico?": prima di disdire, passa il tavolo a un amico
+- **Problema:** PROBLEMI 46: a dicembre un tavolo disdetto è un tavolo che serviva a qualcuno; tra amici spesso c'è chi lo vorrebbe.
+- **Cosa fa:** nella disdetta, sopra il messaggio al locale, «Passalo a un amico»: WhatsApp con "Ho un tavolo per 4 da X sabato alle 21: lo vuoi?" e il link alla scheda; se l'amico dice sì, il messaggio al locale diventa "cambia il nome della prenotazione".
+- **Da dove nasce:** nessuno: le app dei locali parlano solo col locale. Da noi gli amici ci sono già (Amici, «Ci andiamo?»).
+- **Valore per l'utente:** non butta via un tavolo difficile da trovare. **Per il ristoratore:** il coperto non si perde affatto.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+
+### 121. "Anche gli amici" sulla mia mappa: i loro posti sopra i miei, gratis
+- **Problema:** per decidere guardo due mappe (la mia e quella degli amici); Mapstr fa sovrapporre le mappe solo con l'abbonamento Plus (COMPETITOR 6/12).
+- **Cosa fa:** in Mappa, sui Salvati, una pillola «＋ Amici»: i posti degli amici che non ho compaiono come puntini più piccoli accanto ai miei, con l'iniziale; un tocco apre la card con «＋» Salva.
+- **Valore per l'utente:** una mappa sola per scegliere. **Per il ristoratore:** il passaparola diventa visibile sulla mappa.
+- **Sforzo:** M (map-view è grande; i dati sono quelli di `/amici/mappa`). **Costo:** zero Google, nessuna apertura Mapbox in più. **Stato proposto:** PRONTA.
+
 ## 5/12/2026 (sabato notte, sessione delle 22:05 — tema: il social che ti avvisa quando serve)
 
 ### 117. "Novità per te" in Amici: il parere dell'amico quando serve — FATTA 5/12 notte
@@ -25,7 +47,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per l'utente:** decide prima e meglio, col parere di chi conosce. **Per il ristoratore:** il passaparola tra amici diventa misurabile (evento `amici_novita`).
 - **Sforzo:** S. **Costo:** zero Google; una lettura in più (i miei tag).
 
-### 118. Pallino "novità" sulla voce Amici della barra in basso
+### 118. Pallino "novità" sulla voce Amici della barra in basso — FATTA 6/12
 - **Problema:** "Novità per te" si vede solo aprendo Amici.
 - **Cosa fa:** un pallino corallo sulla voce Amici quando c'è una novità che non hai ancora visto (ricordato su questo telefono), come Instagram e Beli.
 - **Valore per l'utente:** sa quando vale la pena aprire Amici. **Per il ristoratore:** nessuno diretto.
