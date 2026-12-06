@@ -74,26 +74,21 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
   if (fake) return scegliScoperti(fake.filter((c) => c.persone >= MIN_PERSONE && metri(centro, c) <= RAGGIO), gusto);
   try {
     const db = createAdminClient();
-    // Prima i salvati senza lucchetto (solo id), poi i soli locali salvati vicini al centro: niente tabelle intere.
-    const { data: salvati, error: e2 } = await db.from("saved_places").select("user_id, place_id, tags").eq("solo_per_me", false).limit(50000);
-    if (e2 || !salvati) {
-      if (e2) console.error(`[scoperti] ${e2.message}`);
-      return [];
-    }
-    const miei = new Set<string>();
-    const persone = new Map<string, Set<string>>();
-    for (const s of salvati as { user_id: string; place_id: string; tags: string[] | null }[]) {
-      if (userId && s.user_id === userId) { miei.add(s.place_id); continue; }
-      if (s.tags?.includes(OPINION_DISLIKE)) continue;
-      const set = persone.get(s.place_id) ?? new Set<string>();
-      set.add(s.user_id);
-      persone.set(s.place_id, set);
-    }
-    // Privacy (revisore 3/12): con pochi utenti un posto salvato da una persona sola direbbe di chi è la lista.
-    // Entra solo un posto salvato da almeno MIN_PERSONE persone diverse.
-    const ids = [...persone].filter(([id, set]) => set.size >= MIN_PERSONE && !miei.has(id)).map(([id]) => id);
-    if (ids.length === 0) return [];
     const d = 0.15; // ~15 km in latitudine; la distanza vera si controlla sotto
+    // 6/12: il conteggio lo fa il database (supabase/migrations/20261206_scoperti_candidati.sql), solo nei dintorni;
+    // senza la funzione si torna al vecchio calcolo, che legge tutti i salvati.
+    const persone = new Map<string, number>();
+    const rpc = await db.rpc("scoperti_candidati", { p_user: userId, p_lat: centro.lat, p_lng: centro.lng, p_d: d, p_min: MIN_PERSONE });
+    if (!rpc.error && Array.isArray(rpc.data)) {
+      for (const r of rpc.data as { place_id: string; persone: number }[]) persone.set(r.place_id, Number(r.persone));
+    } else {
+      if (rpc.error) console.error(`[scoperti] funzione: ${rpc.error.message}`);
+      const vecchio = await contaInNode(db, userId);
+      if (!vecchio) return [];
+      for (const [id, n] of vecchio) persone.set(id, n);
+    }
+    const ids = [...persone.keys()];
+    if (ids.length === 0) return [];
     // A blocchi da 150 id (indirizzo corto, revisore 3/12), al massimo 1.500 posti salvati da 2+ persone.
     const blocchi: string[][] = [];
     for (let i = 0; i < Math.min(ids.length, 1500); i += 150) blocchi.push(ids.slice(i, i + 150));
@@ -116,7 +111,7 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
     // Il verdetto c'è sempre (VISIONE.md): senza, il posto non entra.
     const cands: Candidato[] = vicini.flatMap((p) => {
       const v = p.google_place_id ? verdetti.get(p.google_place_id) : "";
-      return v ? [{ ...p, verdict: v, persone: persone.get(p.id)!.size }] : [];
+      return v ? [{ ...p, verdict: v, persone: persone.get(p.id)! }] : [];
     });
     return scegliScoperti(cands, gusto);
   } catch (e) {
@@ -124,3 +119,23 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
     return [];
   }
 });
+
+// Il calcolo di prima (fino al 6/12), se la funzione SQL non c'è: legge i salvati senza lucchetto e conta in Node.
+async function contaInNode(db: ReturnType<typeof createAdminClient>, userId: string | null): Promise<Map<string, number> | null> {
+  const { data: salvati, error } = await db.from("saved_places").select("user_id, place_id, tags").eq("solo_per_me", false).limit(50000);
+  if (error || !salvati) {
+    if (error) console.error(`[scoperti] ${error.message}`);
+    return null;
+  }
+  const miei = new Set<string>();
+  const persone = new Map<string, Set<string>>();
+  for (const s of salvati as { user_id: string; place_id: string; tags: string[] | null }[]) {
+    if (userId && s.user_id === userId) { miei.add(s.place_id); continue; }
+    if (s.tags?.includes(OPINION_DISLIKE)) continue;
+    const set = persone.get(s.place_id) ?? new Set<string>();
+    set.add(s.user_id);
+    persone.set(s.place_id, set);
+  }
+  // Privacy (revisore 3/12): con pochi utenti un posto salvato da una persona sola direbbe di chi è la lista.
+  return new Map([...persone].filter(([id, set]) => set.size >= MIN_PERSONE && !miei.has(id)).map(([id, set]) => [id, set.size]));
+}
