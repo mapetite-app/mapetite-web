@@ -6067,6 +6067,16 @@ else {
     ok((await sc.getByTestId("home-scoperto-verdetto").first().textContent()) === "Verdetto di Trattoria Uno." && (await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/u-B", "home: 'Scoperti' col verdetto e il link alla pagina del locale");
     await sc.scrollIntoViewIfNeeded();
     await sp.screenshot({ path: `${OUT}/home-scoperti.png`, caret: "initial" });
+    // Classifiche per i tuoi gusti (6/12, Blocco 2): prima quelle dei tuoi gusti, con «✦ Per i tuoi gusti»; un gusto a ogni ora.
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria"], su: [], v: 2 })), url: BASE }]);
+    await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    if (await sp.getByTestId("home-classifiche").count()) {
+      const segni = await sp.getByTestId("home-classifica").evaluateAll((els) => els.map((e) => !!e.querySelector('[data-testid="home-classifica-gusto"]')));
+      const ordinati = segni.every((x, i) => i === 0 || x <= segni[i - 1]);
+      ok(segni.some(Boolean) && ordinati && /Prima quelle dei tuoi gusti/.test(await sp.getByTestId("home-classifiche").innerText()), `home: classifiche della città, prima quelle dei tuoi gusti con «✦ Per i tuoi gusti» (${JSON.stringify(segni)})`);
+      await sp.getByTestId("home-classifiche").scrollIntoViewIfNeeded();
+      await sp.screenshot({ path: `${OUT}/home-classifiche-gusti.png`, caret: "initial" });
+    }
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
     ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: senza città nel profilo niente 'Scoperti' (non si indovina Roma)");
@@ -7225,6 +7235,13 @@ else {
           const tardi = Date.UTC(2026, 9, 10, 20, 30);
           ok(bk.clienteDiParola([b({ id: "t1", date: "2026-10-10", time: "21:00", outcome: "non-andato", disdetta: tardi }), b({ id: "t2", outcome: "bene" }), b({ id: "t3", outcome: "bene" }), b({ id: "t4", outcome: "bene" })]) === null, "cliente di parola: ora del tavolo in ora italiana (disdetta dopo l'ora non conta)"); }
         ok(pa.pulisciPrenotazione(b({ id: "abcd6", createdAt: 1_790_000_000_000, modificataAt: 1_790_000_100_000 }))?.modificataAt === 1_790_000_100_000 && !("modificataAt" in pa.pulisciPrenotazione(b({ id: "abcd7", createdAt: 1_790_000_000_000, modificataAt: 5 }))), "prenotazioni sull'account: data dell'ultima modifica tenuta solo se plausibile");
+        { const disd = b({ id: "d1", createdAt: 2, outcome: "non-andato", dismissed: true, disdetta: 1_790_000_000_000, modificataAt: 1_790_000_000_000 });
+          const ann = b({ id: "d1", createdAt: 2, outcome: null, dismissed: false, confirmed: false, disdetta: null, disdettaAnnullata: 1_790_000_500_000, modificataAt: 1_790_000_500_000 });
+          const x = pa.unisciPrenotazioni([disd], [pa.pulisciPrenotazione(ann)])[0];
+          const y = pa.unisciPrenotazioni([ann], [pa.pulisciPrenotazione(disd)])[0];
+          const ri = b({ ...ann, disdetta: 1_790_000_900_000, outcome: "non-andato", dismissed: true, modificataAt: 1_790_000_900_000 });
+          const z = pa.unisciPrenotazioni([ann], [pa.pulisciPrenotazione(ri)])[0];
+          ok(x.disdetta == null && x.outcome == null && !x.dismissed && y.disdetta == null && y.outcome == null && z.disdetta === 1_790_000_900_000 && z.outcome === "non-andato", `prenotazioni sull'account: «Annulla disdetta» arriva anche sull'altro telefono; una disdetta rifatta dopo vince (${JSON.stringify([x.disdetta, y.disdetta, z.disdetta])})`); }
         ok(pa.pulisciPrenotazione(b({ id: "abcd8", createdAt: 1_790_000_000_000, ciVado: 1_790_000_200_000 }))?.ciVado === 1_790_000_200_000 && !("ciVado" in pa.pulisciPrenotazione(b({ id: "abcd9", createdAt: 1_790_000_000_000, ciVado: "si" }))), "prenotazioni sull'account: 'Sì, ci vado' arriva anche sull'account (un altro telefono non ripete la domanda)");
       }
       ok(bk.bookingMessage({ date: null, time: null, people: 2, special: null }, "Lorenzo", new Date(2026, 9, 15, 18), null, 4).includes(" Con Mapetite ho già prenotato 4 tavoli, anche altrove: sempre presente o disdetto in tempo. Grazie, Lorenzo"), "cliente di parola: la frase nel messaggio, prima della firma");

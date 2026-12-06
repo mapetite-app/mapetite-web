@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { loadRecentSearches, subscribeRecent, useBeta } from "@/lib/beta";
-import { CITTA_CLASSIFICHE, chiaviPillole, pillole, tipoRicerca, classifiche, proposte, type Momento } from "@/lib/home-proposte";
+import { CITTA_CLASSIFICHE, chiaviPillole, gustoClassifica, pillole, tipoRicerca, classifiche, proposte, type Momento } from "@/lib/home-proposte";
 import { grantedPosition, readLastView } from "@/lib/last-view";
 import { cityNear } from "@/lib/named-city";
 import type { MappaGusto } from "@/lib/mappa-gusto";
@@ -95,7 +95,8 @@ export function HomeClassifiche({ momento, cittaProfilo, adesso, gusto, weekend 
   for (const p of proposte({ gusto, recenti, citta, momento, weekend, escludi: chiaviPillole(momento, gusto, recenti, weekend) })) sopra.add(p.chiave);
   // Né il tipo di una ricerca recente già in vista come pillola ↻ (revisore 7/11: ↻ cocktail e "Cocktail bar nascosti").
   for (const q of recenti.slice(0, 3)) { const t = tipoRicerca(q); if (t) sopra.add(t); }
-  const top = classifiche(dove, momento, now, 4, sopra);
+  const top = classifiche(dove, momento, now, 4, sopra, gusto);
+  const tuoi = top.filter((c) => gustoClassifica(c, gusto) === 1).length;
   const fade = usePronto();
   // Meno di 2 classifiche adatte all'ora: la sezione con una riga sola sembrava vuota (revisore 7/11).
   // Revisore 7/11 (home 8,0): senza classifiche la home restava mezza vuota; con una sola la sezione regge.
@@ -103,7 +104,7 @@ export function HomeClassifiche({ momento, cittaProfilo, adesso, gusto, weekend 
   return (
     <section data-testid="home-classifiche" className="mt-8">
       <h2 className={`${SERIF} text-[28px] font-medium leading-none text-text`}>Le classifiche di {dove}</h2>
-      <p className="mt-1.5 text-xs font-sans text-text-muted">Ordinate dalle recensioni e dal verdetto Mapetite, non dalla fama.</p>
+      <p className="mt-1.5 text-xs font-sans text-text-muted">{tuoi > 0 ? "Prima quelle dei tuoi gusti. Dentro, conta il verdetto, non la fama." : "Ordinate dalle recensioni e dal verdetto Mapetite, non dalla fama."}</p>
       <ol className={`${fade} mt-3 divide-y divide-border overflow-hidden rounded-card border border-border bg-white`}>
         {top.map((c, i) => (
           <li key={c.id}>
@@ -118,6 +119,11 @@ export function HomeClassifiche({ momento, cittaProfilo, adesso, gusto, weekend 
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-display font-semibold leading-tight text-text">{c.titolo}</span>
                 <span className="mt-0.5 line-clamp-2 text-xs font-sans leading-snug text-text-muted">{c.sotto}</span>
+                {gustoClassifica(c, gusto) === 1 && (
+                  <span data-testid="home-classifica-gusto" className="mt-1 flex items-center gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
+                    <span aria-hidden>✦</span> Per i tuoi gusti
+                  </span>
+                )}
               </span>
               <span aria-hidden className="text-lg text-text-muted">›</span>
             </Link>

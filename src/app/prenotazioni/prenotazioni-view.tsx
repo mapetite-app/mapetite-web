@@ -367,7 +367,7 @@ function PastCard({ b }: { b: BookingRequest }) {
             const ore = inizio ? Math.round((inizio.getTime() - Date.now()) / 3_600_000) : null;
             // Revisore 6/12: il locale ha già ricevuto la disdetta e può aver dato via il tavolo: torna «Richiesta
             // inviata» (con «L'hai prenotato?»), mai «Prenotata» da sola.
-            updateBooking(b.id, { outcome: null, dismissed: false, disdetta: null, confirmed: false });
+            updateBooking(b.id, { outcome: null, dismissed: false, disdetta: null, confirmed: false, disdettaAnnullata: Date.now() });
             track("funzione", placeOf(b), { nome: "prenotazione_disdetta", contesto: "annullata", stato: "annullata", pren: b.id, ...(ore != null && ore >= 0 ? { ore } : {}) });
           }}
           className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95"
