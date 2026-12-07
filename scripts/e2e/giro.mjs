@@ -14925,7 +14925,7 @@ if (fakeUser) {
   const ferr = [];
   const GIU = "00000000-0000-4000-8000-00000000f401";
   const L = (n) => `00000000-0000-4000-8000-0000000f40${n}`;
-  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date().toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date(Date.now() - n * 60_000).toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
   const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
   await fc.addCookies([{ name: "e2e_social", value: JSON.stringify({ profili: [giu], salvati: [sv(1, "Già Mio"), sv(2, "Nuovo Due"), sv(3, "Nuovo Tre")], seguo: [GIU], miei: [L(1)], mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } }).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
   const fp = await fc.newPage();
@@ -14986,7 +14986,7 @@ if (fakeUser) {
   const ierr = [];
   const GIU = "00000000-0000-4000-8000-00000000f501";
   const L = (n) => `00000000-0000-4000-8000-0000000f50${n}`;
-  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date().toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date(Date.now() - n * 60_000).toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
   const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
   const posto = (n) => ({ created_at: "2026-11-10", tags: ["Da provare"], note: null, places: { id: `00000000-0000-4000-8000-00000000e50${n}`, name: `Posto ${n}`, category: "restaurant", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } });
   // Quanti posti ho dopo il salvataggio (il server li conta) e se la mappa è privata.
