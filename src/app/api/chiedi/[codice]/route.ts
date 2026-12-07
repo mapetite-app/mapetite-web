@@ -79,8 +79,9 @@ export async function DELETE(request: Request, { params }: Ctx) {
   const { codice } = await params;
   const id = new URL(request.url).searchParams.get("id") ?? "";
   const chi = await rispondente();
-  if (!CODICE_RE.test(codice) || !/^[A-Za-z0-9_-]{8,64}$/.test(id) || !chi) return err(400, "Richiesta non valida.");
-  if (!(await togliRisposta(codice, chi, id))) return err(404, "Risposta non trovata.");
-  const stato = await leggiDomanda(codice, await viewer(), chi);
+  const io = await viewer();
+  if (!CODICE_RE.test(codice) || !/^[A-Za-z0-9_-]{8,64}$/.test(id) || (!chi && !io)) return err(400, "Richiesta non valida.");
+  if (!(await togliRisposta(codice, chi, id, io))) return err(404, "Risposta non trovata.");
+  const stato = await leggiDomanda(codice, io, chi);
   return NextResponse.json(stato && stato !== "errore" ? stato : { ok: true }, { headers: NO_STORE });
 }

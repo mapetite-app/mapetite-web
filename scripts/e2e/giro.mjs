@@ -15200,7 +15200,7 @@ if (fakeUser) {
   await cp.getByTestId("chiedi-crea").click();
   await cp.getByTestId("chiedi-pronta").waitFor({ timeout: 5000 }).catch(() => {});
   const wa = decodeURIComponent((await cp.getByTestId("chiedi-whatsapp").getAttribute("href").catch(() => "")) ?? "");
-  ok(/^https:\/\/wa\.me\/\?text=Cena con i miei il 26, zona Prati, niente di caro\nMi consigli un posto\? Rispondi qui, basta un tocco: http:\/\/localhost:\d+\/chiedi\/[A-Za-z0-9]{18}$/.test(wa), `chiedi agli amici: messaggio WhatsApp con la domanda e il link (${wa.slice(0, 60)})`);
+  ok(/^https:\/\/wa\.me\/\?text=Cena con i miei il 26, zona Prati, niente di caro\nMi consigli un posto\? Rispondi qui, basta il tuo nome: http:\/\/localhost:\d+\/chiedi\/[A-Za-z0-9]{18}$/.test(wa), `chiedi agli amici: messaggio WhatsApp con la domanda e il link (${wa.slice(0, 60)})`);
   await cp.screenshot({ path: `${OUT}/chiedi-pronta.png`, caret: "initial" });
   const link = new URL((await cp.getByTestId("chiedi-vedi").getAttribute("href")) ?? "/", BASE).toString();
   // Chi risponde senza account.
@@ -15224,6 +15224,9 @@ if (fakeUser) {
   await ap2.getByTestId("consiglia-link").fill("https://example.com/promo");
   await ap2.getByTestId("consiglia-invia").click();
   ok(((await ap2.getByTestId("consiglia-errore").textContent().catch(() => "")) ?? "").includes("Google Maps, Instagram"), "chiedi agli amici: un link qualsiasi non passa");
+  await ap2.getByTestId("consiglia-link").fill("https://google.com.evil.io/maps/x");
+  await ap2.getByTestId("consiglia-invia").click();
+  ok(((await ap2.getByTestId("consiglia-errore").textContent().catch(() => "")) ?? "").includes("Google Maps, Instagram"), "chiedi agli amici (revisore 7/12): google.com.evil.io non passa per Google");
   await ap2.getByTestId("consiglia-link").fill("");
   await ap2.getByTestId("consiglia-posto").fill("trattoria da cesare");
   await ap2.getByTestId("consiglia-invia").click();
@@ -15234,6 +15237,7 @@ if (fakeUser) {
   { const card = cp.getByTestId("consiglio").first(); const t = (await card.textContent()) ?? "";
     ok((await cp.getByTestId("domanda-conta").textContent()) === "1 risposta" && t.includes("Giulia consiglia") && t.includes("Trattoria Da Cesare") && t.includes("Carbonara top") && (await card.getByTestId("consiglio-cerca").getAttribute("href")) === "/mappa?q=Trattoria%20Da%20Cesare" && (await card.getByTestId("consiglio-link").getAttribute("href")) === "https://maps.app.goo.gl/abc123", `chiedi agli amici: chi ha chiesto vede la card con chi, riga, Cerca e il link (${t.slice(0, 90)})`); }
   await cp.screenshot({ path: `${OUT}/chiedi-risposte.png`, caret: "initial" });
+  ok((await cp.getByTestId("consiglio-nascondi").count()) === 1, "chiedi agli amici (revisore 7/12): chi ha chiesto può togliere una risposta");
   await cp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
   ok(((await cp.getByTestId("chiedi-mia-conta").first().textContent()) ?? "") === "1 risposta", "chiedi agli amici: «Le tue domande» con quante risposte");
   // Chi risponde con un account sceglie dai suoi posti (prima i provati); «Togli il mio».
@@ -15263,6 +15267,11 @@ if (fakeUser) {
   await q2.getByTestId("consiglio-togli").click();
   await q2.getByTestId("consiglio").first().waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
   ok((await q2.getByTestId("consiglio").count()) === 0, "chiedi agli amici: «Togli il mio» toglie la tua risposta");
+  cp.once("dialog", (d) => d.accept());
+  await cp.goto(link, { waitUntil: "networkidle" });
+  await cp.getByTestId("consiglio-nascondi").click();
+  await cp.getByTestId("consiglio").first().waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+  ok((await cp.getByTestId("consiglio").count()) === 0, "chiedi agli amici: «Togli» (con conferma) toglie la risposta di un altro");
   ok(cerr.length === 0, `chiedi agli amici: nessun errore nella pagina (${cerr.join(" | ").slice(0, 200)})`);
   await cc.close(); await an.close(); await ac2.close();
 }

@@ -6,7 +6,7 @@ import { Check, ExternalLink, Plus, Search, X } from "lucide-react";
 import CondividiLink from "@/components/condividi-link";
 import { salvaPostoAmico } from "@/lib/salva-da-amico";
 import { trackFeature } from "@/lib/track";
-import { NOME_MAX, NOTA_MAX, PER_TELEFONO, POSTO_NOME_MAX, chiLoDice, fonteLink, primoNome, raggruppa, type DomandaStato, type GruppoRisposte } from "@/lib/chiedi-amici";
+import { messaggioDomanda, NOME_MAX, NOTA_MAX, PER_TELEFONO, POSTO_NOME_MAX, chiLoDice, fonteLink, primoNome, raggruppa, type DomandaStato, type GruppoRisposte } from "@/lib/chiedi-amici";
 
 // Pagina di una domanda (proposta 122). Per chi risponde la cosa principale è "Consiglia": nome, posto (dai suoi
 // salvati se ha Mapetite, altrimenti scritto a mano con un link facoltativo) e una riga. Per chi ha chiesto: le
@@ -54,7 +54,7 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
             <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />Mapetite
           </p>
           {stato.sonoIo && (
-            <CondividiLink path={percorso} cosa="domanda" title="Mi consigli un posto?" text={`${stato.testo}\nMi consigli un posto? Rispondi qui:`} label="Rimanda" testId="domanda-rimanda" className="!min-h-9 !border-white/20 !bg-white/10 !text-white" />
+            <CondividiLink path={percorso} cosa="domanda" title="Mi consigli un posto?" text={messaggioDomanda(stato.testo, "").replace(/:\s*$/, ":")} label="Rimanda" testId="domanda-rimanda" className="!min-h-10 !border-white/20 !bg-white/10 !text-white" />
           )}
         </div>
         <p data-testid="domanda-chi" className="relative mt-3 text-sm font-sans text-white/80">
@@ -76,7 +76,7 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
           <p className="mt-1 text-sm font-sans text-text-muted">Manda il link nel gruppo o a chi conosce la zona: per rispondere basta un nome.</p>
           <a
             data-testid="domanda-whatsapp"
-            href={`https://wa.me/?text=${encodeURIComponent(`${stato.testo}\nMi consigli un posto? Rispondi qui, basta un tocco: ${typeof window === "undefined" ? "" : window.location.origin}${percorso}`)}`}
+            href={`https://wa.me/?text=${encodeURIComponent(messaggioDomanda(stato.testo, `${typeof window === "undefined" ? "" : window.location.origin}${percorso}`))}`}
             target="_blank"
             rel="noopener noreferrer"
             suppressHydrationWarning
@@ -93,7 +93,7 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
             {stato.sonoIo ? "Ti consigliano" : "Consigli già arrivati"} · {gruppi.length}
           </h2>
           <ul className="mt-2 flex flex-col gap-2.5">
-            {gruppi.map((g) => <CardConsiglio key={g.chiave} g={g} viewer={viewer} giaMio={!!g.posto.id && giaMiei.includes(g.posto.id)} onTogli={togli} />)}
+            {gruppi.map((g) => <CardConsiglio key={g.chiave} g={g} viewer={viewer} giaMio={!!g.posto.id && giaMiei.includes(g.posto.id)} onTogli={togli} puoiTogliere={stato.sonoIo} />)}
           </ul>
         </section>
       )}
@@ -110,7 +110,7 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
   );
 }
 
-function CardConsiglio({ g, viewer, giaMio, onTogli }: { g: GruppoRisposte; viewer: string | null; giaMio: boolean; onTogli: (id: string) => void }) {
+function CardConsiglio({ g, viewer, giaMio, onTogli, puoiTogliere }: { g: GruppoRisposte; viewer: string | null; giaMio: boolean; onTogli: (id: string) => void; puoiTogliere: boolean }) {
   const [salva, setSalva] = useState<"idle" | "saving" | "fatto" | "errore">(giaMio ? "fatto" : "idle");
   const nomi = g.voci.map((v) => v.nome);
   const note = g.voci.filter((v) => v.nota);
@@ -174,6 +174,11 @@ function CardConsiglio({ g, viewer, giaMio, onTogli }: { g: GruppoRisposte; view
             )}
           </>
         )}
+        {puoiTogliere && !mia && (
+          <button type="button" data-testid="consiglio-nascondi" onClick={() => { if (window.confirm(g.voci.length > 1 ? `Togli i ${g.voci.length} consigli per ${g.posto.nome}?` : `Togli il consiglio per ${g.posto.nome}?`)) g.voci.forEach((v) => onTogli(v.id)); }} className="ml-auto inline-flex min-h-10 items-center gap-1 px-2 text-[13px] font-display font-semibold text-text-muted">
+            <X size={14} aria-hidden /> Togli
+          </button>
+        )}
         {mia && (
           <button type="button" data-testid="consiglio-togli" onClick={() => onTogli(mia.id)} className="ml-auto inline-flex min-h-10 items-center gap-1 px-2 text-[13px] font-display font-semibold text-text-muted">
             <X size={14} aria-hidden /> Togli il mio
@@ -206,7 +211,7 @@ function Consiglia({ stato, miei, onStato }: { stato: DomandaStato; miei: MioPos
   }, [cerca, miei]);
 
   const finito = stato.mieRisposte >= PER_TELEFONO;
-  if (stato.piena && stato.mieRisposte === 0) {
+  if (stato.piena) {
     return <p data-testid="domanda-piena" className="mx-4 mt-4 rounded-card bg-white p-4 text-center text-sm font-sans text-text-muted">Hanno già risposto in tanti: la domanda è chiusa.</p>;
   }
   if (finito) {
@@ -284,9 +289,9 @@ function Consiglia({ stato, miei, onStato }: { stato: DomandaStato; miei: MioPos
       ) : (
         <>
           <label htmlFor="consiglia-posto" className="sr-only">Nome del posto</label>
-          <input id="consiglia-posto" data-testid="consiglia-posto" value={postoNome} onChange={(e) => { setPostoNome(e.target.value.slice(0, POSTO_NOME_MAX)); setErrore(null); }} maxLength={POSTO_NOME_MAX} placeholder="Nome del posto, es. Da Cesare al Casaletto" className={`${campo} mt-2`} />
+          <input id="consiglia-posto" data-testid="consiglia-posto" value={postoNome} onChange={(e) => { setPostoNome(e.target.value.slice(0, POSTO_NOME_MAX)); setErrore(null); }} maxLength={POSTO_NOME_MAX} placeholder="Nome del posto" className={`${campo} mt-2`} />
           <label htmlFor="consiglia-link" className="sr-only">Link facoltativo</label>
-          <input id="consiglia-link" data-testid="consiglia-link" value={link} onChange={(e) => { setLink(e.target.value); setErrore(null); }} inputMode="url" placeholder="Link di Google Maps o Instagram (se vuoi)" className={`${campo} mt-2`} />
+          <input id="consiglia-link" data-testid="consiglia-link" value={link} onChange={(e) => { setLink(e.target.value); setErrore(null); }} inputMode="url" placeholder="Link Maps o Instagram (se vuoi)" className={`${campo} mt-2`} />
           {miei.length > 0 && (
             <button type="button" data-testid="consiglia-dai-miei" onClick={() => setAMano(false)} className="mt-1 min-h-10 px-1 text-sm font-display font-semibold text-brand underline underline-offset-2">
               Scegli dai tuoi posti

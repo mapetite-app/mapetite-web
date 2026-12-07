@@ -44,7 +44,9 @@ export function notaPulita(v: unknown): string | null | "lunga" {
 }
 
 // Solo i link che servono a ritrovare un posto: Google Maps, Instagram, TikTok, TheFork. Niente altro (spam).
-const HOST_OK = [/^(www\.)?google\.[a-z.]+$/, /^maps\.google\.[a-z.]+$/, /^maps\.app\.goo\.gl$/, /^goo\.gl$/, /^(www\.)?instagram\.com$/, /^(www\.|vm\.|m\.)?tiktok\.com$/, /^(www\.)?thefork\.(it|com)$/];
+// Domini Google scritti per intero (revisore 7/12: «google\.[a-z.]+» faceva passare google.com.evil.io).
+const GOOGLE_TLD = "(com|it|co\\.uk|de|fr|es|ch|at|nl|be|pt|ie)";
+const HOST_OK = [new RegExp(`^(www\\.)?google\\.${GOOGLE_TLD}$`), new RegExp(`^maps\\.google\\.${GOOGLE_TLD}$`), /^maps\.app\.goo\.gl$/, /^goo\.gl$/, /^(www\.)?instagram\.com$/, /^(www\.|vm\.|m\.)?tiktok\.com$/, /^(www\.)?thefork\.(it|com)$/];
 
 /** Il link incollato, ripulito; "" se vuoto; null se non è un link accettato. */
 export function linkPulito(v: unknown): string | null | "" {
@@ -106,7 +108,7 @@ export type DomandaStato = {
 
 export type GruppoRisposte = { chiave: string; posto: RispostaPosto; link: string | null; voci: { id: string; nome: string; nota: string | null; mia: boolean }[]; mia: boolean };
 
-const norm = (s: string) => s.toLocaleLowerCase("it").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = (s: string) => s.toLocaleLowerCase("it").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 /** Le risposte raggruppate per posto (stesso UUID o stesso nome scritto), nell'ordine della prima risposta. */
 export function raggruppa(risposte: Risposta[]): GruppoRisposte[] {
@@ -141,6 +143,11 @@ export function chiLoDice(nomi: string[]): string {
   if (u.length === 2) return `${u[0]} e ${u[1]}`;
   if (u.length === 3) return `${u[0]}, ${u[1]} e ${u[2]}`;
   return `${u[0]}, ${u[1]} e altri ${u.length - 2}`;
+}
+
+/** Il messaggio per WhatsApp: la domanda e il link (senza «?» doppio se la domanda è già una domanda). */
+export function messaggioDomanda(testo: string, url: string): string {
+  return `${testo}\n${/\?\s*$/.test(testo) ? "Rispondi qui" : "Mi consigli un posto? Rispondi qui"}, basta il tuo nome: ${url}`;
 }
 
 /** Il primo nome di chi chiede, per "Lorenzo chiede". */

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Copy } from "lucide-react";
-import { TESTO_MAX, TESTO_MIN } from "@/lib/chiedi-amici";
+import { useRouter } from "next/navigation";
+import { TESTO_MAX, TESTO_MIN, messaggioDomanda } from "@/lib/chiedi-amici";
 import { trackFeature } from "@/lib/track";
 
 // "Chiedi agli amici" (proposta 122): la domanda e, una volta creata, il link da mandare. Due passi nella stessa
@@ -13,6 +14,7 @@ import { trackFeature } from "@/lib/track";
 const ESEMPI = ["Cena con i miei, zona Prati, niente di caro", "Un aperitivo all'aperto per sabato?", "Pizza buona vicino a Porta Venezia?"];
 
 export default function ChiediForm() {
+  const router = useRouter();
   const [testo, setTesto] = useState("");
   const [invio, setInvio] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
@@ -30,6 +32,7 @@ export default function ChiediForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data?.codice !== "string") { setErrore(typeof data?.error === "string" ? data.error : "Non sono riuscito a creare il link. Riprova."); return; }
       setCodice(data.codice);
+      router.refresh(); // «Le tue domande» sotto (revisore 7/12)
       trackFeature("chiedi_amici", { stato: "creata" });
     } catch {
       setErrore("Sei offline? Riprova tra poco.");
@@ -40,7 +43,7 @@ export default function ChiediForm() {
 
   if (codice) {
     const url = `${window.location.origin}/chiedi/${codice}`;
-    const msg = `${pulito}\nMi consigli un posto? Rispondi qui, basta un tocco: ${url}`;
+    const msg = messaggioDomanda(pulito, url);
     const copia = async () => {
       try { await navigator.clipboard.writeText(msg); setCopiato("si"); } catch { setCopiato("errore"); }
     };

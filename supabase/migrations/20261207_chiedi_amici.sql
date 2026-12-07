@@ -32,7 +32,7 @@ create table if not exists public.domande_risposte (
   domanda_id   uuid not null references public.domande_amici (id) on delete cascade,
   rispondente  text not null,
   nome         text not null,
-  posto        uuid references public.places (id) on delete set null,
+  posto        uuid references public.places (id) on delete cascade,
   posto_nome   text,
   link         text,
   nota         text,
@@ -106,3 +106,8 @@ revoke all on function public.crea_domanda_amici(uuid, text, text, text, int) fr
 revoke all on function public.rispondi_domanda_amici(text, text, text, uuid, text, text, text, int, int) from public, anon, authenticated;
 grant execute on function public.crea_domanda_amici(uuid, text, text, text, int) to service_role;
 grant execute on function public.rispondi_domanda_amici(text, text, text, uuid, text, text, text, int, int) to service_role;
+
+-- Revisore 7/12: con "on delete set null" la cancellazione di un locale violava domande_risposte_posto. Ora cascade
+-- (anche sulla tabella già creata).
+alter table public.domande_risposte drop constraint if exists domande_risposte_posto_fkey;
+alter table public.domande_risposte add constraint domande_risposte_posto_fkey foreign key (posto) references public.places (id) on delete cascade;

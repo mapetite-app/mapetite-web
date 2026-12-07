@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { zonaDi } from "@/lib/voto-gruppo-server";
-import { DURATA_MS, MAX_AL_GIORNO, MAX_RISPOSTE, PER_TELEFONO, type DomandaStato, type Risposta } from "@/lib/chiedi-amici";
+import { DURATA_MS, MAX_AL_GIORNO, MAX_RISPOSTE, PER_TELEFONO, norm, type DomandaStato, type Risposta } from "@/lib/chiedi-amici";
 
 // "Chiedi agli amici" (proposta 122), lato server. Tabelle domande_amici e domande_risposte (migrazione
 // 20261207_chiedi_amici): RLS senza policy, si leggono e si scrivono solo qui con la chiave di servizio.
@@ -133,7 +133,7 @@ export async function rispondi(codice: string, rispondente: string, r: RispostaI
     if (mie.length >= PER_TELEFONO) return "troppe";
     const posto = r.postoFinto ?? (r.postoNome ? { id: null, gid: null, nome: r.postoNome, categoria: null, zona: null, verdetto: null } : null);
     if (!posto) return "posto";
-    if (mie.some((x) => (posto.id ? x.posto.id === posto.id : !x.posto.id && x.posto.nome.toLowerCase() === posto.nome.toLowerCase()))) return "doppia";
+    if (mie.some((x) => (posto.id ? x.posto.id === posto.id : !x.posto.id && norm(x.posto.nome) === norm(posto.nome)))) return "doppia";
     d.risposte.push({ id: nuovoRispondente(), rispondente, nome: r.nome, posto, link: r.link, nota: r.nota, creata: new Date(now.getTime() + d.risposte.length).toISOString() });
     return "ok";
   }
@@ -141,6 +141,14 @@ export async function rispondi(codice: string, rispondente: string, r: RispostaI
   if (r.posto) {
     const { data } = await admin.from("places").select("id").eq("id", r.posto).maybeSingle<{ id: string }>();
     if (!data) return "posto";
+  }
+  // Stesso posto con accenti o maiuscole diversi dallo stesso telefono (revisore 7/12): il database confronta solo lower().
+  if (!r.posto && r.postoNome) {
+    const { data: d } = await admin.from("domande_amici").select("id").eq("codice", codice).maybeSingle<{ id: string }>();
+    if (d) {
+      const { data: mie } = await admin.from("domande_risposte").select("posto_nome").eq("domanda_id", d.id).eq("rispondente", rispondente).limit(10);
+      if (((mie ?? []) as { posto_nome: string | null }[]).some((x) => x.posto_nome && norm(x.posto_nome) === norm(r.postoNome!))) return "doppia";
+    }
   }
   const { data, error } = await admin.rpc("rispondi_domanda_amici", {
     p_codice: codice, p_rispondente: rispondente, p_nome: r.nome, p_posto: r.posto, p_posto_nome: r.posto ? null : r.postoNome,
@@ -150,19 +158,24 @@ export async function rispondi(codice: string, rispondente: string, r: RispostaI
   return (["ok", "nessuno", "piena", "troppe", "doppia"].includes(data as string) ? data : "errore") as EsitoRisposta;
 }
 
-/** Toglie una mia risposta (stesso telefono). */
-export async function togliRisposta(codice: string, rispondente: string, id: string): Promise<boolean> {
+/** Toglie una risposta: la propria (stesso telefono) o, per chi ha chiesto, qualsiasi (revisore 7/12: moderazione). */
+export async function togliRisposta(codice: string, rispondente: string | null, id: string, viewer: string | null): Promise<boolean> {
   if (dev()) {
     const d = finte().get(codice);
     if (!d) return false;
+    const padrone = !!viewer && viewer === d.creatoDa;
     const prima = d.risposte.length;
-    d.risposte = d.risposte.filter((x) => !(x.id === id && x.rispondente === rispondente));
+    d.risposte = d.risposte.filter((x) => !(x.id === id && (padrone || (!!rispondente && x.rispondente === rispondente))));
     return d.risposte.length < prima;
   }
   const admin = createAdminClient();
-  const { data: d } = await admin.from("domande_amici").select("id").eq("codice", codice).maybeSingle<{ id: string }>();
+  const { data: d } = await admin.from("domande_amici").select("id, creato_da").eq("codice", codice).maybeSingle<{ id: string; creato_da: string }>();
   if (!d) return false;
-  const { data, error } = await admin.from("domande_risposte").delete().eq("domanda_id", d.id).eq("id", id).eq("rispondente", rispondente).select("id");
+  const padrone = !!viewer && viewer === d.creato_da;
+  if (!padrone && !rispondente) return false;
+  let q = admin.from("domande_risposte").delete().eq("domanda_id", d.id).eq("id", id);
+  if (!padrone) q = q.eq("rispondente", rispondente!);
+  const { data, error } = await q.select("id");
   if (error) { console.error(`[chiedi] togli risposta ${error.message}`); return false; }
   return (data ?? []).length > 0;
 }
