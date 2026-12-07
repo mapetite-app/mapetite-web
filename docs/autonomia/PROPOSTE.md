@@ -18,7 +18,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 7/12/2026 (lunedì, sessione delle 03:05 — tema: il passaparola che torna indietro)
 
-### 122. "Chiedi agli amici": una domanda, le risposte in una pagina sola
+### 122. "Chiedi agli amici": una domanda, le risposte in una pagina sola — COSTRUITA 7/12 sera: bocciata due volte (8,5 con un difetto grave, 8,0), tutto corretto, SPENTA (`?beta=chiedi`) in attesa di un revisore nuovo
 - **Problema:** `PROBLEMI.md`, 47: "dove vado?" si chiede su WhatsApp e le risposte si perdono nella chat.
 - **Cosa fa:** in Amici (e dal profilo) «Chiedi agli amici»: scrivi la domanda ("Cena con i miei il 26, zona Prati, niente di caro") e la mandi con un link su WhatsApp. Chi apre il link risponde con un tocco: sceglie un posto dalla sua mappa (se ha Mapetite) o incolla un link di Google Maps o Instagram, più una riga sua; serve solo un nome, niente account. Tu vedi tutte le risposte in una pagina, una card per posto col verdetto, il nome di chi l'ha detto e «＋ Salva» (Da provare, "consigliato da").
 - **Da dove nasce:** Beli e Corner fanno vedere dove vanno gli amici, ma non fanno domande; TheFork Feed mette amici e influencer nello stesso elenco ([Il Sole 24 Ore](https://en.ilsole24ore.com/art/thefork-also-becomes-social-network-and-introduces-voice-assistant-AHxYKAjB)). Nessuno raccoglie le risposte della chat. Riusiamo il link senza account di "Manda al gruppo" (56) e "consigliato da" (58).
@@ -32,7 +32,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per l'utente:** la soddisfazione del "avevi ragione", senza dover chiedere. **Per il ristoratore:** nessuno diretto; più consigli tra amici = più tavoli dal passaparola.
 - **Sforzo:** S (una lettura dei salvati con "consigliato da" = me, una riga nel profilo, una voce in Novità). **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
 
-### 124. "Quanto a testa?": dopo la cena di gruppo, il messaggio pronto con la quota e il posto — COSTRUITA 7/12 (esito del revisore nel BACKLOG)
+### 124. "Quanto a testa?": dopo la cena di gruppo, il messaggio pronto con la quota e il posto — FATTA 7/12: due bocciature, terzo revisore 8,5 APPROVATA → ACCESA per tutti la sera del 7/12
 - **Problema:** dopo la tavolata delle feste qualcuno paga per tutti e poi deve chiedere i soldi; Satispay divide solo tra chi ha Satispay ([Punto Informatico](https://www.punto-informatico.it/fintech/conti/satyspay-suddividi-le-spese-e-paga-nei-negozi-con-semplicita/)).
 - **Cosa fa:** in Le mie prenotazioni, il giorno dopo una prenotazione per 3 o più, accanto a "Com'è andata?" un tocco «Quanto a testa?»: scrivi il totale, l'app divide per il numero di persone e prepara il messaggio per il gruppo WhatsApp ("Ieri da X: 34 € a testa. Vi è piaciuto? Salvatelo qui: link"). Nessun pagamento passa da noi.
 - **Da dove nasce:** Splitwise e Satispay sanno i soldi ma non il posto; noi sappiamo il posto e chi c'era. Il link al locale porta chi non ha l'app a salvarlo.

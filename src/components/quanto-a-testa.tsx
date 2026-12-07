@@ -119,7 +119,7 @@ export default function QuantoATesta({ b }: { b: BookingRequest }) {
         <p className="mt-2 text-xs font-sans text-text-muted">{testo && (toccato || !importoInCorso(testo)) ? "Scrivi solo l'importo, per esempio 84,50." : "Scrivi il totale del conto: preparo il messaggio per il gruppo."}</p>
       )}
       {copiato === "errore" && <p role="alert" className="mt-2 text-xs font-sans text-error">Non riesco a copiare: usa «Manda al gruppo».</p>}
-      <button type="button" data-testid="quota-chiudi" onClick={() => { setAperto(false); setTesto(""); setToccato(false); setCopiato("no"); }} className="mt-2 min-h-10 text-sm font-display font-semibold text-brand underline underline-offset-2">
+      <button type="button" data-testid="quota-chiudi" onClick={() => { setAperto(false); setTesto(""); setToccato(false); setCopiato("no"); setPersone(Math.min(Math.max(b.people ?? QUOTA_DA, 2), 30)); }} className="mt-2 min-h-10 text-sm font-display font-semibold text-brand underline underline-offset-2">
         Chiudi
       </button>
     </div>
