@@ -25,7 +25,7 @@ import { useInfoLocale } from "@/components/posto-locale";
 import { Disdetta } from "@/components/booking-reminder";
 import { caparraPer, pulisciTavolate, scadenzaDisdetta, TAVOLATA_DA } from "@/lib/tavolate";
 import { romaAlle } from "@/lib/voto-gruppo";
-import QuantoATesta, { mostraQuota } from "@/components/quanto-a-testa";
+import QuantoATesta, { mostraQuota, mostraQuotaOggi } from "@/components/quanto-a-testa";
 import DaPrenotare, { postiDaPrenotare, type PostoDaPrenotare } from "@/components/da-prenotare";
 
 // "Le mie prenotazioni" (piano 1.5b): le richieste mandate ai locali dal foglio Prenota,
@@ -178,6 +178,8 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
   // Voce 119: bocciata due volte il 6/12 alle 03:05, terzo revisore 8,6 alle 10:05 → accesa per tutti; si spegne
   // con ?beta=-non-vado.
   const nonVadoAcceso = useBeta("non-vado");
+  const quotaAccesa = useOptIn("quota");
+  const [oraCard] = useState(() => Date.now());
   const [quando, setQuando] = useState(false);
   // Chi conferma dipende dal canale (revisore 8/11): su TheFork lo segna la persona, non il locale.
   const pf = b.piattaforma;
@@ -304,6 +306,8 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
       )}
       {/* Revisore 6/12: con la disdetta aperta il resto della card si nasconde (niente «Sì, l'ho prenotato» sopra, niente
           «Togli» doppio): una cosa sola, con «Indietro». */}
+      {/* Proposta 124 la sera stessa (spenta: ?beta=quota, bocciata due volte il 7/12). */}
+      {quotaAccesa && !altro && mostraQuotaOggi(b, new Date(oraCard)) && <QuantoATesta b={b} />}
       {altro && disdici && (
         <>
           <Disdetta b={b} chiaro />
@@ -318,6 +322,7 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
 
 function PastCard({ b }: { b: BookingRequest }) {
   const status = bookingStatus(b);
+  const quotaAccesa = useOptIn("quota");
   const [ora] = useState(() => Date.now());
   const inizio = inizioLocale(b);
   const annullabile = !!inizio && inizio.getTime() > ora;
@@ -358,8 +363,9 @@ function PastCard({ b }: { b: BookingRequest }) {
         </div>
       )}
       {/* Proposta 124 (7/12): dopo una cena da 3 o più, negli ultimi 7 giorni, il conto diviso per il gruppo. Una cosa
-          alla volta: compare dopo «Com'è andata?». */}
-      {status !== "da-dire" && mostraQuota(b, new Date(ora)) && <QuantoATesta b={b} />}
+          alla volta: compare dopo «Com'è andata?». Bocciata due volte il 7/12 (8,5 calcolo; 8,0 la sera stessa): SPENTA,
+          si prova con ?beta=quota finché un revisore nuovo non la approva. */}
+      {quotaAccesa && status !== "da-dire" && mostraQuota(b, new Date(ora)) && <QuantoATesta b={b} />}
       {/* Revisore 6/12: «Annulla disdetta» e «Togli» sulla stessa riga. */}
       <div className="mt-2 flex items-center justify-between gap-2">
       {/* Minore della 119 (6/12): una disdetta per sbaglio si annulla finché il tavolo non è passato. Il pannello del

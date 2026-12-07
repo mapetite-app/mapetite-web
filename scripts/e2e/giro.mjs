@@ -9348,7 +9348,7 @@ else {
     ok(((await dpg.getByTestId("da-prenotare-posto").first().textContent()) ?? "").includes("da Giulia · "), "da prenotare: «da Giulia» per primo sotto il nome");
     ok((await dpg.getByTestId("da-prenotare-prenota").first().getAttribute("href")) === "/mappa?salvato=00000000-0000-4000-8000-000000000704&prenota=2", "da prenotare: «Prenota» apre la scheda con il foglio Prenota per 2");
     ok(!((await dpg.getByTestId("prenotazioni-vuoto").textContent()) ?? "").includes("Prenotami sabato") && (await dpg.getByTestId("prenotazioni-vuoto-assistente").getAttribute("href")) === "/assistente", "da prenotare: riquadro vuoto corto, l'assistente resta come link");
-    ok(((await dpg.getByTestId("da-prenotare-tutti").textContent()) ?? "").includes("6") && (await dpg.getByTestId("da-prenotare-tutti").getAttribute("href")) === "/mappa?vista=salvati&stato=voglio", "da prenotare: «Tutti i Da provare · 6» apre i salvati da provare");
+    ok(((await dpg.getByTestId("da-prenotare-tutti").textContent()) ?? "").includes("5") && (await dpg.getByTestId("da-prenotare-tutti").getAttribute("href")) === "/mappa?vista=salvati&stato=voglio", "da prenotare: «Tutti i Da provare · 5» apre i salvati da provare");
     { const w = await dpg.evaluate(() => document.scrollingElement.scrollWidth); const b = await dpg.getByTestId("da-prenotare-prenota").first().boundingBox(); ok(w <= 390 && b && b.height >= 40, `da prenotare: niente scorrimento orizzontale, «Prenota» alto almeno 40 px (${w}px, ${b?.height}px)`); }
     await dpg.screenshot({ path: `${OUT}/prenotazioni-da-prenotare.png`, caret: "initial" });
     // Con un tavolo in arrivo da «Consigliata da Giulia» (per Place ID Google) quel posto non c'è più; resta «Da prenotare».
@@ -9361,35 +9361,59 @@ else {
     await dpg.getByTestId("prenotazione-in-arrivo").first().waitFor({ timeout: 5000 }).catch(() => {});
     { const n2 = await dpg.getByTestId("da-prenotare-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
       ok(n2.length === 3 && !n2.includes("Consigliata da Giulia") && ((await dpg.getByTestId("da-prenotare").textContent()) ?? "").includes("Da prenotare"), `da prenotare: con prenotazioni, 3 posti senza quello già prenotato (${n2.join(", ")})`); }
-    // «Quanto a testa?» (proposta 124): ieri in 4, «Com'è andata?» già detto → totale 100 → 25 € a testa, WhatsApp
-    // con il posto e il link; in 2 persone o con «Non ci sono andato» niente.
+    // «Quanto a testa?» (proposta 124): bocciata due volte il 7/12 → SPENTA; con ?beta=quota: ieri in 4, «Com'è
+    // andata?» già detto → totale 100 → 25 € a testa, WhatsApp con il posto e il link; la sera stessa sul tavolo di oggi
+    // (iniziato da più di un'ora); in 2 persone o con «Non ci sono andato» niente.
     await dpg.evaluate(() => {
       const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+      const h = new Date(Date.now() - 2 * 3600_000);
+      const oggi = h.toDateString() === new Date().toDateString();
       localStorage.setItem("mapetite.prenotazioni", JSON.stringify([
         { id: "q1", placeId: "00000000-0000-4000-8000-000000000799", placeName: "Cena di Gruppo", lat: 41.9, lng: 12.5, date: d(-1), time: "21:00", people: 4, special: null, via: "whatsapp", createdAt: Date.now(), confirmed: true, outcome: "bene" },
         { id: "q2", placeId: "P9", placeName: "Cena a Due", lat: null, lng: null, date: d(-1), time: "20:00", people: 2, special: null, via: "telefono", createdAt: Date.now(), confirmed: true, outcome: "bene" },
         { id: "q3", placeId: "P8", placeName: "Saltata", lat: null, lng: null, date: d(-2), time: "20:00", people: 5, special: null, via: "telefono", createdAt: Date.now(), confirmed: true, outcome: "non-andato" },
+        // Oggi, iniziato 2 ore fa (se è passata la mezzanotte, oggi alle 00:00: non è ancora passata un'ora → niente).
+        ...(oggi ? [{ id: "q4", placeId: "P7", placeName: "Da Enzo al 29", lat: null, lng: null, date: d(0), time: `${String(h.getHours()).padStart(2, "0")}:${String(h.getMinutes()).padStart(2, "0")}`, people: 6, special: null, via: "telefono", createdAt: Date.now(), confirmed: true }] : []),
       ]));
     });
     await dpg.reload({ waitUntil: "networkidle" });
     await dpg.getByTestId("prenotazione-passata").first().waitFor({ timeout: 5000 }).catch(() => {});
-    ok((await dpg.getByTestId("quota-apri").count()) === 1, `quanto a testa: solo per la cena da 3 o più, non in 2 né se non ci sei andato (${await dpg.getByTestId("quota-apri").count()})`);
-    await dpg.getByTestId("quota-apri").click();
-    await dpg.getByTestId("quota-totale").fill("100");
-    { const r = (await dpg.getByTestId("quota-risultato").textContent()) ?? "";
-      const href = decodeURIComponent((await dpg.getByTestId("quota-whatsapp").getAttribute("href")) ?? "");
-      ok(r.includes("25 €") && (await dpg.getByTestId("quota-persone").textContent()) === "4 persone" && href.includes("Ieri da Cena di Gruppo: 25 € a testa (100 € in 4).") && href.includes("/locali/00000000-0000-4000-8000-000000000799"), `quanto a testa: 100 € in 4 → 25 € a testa, messaggio con posto e link (${r})`); }
-    await dpg.getByRole("button", { name: "Una persona in meno" }).click();
-    ok(((await dpg.getByTestId("quota-risultato").textContent()) ?? "").includes("33,34 €"), "quanto a testa: in 3 → 33,34 € (per eccesso, chi ha pagato non ci rimette)");
-    await dpg.getByTestId("quota-totale").fill("32,20");
-    await dpg.getByRole("button", { name: "Una persona in più" }).click();
-    ok(((await dpg.getByTestId("quota-risultato").textContent()) ?? "").includes("8,05 €") && decodeURIComponent((await dpg.getByTestId("quota-whatsapp").getAttribute("href")) ?? "").includes("8,05 € a testa (32,20 € in 4).\nPer salvarlo: "), "quanto a testa (revisore 7/12): 32,20 in 4 → 8,05 €, non 8,06");
-    await dpg.getByTestId("quota-totale").fill("abc");
-    ok((await dpg.getByTestId("quota-risultato").count()) === 0 && (await dpg.getByTestId("quota-whatsapp").count()) === 0, "quanto a testa: importo non valido → niente messaggio");
-    await dpg.getByTestId("quota-totale").fill("84,50");
+    ok((await dpg.getByTestId("quota-apri").count()) === 0, "quanto a testa: spenta di base (bocciata due volte il 7/12)");
+    await dpg.goto(`${BASE}/prenotazioni?beta=quota`, { waitUntil: "networkidle" });
+    await dpg.getByTestId("prenotazione-passata").first().waitFor({ timeout: 5000 }).catch(() => {});
+    const oggiC = await dpg.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni")).some((b) => b.id === "q4"));
+    ok((await dpg.getByTestId("quota-apri").count()) === (oggiC ? 2 : 1) && (await dpg.getByTestId("prenotazione-passata").getByTestId("quota-apri").count()) === 1, `quanto a testa: solo per la cena da 3 o più, anche la sera stessa, non in 2 né se non ci sei andato (${await dpg.getByTestId("quota-apri").count()})`);
+    if (oggiC) {
+      const card = dpg.getByTestId("prenotazione-in-arrivo").filter({ hasText: "Da Enzo al 29" });
+      await card.getByTestId("quota-apri").click();
+      await card.getByTestId("quota-totale").fill("120");
+      const href = decodeURIComponent((await card.getByTestId("quota-whatsapp").getAttribute("href")) ?? "");
+      ok(/(Oggi|Stasera), Da Enzo al 29: 20 € a testa \(120 € in 6\)\./.test(href) && !href.includes("da Da"), `quanto a testa: la sera stessa sul tavolo di oggi, senza «da Da Enzo» (${href.slice(16, 90)})`);
+      await card.getByTestId("quota-chiudi").click();
+      ok((await card.getByTestId("quota").count()) === 0 && (await card.getByTestId("quota-apri").count()) === 1, "quanto a testa: «Chiudi» richiude il riquadro");
+    }
+    const passata = dpg.getByTestId("prenotazione-passata").filter({ hasText: "Cena di Gruppo" });
+    await passata.getByTestId("quota-apri").click();
+    await passata.getByTestId("quota-totale").fill("100");
+    { const r = (await passata.getByTestId("quota-risultato").textContent()) ?? "";
+      const href = decodeURIComponent((await passata.getByTestId("quota-whatsapp").getAttribute("href")) ?? "");
+      ok(r.includes("25 €") && (await passata.getByTestId("quota-persone").textContent()) === "4 persone" && href.includes("Ieri, da Cena di Gruppo: 25 € a testa (100 € in 4).\nIl posto: ") && href.includes("/locali/00000000-0000-4000-8000-000000000799"), `quanto a testa: 100 € in 4 → 25 € a testa, messaggio con posto e link (${r})`); }
+    await passata.getByRole("button", { name: "Una persona in meno" }).click();
+    ok(((await passata.getByTestId("quota-risultato").textContent()) ?? "").includes("33,34 €"), "quanto a testa: in 3 → 33,34 € (per eccesso, chi ha pagato non ci rimette)");
+    await passata.getByTestId("quota-totale").fill("32,20");
+    await passata.getByRole("button", { name: "Una persona in più" }).click();
+    ok(((await passata.getByTestId("quota-risultato").textContent()) ?? "").includes("8,05 €"), "quanto a testa (revisore 7/12): 32,20 in 4 → 8,05 €, non 8,06");
+    await passata.getByTestId("quota-totale").fill("1.234,5");
+    ok(decodeURIComponent((await passata.getByTestId("quota-whatsapp").getAttribute("href")) ?? "").includes("(1.234,50 € in 4)"), "quanto a testa: migliaia col punto nel messaggio");
+    await passata.getByTestId("quota-totale").fill("84,");
+    ok(!((await passata.getByTestId("quota").textContent()) ?? "").includes("Scrivi solo l'importo"), "quanto a testa: mentre scrivi «84,» niente errore");
+    await passata.getByTestId("quota-totale").fill("84€50");
+    ok((await passata.getByTestId("quota-risultato").count()) === 0 && (await passata.getByTestId("quota-whatsapp").count()) === 0, "quanto a testa: «84€50» non vale 8450 → niente messaggio");
+    await passata.getByTestId("quota-totale").fill("84,50");
     { const w = await dpg.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `quanto a testa: niente scorrimento orizzontale (${w}px)`); }
-    await dpg.getByTestId("quota").scrollIntoViewIfNeeded();
+    await passata.getByTestId("quota").scrollIntoViewIfNeeded();
     await dpg.screenshot({ path: `${OUT}/prenotazioni-quanto-a-testa.png`, caret: "initial" });
+    await dpg.evaluate(() => localStorage.removeItem("mapetite.beta"));
     await dctx.close();
   }
 

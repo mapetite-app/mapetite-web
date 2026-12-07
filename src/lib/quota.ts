@@ -3,20 +3,29 @@
 
 /** Legge un importo scritto a mano ("84", "84,50", "€ 1.234,5"): euro con al massimo 2 decimali, o null. */
 export function leggiImporto(s: string): number | null {
-  let t = s.replace(/[€\s]/g, "");
-  if (!t) return null;
+  // Il simbolo € solo all'inizio o alla fine (revisore 7/12: «84€50» diventava 8450).
+  let t = s.trim().replace(/^€\s*/, "").replace(/\s*€$/, "").replace(/\s/g, "");
+  if (!t || t.includes("€")) return null;
   // "1.234,50" → migliaia col punto e decimali con la virgola; "84.5" → decimali col punto.
-  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  if (t.includes(",")) {
+    if (!/^\d{1,3}(\.\d{3})*,\d{1,2}$|^\d+,\d{1,2}$/.test(t)) return null; // niente «84,5.0»
+    t = t.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
   const n = Number(t);
   return n > 0 && n <= 100_000 ? n : null;
 }
 
-/** Euro all'italiana: 28 → "28", 28.5 → "28,50". */
+/** Ancora da finire (es. «84,»): niente errore mentre si scrive. */
+export function importoInCorso(s: string): boolean {
+  return /^\s*€?\s*[\d.]*[,.]?\s*$/.test(s);
+}
+
+/** Euro all'italiana: 28 → "28", 28.5 → "28,50", 1234.5 → "1.234,50". */
 export function euro(n: number): string {
   const c = Math.round(n * 100);
-  return c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2).replace(".", ",");
+  const interi = Math.floor(c / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return c % 100 === 0 ? interi : `${interi},${String(c % 100).padStart(2, "0")}`;
 }
 
 /** Quota a testa arrotondata per eccesso al centesimo (chi ha pagato non ci rimette). */
@@ -27,6 +36,8 @@ export function quotaATesta(totale: number, persone: number): number {
 
 export function messaggioQuota(o: { posto: string; quando: string | null; totale: number; persone: number; link: string }): string {
   const q = quotaATesta(o.totale, o.persone);
-  const testa = `${o.quando ? `${o.quando} ` : ""}da ${o.posto}: ${euro(q)} € a testa (${euro(o.totale)} € in ${o.persone}).`;
-  return `${testa.charAt(0).toUpperCase()}${testa.slice(1)}\nPer salvarlo: ${o.link}`;
+  // «Da Enzo al 29»: niente «da Da Enzo» (revisore 7/12).
+  const dove = /^da\s/i.test(o.posto.trim()) ? o.posto.trim() : `da ${o.posto.trim()}`;
+  const testa = `${o.quando ? `${o.quando}, ` : ""}${dove}: ${euro(q)} € a testa (${euro(o.totale)} € in ${o.persone}).`;
+  return `${testa.charAt(0).toUpperCase()}${testa.slice(1)}\nIl posto: ${o.link}`;
 }
