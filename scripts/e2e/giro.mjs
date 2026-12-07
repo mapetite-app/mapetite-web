@@ -6068,7 +6068,7 @@ else {
     await sc.scrollIntoViewIfNeeded();
     await sp.screenshot({ path: `${OUT}/home-scoperti.png`, caret: "initial" });
     // Classifiche per i tuoi gusti (6/12, Blocco 2): prima quelle dei tuoi gusti, con «✦ Per i tuoi gusti»; un gusto a ogni ora.
-    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria"], su: [], v: 2 })), url: BASE }]);
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria", "lounge", "speakeasy"], su: [], v: 2 })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
     if (await sp.getByTestId("home-classifiche").count()) {
       const segni = await sp.getByTestId("home-classifica").evaluateAll((els) => els.map((e) => e.getAttribute("data-gusto") === "1"));
@@ -9321,6 +9321,101 @@ else {
   ok(pEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazioni_apri" && e.props?.risultati === 0), "prenotazioni: apertura della pagina registrata");
   ok(pEvents.some((e) => e.type === "pagina" && e.props?.pagina === "prenotazioni"), "prenotazioni: vista di pagina con il suo nome");
   await pshot("80-prenotazioni-vuota");
+
+  // «Da prenotare» (7/12): con dei Da provare (cookie e2e_profilo) la pagina propone «Prenota» su quelli, tolti i
+  // provati, i «Non fa per me» e quelli con un tavolo in arrivo; prima i consigliati da un amico; zero Google.
+  {
+    const dctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    await dctx.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch { /* ignorato */ } });
+    await dctx.route("**/rest/v1/**", (route) => route.fulfill({ json: [] }));
+    const dp = (n, name, tags, extra = {}) => ({ tags, ...extra, places: { id: `00000000-0000-4000-8000-0000000007${n}`, google_place_id: `ChIJdp${n}`, name, category: "restaurant", address: "Via Roma 1, 00100 Roma RM, Italy", lat: 41.889, lng: 12.474 } });
+    const saved = [
+      dp("01", "Trattoria Recente", ["Da provare"]),
+      dp("02", "Già Provato", ["Già visitato"]),
+      dp("03", "Bocciato", ["Da provare", "Non fa per me"]),
+      dp("04", "Consigliata da Giulia", ["Da provare"], { consigliato_da: "Giulia Rossi" }),
+      dp("05", "Senza Stato", null),
+      dp("06", "Quinto Posto", ["Da provare"]),
+      dp("07", "Sesto Posto", ["Da provare"]),
+    ];
+    await dctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "t@example.com", saved, reviews: [] })), url: BASE }]);
+    const dpg = await dctx.newPage();
+    dpg.on("pageerror", (e) => errors.push(e.message));
+    await dpg.goto(`${BASE}/prenotazioni`, { waitUntil: "networkidle" });
+    await dpg.getByTestId("da-prenotare").waitFor({ timeout: 5000 }).catch(() => {});
+    const nomi = await dpg.getByTestId("da-prenotare-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
+    ok(JSON.stringify(nomi) === JSON.stringify(["Consigliata da Giulia", "Trattoria Recente", "Senza Stato", "Quinto Posto"]), `prenotazioni vuota con Da provare: 4 posti, prima il consigliato, niente provati né «Non fa per me» (${nomi.join(", ")})`);
+    ok(((await dpg.getByTestId("da-prenotare-posto").first().textContent()) ?? "").includes("da Giulia · "), "da prenotare: «da Giulia» per primo sotto il nome");
+    ok((await dpg.getByTestId("da-prenotare-prenota").first().getAttribute("href")) === "/mappa?salvato=00000000-0000-4000-8000-000000000704&prenota=2", "da prenotare: «Prenota» apre la scheda con il foglio Prenota per 2");
+    ok(!((await dpg.getByTestId("prenotazioni-vuoto").textContent()) ?? "").includes("Prenotami sabato") && (await dpg.getByTestId("prenotazioni-vuoto-assistente").getAttribute("href")) === "/assistente", "da prenotare: riquadro vuoto corto, l'assistente resta come link");
+    ok(((await dpg.getByTestId("da-prenotare-tutti").textContent()) ?? "").includes("5") && (await dpg.getByTestId("da-prenotare-tutti").getAttribute("href")) === "/mappa?vista=salvati&stato=voglio", "da prenotare: «Tutti i Da provare · 5» apre i salvati da provare");
+    { const w = await dpg.evaluate(() => document.scrollingElement.scrollWidth); const b = await dpg.getByTestId("da-prenotare-prenota").first().boundingBox(); ok(w <= 390 && b && b.height >= 40, `da prenotare: niente scorrimento orizzontale, «Prenota» alto almeno 40 px (${w}px, ${b?.height}px)`); }
+    await dpg.screenshot({ path: `${OUT}/prenotazioni-da-prenotare.png`, caret: "initial" });
+    // Con un tavolo in arrivo da «Consigliata da Giulia» (per Place ID Google) quel posto non c'è più; resta «Da prenotare».
+    await dpg.evaluate(() => {
+      const x = new Date(); x.setDate(x.getDate() + 3);
+      const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+      localStorage.setItem("mapetite.prenotazioni", JSON.stringify([{ id: "dp1", placeId: "ChIJdp04", placeName: "Consigliata da Giulia", lat: null, lng: null, date: d, time: "21:00", people: 2, special: null, via: "whatsapp", createdAt: Date.now() }]));
+    });
+    await dpg.reload({ waitUntil: "networkidle" });
+    await dpg.getByTestId("prenotazione-in-arrivo").first().waitFor({ timeout: 5000 }).catch(() => {});
+    { const n2 = await dpg.getByTestId("da-prenotare-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
+      ok(n2.length === 3 && !n2.includes("Consigliata da Giulia") && ((await dpg.getByTestId("da-prenotare").textContent()) ?? "").includes("Da prenotare"), `da prenotare: con prenotazioni, 3 posti senza quello già prenotato (${n2.join(", ")})`); }
+    // «Quanto a testa?» (proposta 124): bocciata due volte il 7/12 → SPENTA; con ?beta=quota: ieri in 4, «Com'è
+    // andata?» già detto → totale 100 → 25 € a testa, WhatsApp con il posto e il link; la sera stessa sul tavolo di oggi
+    // (iniziato da più di un'ora); in 2 persone o con «Non ci sono andato» niente.
+    await dpg.evaluate(() => {
+      const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+      const h = new Date(Date.now() - 2 * 3600_000);
+      const oggi = h.toDateString() === new Date().toDateString();
+      localStorage.setItem("mapetite.prenotazioni", JSON.stringify([
+        { id: "q1", placeId: "00000000-0000-4000-8000-000000000799", placeName: "Cena di Gruppo", lat: 41.9, lng: 12.5, date: d(-1), time: "21:00", people: 4, special: null, via: "whatsapp", createdAt: Date.now(), confirmed: true, outcome: "bene" },
+        { id: "q2", placeId: "P9", placeName: "Cena a Due", lat: null, lng: null, date: d(-1), time: "20:00", people: 2, special: null, via: "telefono", createdAt: Date.now(), confirmed: true, outcome: "bene" },
+        { id: "q3", placeId: "P8", placeName: "Saltata", lat: null, lng: null, date: d(-2), time: "20:00", people: 5, special: null, via: "telefono", createdAt: Date.now(), confirmed: true, outcome: "non-andato" },
+        // Oggi, iniziato 2 ore fa (se è passata la mezzanotte, oggi alle 00:00: non è ancora passata un'ora → niente).
+        ...(oggi ? [{ id: "q4", placeId: "P7", placeName: "Da Enzo al 29", lat: null, lng: null, date: d(0), time: `${String(h.getHours()).padStart(2, "0")}:${String(h.getMinutes()).padStart(2, "0")}`, people: 6, special: null, via: "telefono", createdAt: Date.now(), confirmed: true }] : []),
+      ]));
+    });
+    await dpg.reload({ waitUntil: "networkidle" });
+    await dpg.getByTestId("prenotazione-passata").first().waitFor({ timeout: 5000 }).catch(() => {});
+    ok((await dpg.getByTestId("quota-apri").count()) === 0, "quanto a testa: spenta di base (bocciata due volte il 7/12)");
+    await dpg.goto(`${BASE}/prenotazioni?beta=quota`, { waitUntil: "networkidle" });
+    await dpg.getByTestId("prenotazione-passata").first().waitFor({ timeout: 5000 }).catch(() => {});
+    const oggiC = await dpg.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni")).some((b) => b.id === "q4"));
+    ok((await dpg.getByTestId("quota-apri").count()) === (oggiC ? 2 : 1) && (await dpg.getByTestId("prenotazione-passata").getByTestId("quota-apri").count()) === 1, `quanto a testa: solo per la cena da 3 o più, anche la sera stessa, non in 2 né se non ci sei andato (${await dpg.getByTestId("quota-apri").count()})`);
+    if (oggiC) {
+      const card = dpg.getByTestId("prenotazione-in-arrivo").filter({ hasText: "Da Enzo al 29" });
+      await card.getByTestId("quota-apri").click();
+      await card.getByTestId("quota-totale").fill("120");
+      const href = decodeURIComponent((await card.getByTestId("quota-whatsapp").getAttribute("href")) ?? "");
+      ok(/(Oggi|Stasera), Da Enzo al 29: 20 € a testa \(120 € in 6\)\./.test(href) && !href.includes("da Da"), `quanto a testa: la sera stessa sul tavolo di oggi, senza «da Da Enzo» (${href.slice(16, 90)})`);
+      await card.getByTestId("quota-chiudi").click();
+      ok((await card.getByTestId("quota").count()) === 0 && (await card.getByTestId("quota-apri").count()) === 1, "quanto a testa: «Chiudi» richiude il riquadro");
+    }
+    const passata = dpg.getByTestId("prenotazione-passata").filter({ hasText: "Cena di Gruppo" });
+    await passata.getByTestId("quota-apri").click();
+    await passata.getByTestId("quota-totale").fill("100");
+    { const r = (await passata.getByTestId("quota-risultato").textContent()) ?? "";
+      const href = decodeURIComponent((await passata.getByTestId("quota-whatsapp").getAttribute("href")) ?? "");
+      ok(r.includes("25 €") && (await passata.getByTestId("quota-persone").textContent()) === "4 persone" && href.includes("Ieri, da Cena di Gruppo: 25 € a testa (100 € in 4).\nIl posto: ") && href.includes("/locali/00000000-0000-4000-8000-000000000799"), `quanto a testa: 100 € in 4 → 25 € a testa, messaggio con posto e link (${r})`); }
+    await passata.getByRole("button", { name: "Una persona in meno" }).click();
+    ok(((await passata.getByTestId("quota-risultato").textContent()) ?? "").includes("33,34 €"), "quanto a testa: in 3 → 33,34 € (per eccesso, chi ha pagato non ci rimette)");
+    await passata.getByTestId("quota-totale").fill("32,20");
+    await passata.getByRole("button", { name: "Una persona in più" }).click();
+    ok(((await passata.getByTestId("quota-risultato").textContent()) ?? "").includes("8,05 €"), "quanto a testa (revisore 7/12): 32,20 in 4 → 8,05 €, non 8,06");
+    await passata.getByTestId("quota-totale").fill("1.234,5");
+    ok(decodeURIComponent((await passata.getByTestId("quota-whatsapp").getAttribute("href")) ?? "").includes("(1.234,50 € in 4)"), "quanto a testa: migliaia col punto nel messaggio");
+    await passata.getByTestId("quota-totale").fill("84,");
+    ok(!((await passata.getByTestId("quota").textContent()) ?? "").includes("Scrivi solo l'importo"), "quanto a testa: mentre scrivi «84,» niente errore");
+    await passata.getByTestId("quota-totale").fill("84€50");
+    ok((await passata.getByTestId("quota-risultato").count()) === 0 && (await passata.getByTestId("quota-whatsapp").count()) === 0, "quanto a testa: «84€50» non vale 8450 → niente messaggio");
+    await passata.getByTestId("quota-totale").fill("84,50");
+    { const w = await dpg.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `quanto a testa: niente scorrimento orizzontale (${w}px)`); }
+    await passata.getByTestId("quota").scrollIntoViewIfNeeded();
+    await dpg.screenshot({ path: `${OUT}/prenotazioni-quanto-a-testa.png`, caret: "initial" });
+    await dpg.evaluate(() => localStorage.removeItem("mapetite.beta"));
+    await dctx.close();
+  }
 
   // Con prenotazioni: due in arrivo (oggi confermata, fra due giorni inviata), due passate.
   const UUID = "44444444-0000-4000-8000-000000000004";
@@ -14830,7 +14925,7 @@ if (fakeUser) {
   const ferr = [];
   const GIU = "00000000-0000-4000-8000-00000000f401";
   const L = (n) => `00000000-0000-4000-8000-0000000f40${n}`;
-  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date().toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date(Date.now() - n * 60_000).toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
   const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
   await fc.addCookies([{ name: "e2e_social", value: JSON.stringify({ profili: [giu], salvati: [sv(1, "Già Mio"), sv(2, "Nuovo Due"), sv(3, "Nuovo Tre")], seguo: [GIU], miei: [L(1)], mio: { handle: "io.test", display_name: "Io", bio: null, city: null, is_public: true } }).replace(/[%;, \\\u0080-\uffff]/g, (c) => encodeURIComponent(c)), url: BASE }]);
   const fp = await fc.newPage();
@@ -14891,7 +14986,7 @@ if (fakeUser) {
   const ierr = [];
   const GIU = "00000000-0000-4000-8000-00000000f501";
   const L = (n) => `00000000-0000-4000-8000-0000000f50${n}`;
-  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date().toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
+  const sv = (n, name) => ({ user_id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", place_id: L(n), name, category: "restaurant", tags: ["Da provare"], created_at: new Date(Date.now() - n * 60_000).toISOString(), address: "Roma", lat: 41.9, lng: 12.5 });
   const giu = { id: GIU, handle: "giulia.rm", display_name: "Giulia Rossi", bio: null, city: "Roma", visitati: 0, da_provare: 3, seguaci: 1, seguiti: 1 };
   const posto = (n) => ({ created_at: "2026-11-10", tags: ["Da provare"], note: null, places: { id: `00000000-0000-4000-8000-00000000e50${n}`, name: `Posto ${n}`, category: "restaurant", address: "Via Po 2, Roma", lat: 41.91, lng: 12.49 } });
   // Quanti posti ho dopo il salvataggio (il server li conta) e se la mappa è privata.

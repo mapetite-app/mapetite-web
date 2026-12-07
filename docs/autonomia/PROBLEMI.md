@@ -7,7 +7,7 @@ Continua `RICERCA-RISTORATORI.md` (base di Lorenzo del 17/10). Qui ogni problema
 - **DAVVERO, in futuro:** cosa serve (partner, integrazioni, pagamenti, accordi, norme).
 - **Primo passo** e **chi lo fa**: "team" (sessioni di sviluppo) oppure "Lorenzo/Roberto" (contatti, contratti, soldi).
 
-Ultimo aggiornamento: 6/12/2026.
+Ultimo aggiornamento: 7/12/2026.
 
 ---
 
@@ -405,3 +405,11 @@ Ultimo aggiornamento: 6/12/2026.
 - **OGGI nell'app (6/12):** «Non ci vado più» anche nel menu «Altro» di Le mie prenotazioni, per i tavoli lontani: il messaggio di disdetta per il locale è già scritto (WhatsApp, Chiama o Copia). Prima si offriva solo il giorno prima e il giorno stesso.
 - **DAVVERO, in futuro:** prima di disdire, "Lo vuole un amico?" (proposta 120): il tavolo passa a un amico invece di restare vuoto; con un gestionale partner (Zenchef, CoverManager) la disdetta libera il tavolo da sola.
 - **Primo passo:** team proposta 120; Lorenzo/Roberto chiedono a 3 ristoratori quante disdette arrivano con più di 2 giorni di anticipo.
+
+
+## 47. "Chiedo nel gruppo 'dove porto i miei il 26?': arrivano dieci risposte sparse in chat, e dopo una settimana non ne ritrovo nessuna" — 7/12 (CEO che chiude)
+- **Chi lo ha:** il cliente (soprattutto a dicembre: cene con i parenti, colleghi, amici che tornano in città); di riflesso il locale di quartiere, che vince solo se il consiglio dell'amico arriva al momento della scelta.
+- **Quanto pesa:** per TheFork e YouGov (dicembre 2025) 8 italiani su 10 sopra i 25 anni considerano decisivo il parere di amici e familiari ([Ecoseven](https://www.ecoseven.net/lavoro/thefork-tra-recensioni-e-passaparola-ecco-come-gli-italiani-scelgono-il-ristorante/), dall'estratto; dato di parte). Dissapore scrive che "consigliare i ristoranti è diventata una faccenda complicatissima" ([Dissapore](https://www.dissapore.com/ristoranti/consigliare-i-ristoranti-e-diventata-una-faccenda-complicatissima/), letto solo dal titolo). Quante domande "dove vado?" girano nelle chat, e quante risposte vengono poi usate: dato non trovato.
+- **OGGI nell'app:** chi riceve un posto con "Condividi" lo salva con "Te l'ha consigliato Giulia" (58); "Manda al gruppo" fa votare 3 posti già scelti (56). Ma non c'è un modo per **fare la domanda** e raccogliere le risposte: chi chiede deve copiare a mano ogni nome dalla chat.
+- **DAVVERO, in futuro:** "Chiedi agli amici" (proposta 122): una domanda con un link; gli amici rispondono scegliendo un posto dalla loro mappa o incollando un link, senza app; le risposte finiscono in una pagina sola, con "＋ Salva". Chi ha consigliato lo sa quando il posto piace (proposta 123).
+- **Primo passo:** team proposta 122; Lorenzo prova a mandare la sua prima domanda a 3 amici quando è pronta.

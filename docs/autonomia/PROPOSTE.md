@@ -16,6 +16,29 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 7/12/2026 (lunedì, sessione delle 03:05 — tema: il passaparola che torna indietro)
+
+### 122. "Chiedi agli amici": una domanda, le risposte in una pagina sola
+- **Problema:** `PROBLEMI.md`, 47: "dove vado?" si chiede su WhatsApp e le risposte si perdono nella chat.
+- **Cosa fa:** in Amici (e dal profilo) «Chiedi agli amici»: scrivi la domanda ("Cena con i miei il 26, zona Prati, niente di caro") e la mandi con un link su WhatsApp. Chi apre il link risponde con un tocco: sceglie un posto dalla sua mappa (se ha Mapetite) o incolla un link di Google Maps o Instagram, più una riga sua; serve solo un nome, niente account. Tu vedi tutte le risposte in una pagina, una card per posto col verdetto, il nome di chi l'ha detto e «＋ Salva» (Da provare, "consigliato da").
+- **Da dove nasce:** Beli e Corner fanno vedere dove vanno gli amici, ma non fanno domande; TheFork Feed mette amici e influencer nello stesso elenco ([Il Sole 24 Ore](https://en.ilsole24ore.com/art/thefork-also-becomes-social-network-and-introduces-voice-assistant-AHxYKAjB)). Nessuno raccoglie le risposte della chat. Riusiamo il link senza account di "Manda al gruppo" (56) e "consigliato da" (58).
+- **Valore per l'utente:** la domanda di sempre, con risposte che restano e diventano posti salvati. Ordine delle risposte: per amico che ha risposto, mai per fama del posto. **Per l'app:** ogni domanda porta amici nuovi a vedere Mapetite. **Per il ristoratore:** "consigliato in risposta a una domanda" è la domanda più qualificata (conteggio aggregato nel pannello, mai chi).
+- **Sforzo:** M (pagina della domanda, risposta senza account, riconoscere il posto dal link come già fa l'import). **Costo Google/Haiku:** zero per le risposte scelte dalla mappa; un link incollato usa il riconoscimento già esistente (1 Text Search, nel tetto di 50/giorno; da contare in PR). **Stato proposto:** PRONTA.
+
+### 123. "I tuoi consigli": sul profilo, chi ha salvato e provato i posti che hai consigliato — DA RIVEDERE (7/12): «consigliato da» è un nome scritto a mano e privato di chi salva; serve prima un legame per id con il consenso di chi salva (sforzo M, non S)
+- **Problema:** `PROBLEMI.md`, 47 e 45: chi consiglia non sa mai se il consiglio è servito, quindi smette; il social resta senza un motivo per tornare.
+- **Cosa fa:** sul mio profilo, sotto i numeri, una riga «I tuoi consigli: 5 salvati dai tuoi amici · 2 provati · 👍 1» (solo se almeno 1). Un tocco apre l'elenco: «Giulia ha provato Da Mario, che le avevi consigliato 👍». In «Novità per te» (117) arriva la stessa riga quando succede. Nessuna classifica tra amici, nessun numero pubblico.
+- **Da dove nasce:** Beli "Plated" mostra con chi mangi più spesso ([Spoon University](https://spoonuniversity.com/news/what-your-2025-beli-plated-says-about-you/)); nessuno mostra a chi consiglia che il suo consiglio è stato seguito. I dati ci sono già: "consigliato da" (58), "Ci sono stato" e 👍.
+- **Valore per l'utente:** la soddisfazione del "avevi ragione", senza dover chiedere. **Per il ristoratore:** nessuno diretto; più consigli tra amici = più tavoli dal passaparola.
+- **Sforzo:** S (una lettura dei salvati con "consigliato da" = me, una riga nel profilo, una voce in Novità). **Costo Google/Haiku:** zero. **Stato proposto:** PRONTA.
+
+### 124. "Quanto a testa?": dopo la cena di gruppo, il messaggio pronto con la quota e il posto — COSTRUITA 7/12 (esito del revisore nel BACKLOG)
+- **Problema:** dopo la tavolata delle feste qualcuno paga per tutti e poi deve chiedere i soldi; Satispay divide solo tra chi ha Satispay ([Punto Informatico](https://www.punto-informatico.it/fintech/conti/satyspay-suddividi-le-spese-e-paga-nei-negozi-con-semplicita/)).
+- **Cosa fa:** in Le mie prenotazioni, il giorno dopo una prenotazione per 3 o più, accanto a "Com'è andata?" un tocco «Quanto a testa?»: scrivi il totale, l'app divide per il numero di persone e prepara il messaggio per il gruppo WhatsApp ("Ieri da X: 34 € a testa. Vi è piaciuto? Salvatelo qui: link"). Nessun pagamento passa da noi.
+- **Da dove nasce:** Splitwise e Satispay sanno i soldi ma non il posto; noi sappiamo il posto e chi c'era. Il link al locale porta chi non ha l'app a salvarlo.
+- **Valore per l'utente:** un fastidio in meno dopo cena. **Per il ristoratore:** il posto gira nel gruppo il giorno dopo, quando è piaciuto.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA (solo messaggio; un pagamento vero nell'app sarebbe DA DECIDERE LORENZO).
+
 ## 6/12/2026 (domenica, sessione delle 03:05 — tema: gli amici che avvisano, i tavoli che non restano vuoti)
 
 ### 119. «Non ci vado più» per ogni prenotazione, non solo il giorno prima — FATTA 6/12: bocciata due volte (8,0, 8,2, 7,0), terzo revisore 8,6 → ACCESA per tutti alle 10:05

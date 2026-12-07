@@ -385,7 +385,10 @@ export function classifiche(citta: string, momento: Momento, now: Date, n = 4, e
   const doppione = (c: Classifica) => { if (!c.chiave) return false; if (visti.has(c.chiave)) return true; visti.add(c.chiave); return false; };
   // Revisore 7/11 (home 7,5): togliendo i doppioni restavano le classifiche fuori orario (supplì alle 8, risotto a
   // mezzanotte). Solo quelle giuste per l'ora, anche se sono poche: meglio due righe vere che quattro fuori posto.
-  return ruotate.filter((x) => x.c.momenti.includes(momento) && !stona(x.c) && !doppione(x.c)).slice(0, n).map((x) => x.c);
+  const adatte = ruotate.filter((x) => x.c.momenti.includes(momento) && !stona(x.c) && !doppione(x.c)).map((x) => x.c);
+  // Revisore 6/12 (minore): i tipi che non ti piacciono spariscono se ne restano almeno 2 senza; altrimenti in fondo.
+  const senzaGiu = adatte.filter((c) => gustoClassifica(c, gusto) !== -1);
+  return (senzaGiu.length >= 2 ? senzaGiu : adatte).slice(0, n);
 }
 
 const FUORI_ORA: Record<Momento, Momento[]> = {
