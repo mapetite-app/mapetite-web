@@ -20,7 +20,7 @@ export default function CondividiLink({
   path: string;
   title: string;
   text: string;
-  cosa: "profilo" | "mappa" | "raccolta" | "invito" | "gruppo" | "locale" | "voto";
+  cosa: "profilo" | "mappa" | "raccolta" | "invito" | "gruppo" | "locale" | "voto" | "domanda";
   label?: string;
   variant?: "outline" | "solid";
   testId?: string;

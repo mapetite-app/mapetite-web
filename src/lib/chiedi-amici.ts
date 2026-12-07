@@ -1,0 +1,150 @@
+// "Chiedi agli amici" (proposta 122): parti comuni a telefono e server, senza dipendenze.
+// Una domanda con un link; chi lo apre risponde senza account (nome + posto) e chi ha chiesto vede le risposte
+// raccolte in una pagina, una card per posto, nell'ordine in cui sono arrivate (mai per fama del posto).
+
+export const TESTO_MIN = 3;
+export const TESTO_MAX = 160;
+export const NOME_MAX = 30;
+export const POSTO_NOME_MAX = 80;
+export const NOTA_MAX = 140;
+export const MAX_RISPOSTE = 40;
+export const PER_TELEFONO = 3;
+export const MAX_AL_GIORNO = 10;
+export const DURATA_MS = 30 * 86_400_000;
+export const CODICE_RE = /^[A-Za-z0-9]{16,32}$/;
+export const RISPONDENTE_RE = /^[A-Za-z0-9_-]{16,64}$/;
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const spazi = (s: string) => s.replace(/\s+/g, " ").trim();
+
+export function testoPulito(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = spazi(v);
+  return t.length >= TESTO_MIN && t.length <= TESTO_MAX ? t : null;
+}
+
+export function nomePulito(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const n = spazi(v);
+  return n.length >= 1 && n.length <= NOME_MAX ? n : null;
+}
+
+export function postoNomePulito(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const n = spazi(v);
+  return n.length >= 2 && n.length <= POSTO_NOME_MAX ? n : null;
+}
+
+/** La riga facoltativa: vuota → null; troppo lunga → "lunga" (errore da mostrare). */
+export function notaPulita(v: unknown): string | null | "lunga" {
+  if (typeof v !== "string") return null;
+  const n = spazi(v);
+  if (!n) return null;
+  return n.length <= NOTA_MAX ? n : "lunga";
+}
+
+// Solo i link che servono a ritrovare un posto: Google Maps, Instagram, TikTok, TheFork. Niente altro (spam).
+const HOST_OK = [/^(www\.)?google\.[a-z.]+$/, /^maps\.google\.[a-z.]+$/, /^maps\.app\.goo\.gl$/, /^goo\.gl$/, /^(www\.)?instagram\.com$/, /^(www\.|vm\.|m\.)?tiktok\.com$/, /^(www\.)?thefork\.(it|com)$/];
+
+/** Il link incollato, ripulito; "" se vuoto; null se non è un link accettato. */
+export function linkPulito(v: unknown): string | null | "" {
+  if (v == null) return "";
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  if (!t) return "";
+  // Si incolla spesso con del testo prima ("Guarda qui https://…"): si prende il primo indirizzo.
+  const m = t.match(/https?:\/\/\S+/i);
+  if (!m) return null;
+  let u: URL;
+  try { u = new URL(m[0]); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (!HOST_OK.some((re) => re.test(host))) return null;
+  if (/^(www\.)?google\./.test(host) && !u.pathname.startsWith("/maps")) return null;
+  u.protocol = "https:";
+  const s = u.toString();
+  return s.length <= 300 ? s : null;
+}
+
+/** Da dove viene il link, per l'etichetta del tasto. */
+export function fonteLink(link: string): string {
+  const h = (() => { try { return new URL(link).hostname; } catch { return ""; } })();
+  if (h.includes("instagram")) return "Instagram";
+  if (h.includes("tiktok")) return "TikTok";
+  if (h.includes("thefork")) return "TheFork";
+  return "Google Maps";
+}
+
+export type RispostaPosto = {
+  id: string | null; // UUID del catalogo (posto scelto dalla mappa) o null (scritto a mano)
+  gid: string | null;
+  nome: string;
+  categoria: string | null;
+  zona: string | null;
+  verdetto: string | null;
+};
+
+export type Risposta = {
+  id: string;
+  nome: string;
+  posto: RispostaPosto;
+  link: string | null;
+  nota: string | null;
+  mia: boolean;
+  creata: string;
+};
+
+export type DomandaStato = {
+  codice: string;
+  testo: string;
+  chi: string | null; // nome di chi chiede
+  sonoIo: boolean;
+  creata: string;
+  risposte: Risposta[];
+  piena: boolean;
+  mieRisposte: number;
+};
+
+export type GruppoRisposte = { chiave: string; posto: RispostaPosto; link: string | null; voci: { id: string; nome: string; nota: string | null; mia: boolean }[]; mia: boolean };
+
+const norm = (s: string) => s.toLocaleLowerCase("it").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Le risposte raggruppate per posto (stesso UUID o stesso nome scritto), nell'ordine della prima risposta. */
+export function raggruppa(risposte: Risposta[]): GruppoRisposte[] {
+  const gruppi = new Map<string, GruppoRisposte>();
+  const perNome = new Map<string, string>(); // nome normalizzato → chiave del gruppo
+  for (const r of [...risposte].sort((a, b) => a.creata.localeCompare(b.creata))) {
+    const n = norm(r.posto.nome);
+    let chiave = r.posto.id ?? perNome.get(n) ?? `nome:${n}`;
+    // Scritto a mano prima, scelto dalla mappa dopo: la card diventa quella del posto vero (con il verdetto).
+    if (r.posto.id && !gruppi.has(r.posto.id)) {
+      const g = gruppi.get(`nome:${n}`);
+      if (g) { gruppi.delete(g.chiave); g.chiave = r.posto.id; g.posto = r.posto; gruppi.set(g.chiave, g); }
+    }
+    if (!r.posto.id && perNome.get(n)) chiave = perNome.get(n)!;
+    if (!perNome.has(n) || r.posto.id) perNome.set(n, chiave);
+    const g = gruppi.get(chiave);
+    if (g) {
+      g.voci.push({ id: r.id, nome: r.nome, nota: r.nota, mia: r.mia });
+      if (!g.link && r.link) g.link = r.link;
+      if (r.mia) g.mia = true;
+      continue;
+    }
+    gruppi.set(chiave, { chiave, posto: r.posto, link: r.link, voci: [{ id: r.id, nome: r.nome, nota: r.nota, mia: r.mia }], mia: r.mia });
+  }
+  return [...gruppi.values()];
+}
+
+/** "Giulia", "Giulia e Marco", "Giulia, Marco e altri 2". */
+export function chiLoDice(nomi: string[]): string {
+  const u = [...new Set(nomi)];
+  if (u.length <= 1) return u[0] ?? "";
+  if (u.length === 2) return `${u[0]} e ${u[1]}`;
+  if (u.length === 3) return `${u[0]}, ${u[1]} e ${u[2]}`;
+  return `${u[0]}, ${u[1]} e altri ${u.length - 2}`;
+}
+
+/** Il primo nome di chi chiede, per "Lorenzo chiede". */
+export function primoNome(n: string | null): string | null {
+  const t = n?.trim().split(/\s+/)[0];
+  return t ? t.slice(0, 20) : null;
+}

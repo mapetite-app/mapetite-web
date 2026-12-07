@@ -132,6 +132,10 @@ export default async function AmiciPage() {
 
           {/* Ingressi compatti: le altre cose della pagina, a un tocco. */}
           <nav aria-label="Scorciatoie" data-testid="amici-ingressi" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+            {/* «Chiedi agli amici» (proposta 122, 7/12): la domanda con un link, le risposte in una pagina sola. */}
+            <Link href="/chiedi" data-testid="amici-chiedi" className={chip}>
+              <span aria-hidden>💬</span> Chiedi agli amici
+            </Link>
             {/* "La mappa degli amici" (5/12): tutti i loro posti su una mappa, come Mapstr. Solo se segui qualcuno. */}
             {feed.seguiti.length > 0 && (
               <Link href="/amici/mappa" data-testid="amici-mappa" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-pill border border-brand bg-brand px-4 text-sm font-sans font-medium text-white active:scale-95">
