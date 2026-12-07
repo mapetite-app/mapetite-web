@@ -21,11 +21,12 @@ export function euro(n: number): string {
 
 /** Quota a testa arrotondata per eccesso al centesimo (chi ha pagato non ci rimette). */
 export function quotaATesta(totale: number, persone: number): number {
-  return Math.ceil((totale * 100) / persone) / 100;
+  // Centesimi interi prima di dividere (revisore 7/12: 32,20 in 4 dava 8,06 per la virgola mobile).
+  return Math.ceil(Math.round(totale * 100) / persone) / 100;
 }
 
 export function messaggioQuota(o: { posto: string; quando: string | null; totale: number; persone: number; link: string }): string {
   const q = quotaATesta(o.totale, o.persone);
   const testa = `${o.quando ? `${o.quando} ` : ""}da ${o.posto}: ${euro(q)} € a testa (${euro(o.totale)} € in ${o.persone}).`;
-  return `${testa.charAt(0).toUpperCase()}${testa.slice(1)}\nVi è piaciuto? Il posto è qui: ${o.link}`;
+  return `${testa.charAt(0).toUpperCase()}${testa.slice(1)}\nPer salvarlo: ${o.link}`;
 }

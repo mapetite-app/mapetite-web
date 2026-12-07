@@ -13,13 +13,14 @@ const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "ve
 export const QUOTA_DA = 3;
 
 /** "stasera", "ieri", "sabato" (entro 7 giorni), oppure null se il tavolo non è degli ultimi 7 giorni o è futuro. */
-export function quandoCena(date: string | null, now: Date = new Date()): string | null {
+export function quandoCena(date: string | null, now: Date = new Date(), time: string | null = null): string | null {
   if (!date) return null;
   const d = fromKey(date);
   const oggi = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const diff = Math.round((oggi.getTime() - d.getTime()) / 86_400_000);
   if (diff < 0 || diff > 7) return null;
-  return diff === 0 ? "stasera" : diff === 1 ? "ieri" : diff === 7 ? `${GIORNI[d.getDay()]} scorso` : GIORNI[d.getDay()];
+  // Oggi a pranzo non è «stasera» (revisore 7/12).
+  return diff === 0 ? (time && time < "17:00" ? "oggi" : "stasera") : diff === 1 ? "ieri" : diff === 7 ? `${GIORNI[d.getDay()]} scorso` : GIORNI[d.getDay()];
 }
 
 export function mostraQuota(b: BookingRequest, now: Date = new Date()): boolean {
@@ -33,7 +34,7 @@ export default function QuantoATesta({ b }: { b: BookingRequest }) {
   const [copiato, setCopiato] = useState(false);
   const [ora] = useState(() => new Date());
   const totale = leggiImporto(testo);
-  const quando = quandoCena(b.date, ora);
+  const quando = quandoCena(b.date, ora, b.time);
   const msg = totale ? messaggioQuota({ posto: b.placeName, quando, totale, persone, link: linkPosto(b, typeof window === "undefined" ? "" : window.location.origin) }) : "";
   const segnala = (contesto: string) => track("funzione", b.lat != null && b.lng != null ? { id: b.placeId, lat: b.lat, lng: b.lng } : { id: b.placeId }, { nome: "quanto_a_testa", contesto, persone });
 
@@ -58,6 +59,7 @@ export default function QuantoATesta({ b }: { b: BookingRequest }) {
           <span className="sr-only">Totale del conto</span>
           <input
             data-testid="quota-totale"
+            autoFocus
             inputMode="decimal"
             autoComplete="off"
             placeholder="Totale"
@@ -69,7 +71,7 @@ export default function QuantoATesta({ b }: { b: BookingRequest }) {
         </label>
         <span className="flex items-center gap-2" role="group" aria-label="Persone">
           <button type="button" aria-label="Una persona in meno" disabled={persone <= 2} onClick={() => { setPersone((n) => n - 1); setCopiato(false); }} className={passo}><Minus size={16} aria-hidden /></button>
-          <span data-testid="quota-persone" className="min-w-[4.5rem] text-center text-sm font-display font-semibold text-text">{persone} persone</span>
+          <span data-testid="quota-persone" aria-live="polite" className="min-w-[4.5rem] text-center text-sm font-display font-semibold text-text">{persone} persone</span>
           <button type="button" aria-label="Una persona in più" disabled={persone >= 30} onClick={() => { setPersone((n) => n + 1); setCopiato(false); }} className={passo}><Plus size={16} aria-hidden /></button>
         </span>
       </div>

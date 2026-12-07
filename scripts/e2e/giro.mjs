@@ -9381,6 +9381,9 @@ else {
       ok(r.includes("25 €") && (await dpg.getByTestId("quota-persone").textContent()) === "4 persone" && href.includes("Ieri da Cena di Gruppo: 25 € a testa (100 € in 4).") && href.includes("/locali/00000000-0000-4000-8000-000000000799"), `quanto a testa: 100 € in 4 → 25 € a testa, messaggio con posto e link (${r})`); }
     await dpg.getByRole("button", { name: "Una persona in meno" }).click();
     ok(((await dpg.getByTestId("quota-risultato").textContent()) ?? "").includes("33,34 €"), "quanto a testa: in 3 → 33,34 € (per eccesso, chi ha pagato non ci rimette)");
+    await dpg.getByTestId("quota-totale").fill("32,20");
+    await dpg.getByRole("button", { name: "Una persona in più" }).click();
+    ok(((await dpg.getByTestId("quota-risultato").textContent()) ?? "").includes("8,05 €") && decodeURIComponent((await dpg.getByTestId("quota-whatsapp").getAttribute("href")) ?? "").includes("8,05 € a testa (32,20 € in 4).\nPer salvarlo: "), "quanto a testa (revisore 7/12): 32,20 in 4 → 8,05 €, non 8,06");
     await dpg.getByTestId("quota-totale").fill("abc");
     ok((await dpg.getByTestId("quota-risultato").count()) === 0 && (await dpg.getByTestId("quota-whatsapp").count()) === 0, "quanto a testa: importo non valido → niente messaggio");
     await dpg.getByTestId("quota-totale").fill("84,50");
