@@ -50,9 +50,13 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
       <header className="relative overflow-hidden rounded-b-[1.75rem] bg-brand px-5 pb-5 pt-5 text-white">
         <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-accent/25" />
         <div className="relative flex items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-1.5 rounded-pill bg-white/10 px-3 py-1 font-display text-xs font-semibold">
-            <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />Mapetite
-          </p>
+          {stato.sonoIo ? (
+            <Link href="/chiedi" data-testid="domanda-mie" className="inline-flex min-h-10 items-center rounded-pill bg-white/10 px-3 font-display text-xs font-semibold">‹ Le tue domande</Link>
+          ) : (
+            <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-pill bg-white/10 px-3 font-display text-xs font-semibold">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />Mapetite
+            </Link>
+          )}
           {stato.sonoIo && (
             <CondividiLink path={percorso} cosa="domanda" title="Mi consigli un posto?" text={messaggioDomanda(stato.testo, "").replace(/:\s*$/, ":")} label="Rimanda" testId="domanda-rimanda" className="!min-h-10 !border-white/20 !bg-white/10 !text-white" />
           )}
@@ -74,12 +78,13 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
         <div data-testid="domanda-vuota" className="mx-4 mt-4 rounded-card border border-[#e3e7e7] bg-white p-5 text-center">
           <p className="text-[15px] font-display font-semibold text-text">Le risposte arrivano qui</p>
           <p className="mt-1 text-sm font-sans text-text-muted">Manda il link nel gruppo o a chi conosce la zona: per rispondere basta un nome.</p>
+          {/* Revisore 7/12 (secondo): l'indirizzo si costruisce al tocco; preparato sul server restava senza il sito. */}
           <a
             data-testid="domanda-whatsapp"
-            href={`https://wa.me/?text=${encodeURIComponent(messaggioDomanda(stato.testo, `${typeof window === "undefined" ? "" : window.location.origin}${percorso}`))}`}
+            href={`https://wa.me/?text=${encodeURIComponent(messaggioDomanda(stato.testo, percorso))}`}
+            onClick={(e) => { e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent(messaggioDomanda(stato.testo, `${window.location.origin}${percorso}`))}`; }}
             target="_blank"
             rel="noopener noreferrer"
-            suppressHydrationWarning
             className="mx-auto mt-4 flex min-h-12 max-w-xs items-center justify-center rounded-pill bg-brand px-5 font-display text-[15px] font-semibold text-white"
           >
             Manda su WhatsApp
@@ -132,7 +137,7 @@ function CardConsiglio({ g, viewer, giaMio, onTogli, puoiTogliere }: { g: Gruppo
   return (
     <li data-testid="consiglio" data-posto={g.posto.id ?? ""} className="rounded-card border border-[#e3e7e7] bg-white p-4">
       <p className="text-xs font-sans text-text-muted">
-        <span data-testid="consiglio-chi" className="font-display font-semibold text-accent">{chiLoDice(nomi)}</span> {nomi.length > 1 ? "consigliano" : "consiglia"}
+        <span data-testid="consiglio-chi" className="font-display font-semibold text-accent">{chiLoDice(nomi)}</span> {new Set(nomi).size > 1 ? "consigliano" : "consiglia"}
       </p>
       <p className="mt-1 font-title text-[19px] font-semibold leading-tight text-text">{g.posto.nome}</p>
       {dettagli && <p className="mt-0.5 text-[13px] font-sans text-text-muted">{dettagli}</p>}
@@ -175,8 +180,8 @@ function CardConsiglio({ g, viewer, giaMio, onTogli, puoiTogliere }: { g: Gruppo
           </>
         )}
         {puoiTogliere && !mia && (
-          <button type="button" data-testid="consiglio-nascondi" onClick={() => { if (window.confirm(g.voci.length > 1 ? `Togli i ${g.voci.length} consigli per ${g.posto.nome}?` : `Togli il consiglio per ${g.posto.nome}?`)) g.voci.forEach((v) => onTogli(v.id)); }} className="ml-auto inline-flex min-h-10 items-center gap-1 px-2 text-[13px] font-display font-semibold text-text-muted">
-            <X size={14} aria-hidden /> Togli
+          <button type="button" data-testid="consiglio-nascondi" aria-label={`Togli ${g.posto.nome}`} onClick={() => { if (window.confirm(g.voci.length > 1 ? `Togli i ${g.voci.length} consigli per ${g.posto.nome}?` : `Togli il consiglio per ${g.posto.nome}?`)) g.voci.forEach((v) => onTogli(v.id)); }} className="ml-auto inline-flex min-h-10 min-w-10 items-center justify-center gap-1 px-1 text-[13px] font-display font-semibold text-text-muted">
+            <X size={16} aria-hidden /><span className="max-[359px]:sr-only">Togli</span>
           </button>
         )}
         {mia && (
@@ -252,8 +257,8 @@ function Consiglia({ stato, miei, onStato }: { stato: DomandaStato; miei: MioPos
           <Check size={16} aria-hidden className="mt-0.5 shrink-0" /> <span>Grazie! Hai consigliato <b className="font-display">{grazie}</b>. Ne hai un altro?</span>
         </p>
       )}
-      <label htmlFor="consiglia-nome" className="sr-only">Il tuo nome</label>
-      <input ref={campoNome} id="consiglia-nome" data-testid="consiglia-nome" value={nome} onChange={(e) => { setNome(e.target.value.slice(0, NOME_MAX)); setErrore(null); }} maxLength={NOME_MAX} autoComplete="given-name" placeholder="Il tuo nome" className={campo} />
+      <label htmlFor="consiglia-nome" className="text-sm font-display font-semibold text-text">Il tuo nome</label>
+      <input ref={campoNome} id="consiglia-nome" data-testid="consiglia-nome" value={nome} onChange={(e) => { setNome(e.target.value.slice(0, NOME_MAX)); setErrore(null); }} maxLength={NOME_MAX} autoComplete="given-name" placeholder="Es. Giulia" className={`${campo} mt-2`} />
 
       <p className="mt-4 text-sm font-display font-semibold text-text">Che posto consigli?</p>
       {scelto ? (
@@ -291,7 +296,7 @@ function Consiglia({ stato, miei, onStato }: { stato: DomandaStato; miei: MioPos
           <label htmlFor="consiglia-posto" className="sr-only">Nome del posto</label>
           <input id="consiglia-posto" data-testid="consiglia-posto" value={postoNome} onChange={(e) => { setPostoNome(e.target.value.slice(0, POSTO_NOME_MAX)); setErrore(null); }} maxLength={POSTO_NOME_MAX} placeholder="Nome del posto" className={`${campo} mt-2`} />
           <label htmlFor="consiglia-link" className="sr-only">Link facoltativo</label>
-          <input id="consiglia-link" data-testid="consiglia-link" value={link} onChange={(e) => { setLink(e.target.value); setErrore(null); }} inputMode="url" placeholder="Link Maps o Instagram (se vuoi)" className={`${campo} mt-2`} />
+          <input id="consiglia-link" data-testid="consiglia-link" value={link} onChange={(e) => { setLink(e.target.value); setErrore(null); }} inputMode="url" placeholder="Link Maps, Instagram, TikTok (se vuoi)" className={`${campo} mt-2`} />
           {miei.length > 0 && (
             <button type="button" data-testid="consiglia-dai-miei" onClick={() => setAMano(false)} className="mt-1 min-h-10 px-1 text-sm font-display font-semibold text-brand underline underline-offset-2">
               Scegli dai tuoi posti
@@ -300,8 +305,8 @@ function Consiglia({ stato, miei, onStato }: { stato: DomandaStato; miei: MioPos
         </>
       )}
 
-      <label htmlFor="consiglia-nota" className="sr-only">Perché te lo consigli</label>
-      <input id="consiglia-nota" data-testid="consiglia-nota" value={nota} onChange={(e) => setNota(e.target.value.slice(0, NOTA_MAX))} maxLength={NOTA_MAX} placeholder="Perché? Una riga (se vuoi)" className={`${campo} mt-3`} />
+      <label htmlFor="consiglia-nota" className="mt-4 block text-sm font-display font-semibold text-text">Perché? <span className="font-sans font-normal text-text-muted">(se vuoi)</span></label>
+      <input id="consiglia-nota" data-testid="consiglia-nota" value={nota} onChange={(e) => setNota(e.target.value.slice(0, NOTA_MAX))} maxLength={NOTA_MAX} placeholder="Una riga, es. carbonara top" className={`${campo} mt-2`} />
       {errore && <p role="alert" data-testid="consiglia-errore" className="mt-2 text-xs font-sans text-error">{errore}</p>}
       <button type="button" data-testid="consiglia-invia" onClick={() => void invia()} disabled={invio} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-pill bg-brand px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] disabled:opacity-60">
         {invio ? "Invio…" : "Consiglia"}

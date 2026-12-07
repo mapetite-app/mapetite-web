@@ -15191,7 +15191,9 @@ if (fakeUser) {
   const cp = await cc.newPage();
   cp.on("pageerror", (e) => cerr.push(e.message));
   await cp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
-  ok((await cp.getByTestId("amici-ingressi").getByTestId("amici-chiedi").getAttribute("href")) === "/chiedi", "chiedi agli amici: ingresso in Amici");
+  ok((await cp.getByTestId("amici-chiedi").count()) === 0, "chiedi agli amici: spenta di base (bocciata due volte il 7/12)");
+  await cp.goto(`${BASE}/amici?beta=chiedi`, { waitUntil: "networkidle" });
+  ok((await cp.getByTestId("amici-ingressi").getByTestId("amici-chiedi").getAttribute("href")) === "/chiedi", "chiedi agli amici: con ?beta=chiedi ingresso in Amici");
   await cp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
   await cp.getByTestId("chiedi-crea").click();
   ok(((await cp.getByTestId("chiedi-errore").textContent().catch(() => "")) ?? "").includes("Scrivi"), "chiedi agli amici: domanda vuota → errore, niente link");
@@ -15203,6 +15205,10 @@ if (fakeUser) {
   ok(/^https:\/\/wa\.me\/\?text=Cena con i miei il 26, zona Prati, niente di caro\nMi consigli un posto\? Rispondi qui, basta il tuo nome: http:\/\/localhost:\d+\/chiedi\/[A-Za-z0-9]{18}$/.test(wa), `chiedi agli amici: messaggio WhatsApp con la domanda e il link (${wa.slice(0, 60)})`);
   await cp.screenshot({ path: `${OUT}/chiedi-pronta.png`, caret: "initial" });
   const link = new URL((await cp.getByTestId("chiedi-vedi").getAttribute("href")) ?? "/", BASE).toString();
+  // Revisore 7/12 (secondo): la pagina della domanda ricaricata, «Manda su WhatsApp» deve avere l'indirizzo intero.
+  await cp.goto(link, { waitUntil: "networkidle" });
+  { const href = await cp.evaluate(() => { window.addEventListener("click", (e) => e.preventDefault()); const a = document.querySelector('[data-testid="domanda-whatsapp"]'); a?.click(); return decodeURIComponent(a?.getAttribute("href") ?? ""); });
+    ok(/basta il tuo nome: http:\/\/localhost:\d+\/chiedi\/[A-Za-z0-9]{18}$/.test(href), `chiedi agli amici: pagina della domanda ricaricata, WhatsApp con l'indirizzo intero (${href.slice(-50)})`); }
   // Chi risponde senza account.
   const an = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await an.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
@@ -15238,6 +15244,7 @@ if (fakeUser) {
     ok((await cp.getByTestId("domanda-conta").textContent()) === "1 risposta" && t.includes("Giulia consiglia") && t.includes("Trattoria Da Cesare") && t.includes("Carbonara top") && (await card.getByTestId("consiglio-cerca").getAttribute("href")) === "/mappa?q=Trattoria%20Da%20Cesare" && (await card.getByTestId("consiglio-link").getAttribute("href")) === "https://maps.app.goo.gl/abc123", `chiedi agli amici: chi ha chiesto vede la card con chi, riga, Cerca e il link (${t.slice(0, 90)})`); }
   await cp.screenshot({ path: `${OUT}/chiedi-risposte.png`, caret: "initial" });
   ok((await cp.getByTestId("consiglio-nascondi").count()) === 1, "chiedi agli amici (revisore 7/12): chi ha chiesto può togliere una risposta");
+  await cp.reload({ waitUntil: "networkidle" });
   await cp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
   ok(((await cp.getByTestId("chiedi-mia-conta").first().textContent()) ?? "") === "1 risposta", "chiedi agli amici: «Le tue domande» con quante risposte");
   // Chi risponde con un account sceglie dai suoi posti (prima i provati); «Togli il mio».

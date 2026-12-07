@@ -62,6 +62,10 @@ export function linkPulito(v: unknown): string | null | "" {
   const host = u.hostname.toLowerCase();
   if (!HOST_OK.some((re) => re.test(host))) return null;
   if (/^(www\.)?google\./.test(host) && !u.pathname.startsWith("/maps")) return null;
+  // goo.gl era un accorciatore qualsiasi: solo goo.gl/maps (revisore 7/12).
+  if (host === "goo.gl" && !u.pathname.startsWith("/maps")) return null;
+  u.username = "";
+  u.password = "";
   u.protocol = "https:";
   const s = u.toString();
   return s.length <= 300 ? s : null;
