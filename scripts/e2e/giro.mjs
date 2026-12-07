@@ -9322,6 +9322,48 @@ else {
   ok(pEvents.some((e) => e.type === "pagina" && e.props?.pagina === "prenotazioni"), "prenotazioni: vista di pagina con il suo nome");
   await pshot("80-prenotazioni-vuota");
 
+  // «Da prenotare» (7/12): con dei Da provare (cookie e2e_profilo) la pagina propone «Prenota» su quelli, tolti i
+  // provati, i «Non fa per me» e quelli con un tavolo in arrivo; prima i consigliati da un amico; zero Google.
+  {
+    const dctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    await dctx.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch { /* ignorato */ } });
+    await dctx.route("**/rest/v1/**", (route) => route.fulfill({ json: [] }));
+    const dp = (n, name, tags, extra = {}) => ({ tags, ...extra, places: { id: `00000000-0000-4000-8000-0000000007${n}`, google_place_id: `ChIJdp${n}`, name, category: "restaurant", address: "Via Roma 1, 00100 Roma RM, Italy", lat: 41.889, lng: 12.474 } });
+    const saved = [
+      dp("01", "Trattoria Recente", ["Da provare"]),
+      dp("02", "Già Provato", ["Già visitato"]),
+      dp("03", "Bocciato", ["Da provare", "Non fa per me"]),
+      dp("04", "Consigliata da Giulia", ["Da provare"], { consigliato_da: "Giulia Rossi" }),
+      dp("05", "Senza Stato", null),
+      dp("06", "Quinto Posto", ["Da provare"]),
+      dp("07", "Sesto Posto", ["Da provare"]),
+    ];
+    await dctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "t@example.com", saved, reviews: [] })), url: BASE }]);
+    const dpg = await dctx.newPage();
+    dpg.on("pageerror", (e) => errors.push(e.message));
+    await dpg.goto(`${BASE}/prenotazioni`, { waitUntil: "networkidle" });
+    await dpg.getByTestId("da-prenotare").waitFor({ timeout: 5000 }).catch(() => {});
+    const nomi = await dpg.getByTestId("da-prenotare-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
+    ok(JSON.stringify(nomi) === JSON.stringify(["Consigliata da Giulia", "Trattoria Recente", "Senza Stato", "Quinto Posto"]), `prenotazioni vuota con Da provare: 4 posti, prima il consigliato, niente provati né «Non fa per me» (${nomi.join(", ")})`);
+    ok(((await dpg.getByTestId("da-prenotare-posto").first().textContent()) ?? "").includes("consigliato da Giulia"), "da prenotare: «consigliato da Giulia» sotto il nome");
+    ok((await dpg.getByTestId("da-prenotare-prenota").first().getAttribute("href")) === "/mappa?salvato=00000000-0000-4000-8000-000000000704&prenota=2", "da prenotare: «Prenota» apre la scheda con il foglio Prenota per 2");
+    ok(!((await dpg.getByTestId("prenotazioni-vuoto").textContent()) ?? "").includes("Prenotami sabato") && (await dpg.getByTestId("prenotazioni-vuoto-assistente").getAttribute("href")) === "/assistente", "da prenotare: riquadro vuoto corto, l'assistente resta come link");
+    ok(((await dpg.getByTestId("da-prenotare-tutti").textContent()) ?? "").includes("6") && (await dpg.getByTestId("da-prenotare-tutti").getAttribute("href")) === "/mappa?vista=salvati&stato=voglio", "da prenotare: «Tutti i Da provare · 6» apre i salvati da provare");
+    { const w = await dpg.evaluate(() => document.scrollingElement.scrollWidth); const b = await dpg.getByTestId("da-prenotare-prenota").first().boundingBox(); ok(w <= 390 && b && b.height >= 40, `da prenotare: niente scorrimento orizzontale, «Prenota» alto almeno 40 px (${w}px, ${b?.height}px)`); }
+    await dpg.screenshot({ path: `${OUT}/prenotazioni-da-prenotare.png`, caret: "initial" });
+    // Con un tavolo in arrivo da «Consigliata da Giulia» (per Place ID Google) quel posto non c'è più; resta «Da prenotare».
+    await dpg.evaluate(() => {
+      const x = new Date(); x.setDate(x.getDate() + 3);
+      const d = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+      localStorage.setItem("mapetite.prenotazioni", JSON.stringify([{ id: "dp1", placeId: "ChIJdp04", placeName: "Consigliata da Giulia", lat: null, lng: null, date: d, time: "21:00", people: 2, special: null, via: "whatsapp", createdAt: Date.now() }]));
+    });
+    await dpg.reload({ waitUntil: "networkidle" });
+    await dpg.getByTestId("prenotazione-in-arrivo").first().waitFor({ timeout: 5000 }).catch(() => {});
+    { const n2 = await dpg.getByTestId("da-prenotare-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
+      ok(n2.length === 3 && !n2.includes("Consigliata da Giulia") && ((await dpg.getByTestId("da-prenotare").textContent()) ?? "").includes("Da prenotare"), `da prenotare: con prenotazioni, 3 posti senza quello già prenotato (${n2.join(", ")})`); }
+    await dctx.close();
+  }
+
   // Con prenotazioni: due in arrivo (oggi confermata, fra due giorni inviata), due passate.
   const UUID = "44444444-0000-4000-8000-000000000004";
   await pp.evaluate((uuid) => {

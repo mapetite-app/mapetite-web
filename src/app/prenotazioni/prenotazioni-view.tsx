@@ -25,6 +25,7 @@ import { useInfoLocale } from "@/components/posto-locale";
 import { Disdetta } from "@/components/booking-reminder";
 import { caparraPer, pulisciTavolate, scadenzaDisdetta, TAVOLATA_DA } from "@/lib/tavolate";
 import { romaAlle } from "@/lib/voto-gruppo";
+import DaPrenotare, { postiDaPrenotare, type PostoDaPrenotare } from "@/components/da-prenotare";
 
 // "Le mie prenotazioni" (piano 1.5b): le richieste mandate ai locali dal foglio Prenota,
 // salvate nel telefono. Stato: Richiesta inviata → Confermata (lo segna l'utente: Mapetite
@@ -381,7 +382,19 @@ function PastCard({ b }: { b: BookingRequest }) {
   );
 }
 
-function EmptyState() {
+function EmptyState({ conPosti }: { conPosti: boolean }) {
+  // 7/12: con dei Da provare la cosa principale è «Prenota» su uno di quelli (sotto); l'assistente resta un link.
+  if (conPosti) {
+    return (
+      <div data-testid="prenotazioni-vuoto" className="mt-6 flex items-center gap-4 rounded-card bg-brand p-5 text-white shadow-float">
+        <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-xl">🗓️</span>
+        <span className="min-w-0">
+          <span className="block font-title text-xl font-semibold leading-tight">Nessuna prenotazione, per ora</span>
+          <span className="mt-1 block text-sm font-sans leading-snug text-white/80">Scegli un posto che vuoi provare: il messaggio al locale lo scrivo io.</span>
+        </span>
+      </div>
+    );
+  }
   return (
     <div data-testid="prenotazioni-vuoto" className="mt-6 rounded-card bg-brand p-6 text-center text-white shadow-float">
       <span aria-hidden className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent text-2xl">🗓️</span>
@@ -403,12 +416,15 @@ function EmptyState() {
   );
 }
 
-export default function PrenotazioniView() {
+export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0 }: { daProvare?: PostoDaPrenotare[]; daProvareTotale?: number }) {
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const list = useSyncExternalStore(subscribeBookings, loadBookings, () => EMPTY);
   const { upcoming, past } = splitBookings(list);
   // Il primo "Sì, l'ho prenotato" da confermare in corallo pieno, gli altri a contorno (revisore 14/11).
   const primaDaConfermare = upcoming.find((b) => bookingStatus(b) === "inviata")?.id;
+  // «Da prenotare»: i Da provare senza un tavolo già in arrivo (le prenotazioni passate non contano).
+  const giaPrenotati = new Set(upcoming.map((b) => b.placeId));
+  const daPrenotare = mounted ? postiDaPrenotare(daProvare, giaPrenotati, list.length === 0 ? 4 : 3) : [];
   const [sullAccount, setSullAccount] = useState(false);
   const accountAcceso = useOptIn("prenota-account");
   const onStato = useCallback((s: StatoAccount) => setSullAccount(s === "acceso"), []);
@@ -432,7 +448,15 @@ export default function PrenotazioniView() {
       {!mounted ? (
         <div aria-hidden className="mt-6 h-40 animate-pulse rounded-card bg-surface" />
       ) : list.length === 0 ? (
-        <EmptyState />
+        <>
+          <EmptyState conPosti={daPrenotare.length > 0} />
+          <DaPrenotare posti={daPrenotare} totale={daProvareTotale} titolo="Prenota un posto da provare" sotto="Dai tuoi salvati: un tocco e scegli giorno, ora e persone." />
+          {daPrenotare.length > 0 && (
+            <Link href="/assistente" data-testid="prenotazioni-vuoto-assistente" className="mt-4 flex min-h-11 items-center justify-center text-sm font-display font-semibold text-brand">
+              Oppure chiedi all&apos;assistente ›
+            </Link>
+          )}
+        </>
       ) : (
         <>
           <section aria-labelledby="in-arrivo" className="mt-6">
@@ -450,6 +474,8 @@ export default function PrenotazioniView() {
               </ul>
             )}
           </section>
+
+          <DaPrenotare posti={daPrenotare} totale={daProvareTotale} titolo="Da prenotare" sotto="I tuoi Da provare, senza un tavolo in arrivo." />
 
           {past.length > 0 && (
             <section aria-labelledby="passate" className="mt-8">
