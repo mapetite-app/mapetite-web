@@ -13,7 +13,8 @@ export function leggiImporto(s: string): number | null {
   } else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
   const n = Number(t);
-  return n > 0 && n <= 100_000 ? n : null;
+  // Tetto 10.000 € (revisore 7/12, terzo giro: «84.500» per sbaglio dava una quota assurda).
+  return n > 0 && n <= 10_000 ? n : null;
 }
 
 /** Ancora da finire (es. «84,»): niente errore mentre si scrive. */
@@ -36,8 +37,8 @@ export function quotaATesta(totale: number, persone: number): number {
 
 export function messaggioQuota(o: { posto: string; quando: string | null; totale: number; persone: number; link: string }): string {
   const q = quotaATesta(o.totale, o.persone);
-  // «Da Enzo al 29»: niente «da Da Enzo» (revisore 7/12).
-  const dove = /^da\s/i.test(o.posto.trim()) ? o.posto.trim() : `da ${o.posto.trim()}`;
+  // «Da Enzo al 29», «Dal Bolognese», «Al Moro», «Dar Poeta»: niente «da Da…» (revisori 7/12).
+  const dove = /^(da|dal|dalla|dallo|dai|dagli|dalle|dall'|dar|al|alla|allo|ai|agli|alle|all'|ar)(\s|(?<=')\S)/i.test(o.posto.trim()) ? o.posto.trim() : `da ${o.posto.trim()}`;
   const testa = `${o.quando ? `${o.quando}, ` : ""}${dove}: ${euro(q)} € a testa (${euro(o.totale)} € in ${o.persone}).`;
   return `${testa.charAt(0).toUpperCase()}${testa.slice(1)}\nIl posto: ${o.link}`;
 }

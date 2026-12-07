@@ -9378,8 +9378,12 @@ else {
     });
     await dpg.reload({ waitUntil: "networkidle" });
     await dpg.getByTestId("prenotazione-passata").first().waitFor({ timeout: 5000 }).catch(() => {});
-    ok((await dpg.getByTestId("quota-apri").count()) === 0, "quanto a testa: spenta di base (bocciata due volte il 7/12)");
-    await dpg.goto(`${BASE}/prenotazioni?beta=quota`, { waitUntil: "networkidle" });
+    ok((await dpg.getByTestId("quota-apri").count()) >= 1, "quanto a testa: accesa per tutti (terzo revisore 8,5, 7/12 sera)");
+    await dpg.goto(`${BASE}/prenotazioni?beta=-quota`, { waitUntil: "networkidle" });
+    await dpg.getByTestId("prenotazione-passata").first().waitFor({ timeout: 5000 }).catch(() => {});
+    ok((await dpg.getByTestId("quota-apri").count()) === 0, "quanto a testa: ?beta=-quota la spegne");
+    await dpg.evaluate(() => localStorage.removeItem("mapetite.beta"));
+    await dpg.goto(`${BASE}/prenotazioni`, { waitUntil: "networkidle" });
     await dpg.getByTestId("prenotazione-passata").first().waitFor({ timeout: 5000 }).catch(() => {});
     const oggiC = await dpg.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni")).some((b) => b.id === "q4"));
     ok((await dpg.getByTestId("quota-apri").count()) === (oggiC ? 2 : 1) && (await dpg.getByTestId("prenotazione-passata").getByTestId("quota-apri").count()) === 1, `quanto a testa: solo per la cena da 3 o più, anche la sera stessa, non in 2 né se non ci sei andato (${await dpg.getByTestId("quota-apri").count()})`);
@@ -9409,6 +9413,11 @@ else {
     ok(!((await passata.getByTestId("quota").textContent()) ?? "").includes("Scrivi solo l'importo"), "quanto a testa: mentre scrivi «84,» niente errore");
     await passata.getByTestId("quota-totale").fill("84€50");
     ok((await passata.getByTestId("quota-risultato").count()) === 0 && (await passata.getByTestId("quota-whatsapp").count()) === 0, "quanto a testa: «84€50» non vale 8450 → niente messaggio");
+    await passata.getByTestId("quota-totale").fill("84.500");
+    ok((await passata.getByTestId("quota-whatsapp").count()) === 0, "quanto a testa (revisore 7/12 sera): oltre 10.000 € niente messaggio");
+    await passata.getByTestId("quota-chiudi").click();
+    await passata.getByTestId("quota-apri").click();
+    ok((await passata.getByTestId("quota-persone").textContent()) === "4 persone", "quanto a testa: dopo «Chiudi» le persone tornano quelle del tavolo");
     await passata.getByTestId("quota-totale").fill("84,50");
     { const w = await dpg.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `quanto a testa: niente scorrimento orizzontale (${w}px)`); }
     await passata.getByTestId("quota").scrollIntoViewIfNeeded();
