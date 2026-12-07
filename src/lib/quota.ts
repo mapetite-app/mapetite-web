@@ -1,0 +1,31 @@
+// «Quanto a testa?» (proposta 124, 7/12): dopo una cena di gruppo, il messaggio per gli amici con la quota e il posto.
+// Nessun pagamento passa da Mapetite: solo il conto diviso e il testo da mandare.
+
+/** Legge un importo scritto a mano ("84", "84,50", "€ 1.234,5"): euro con al massimo 2 decimali, o null. */
+export function leggiImporto(s: string): number | null {
+  let t = s.replace(/[€\s]/g, "");
+  if (!t) return null;
+  // "1.234,50" → migliaia col punto e decimali con la virgola; "84.5" → decimali col punto.
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const n = Number(t);
+  return n > 0 && n <= 100_000 ? n : null;
+}
+
+/** Euro all'italiana: 28 → "28", 28.5 → "28,50". */
+export function euro(n: number): string {
+  const c = Math.round(n * 100);
+  return c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2).replace(".", ",");
+}
+
+/** Quota a testa arrotondata per eccesso al centesimo (chi ha pagato non ci rimette). */
+export function quotaATesta(totale: number, persone: number): number {
+  return Math.ceil((totale * 100) / persone) / 100;
+}
+
+export function messaggioQuota(o: { posto: string; quando: string | null; totale: number; persone: number; link: string }): string {
+  const q = quotaATesta(o.totale, o.persone);
+  const testa = `${o.quando ? `${o.quando} ` : ""}da ${o.posto}: ${euro(q)} € a testa (${euro(o.totale)} € in ${o.persone}).`;
+  return `${testa.charAt(0).toUpperCase()}${testa.slice(1)}\nVi è piaciuto? Il posto è qui: ${o.link}`;
+}

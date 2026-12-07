@@ -36,7 +36,8 @@ async function daProvare(): Promise<{ posti: PostoDaPrenotare[]; totale: number 
     if (error) ({ data, error } = await leggi(sel));
     righe = (error ? [] : data ?? []) as unknown as Riga[];
   }
-  const voglio = righe.filter((r) => r.places?.id && r.places.name && isWanted(r.tags) && !(r.tags ?? []).includes("Non fa per me"));
+  const voglio = righe.filter((r) => r.places?.id && r.places.name && isWanted(r.tags) && !(r.tags ?? []).includes("Non fa per me") && r.places.lat != null && r.places.lng != null);
+  // Senza coordinate la mappa non apre la scheda (revisore 7/12): quei posti restano fuori.
   // Prima i consigliati da un amico, poi l'ordine di salvataggio (più recenti prima). Mai la fama.
   const ordinati = [...voglio.filter((r) => r.consigliato_da), ...voglio.filter((r) => !r.consigliato_da)];
   const posti = ordinati.slice(0, 40).map((r) => {

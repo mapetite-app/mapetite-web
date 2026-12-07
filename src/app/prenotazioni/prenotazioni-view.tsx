@@ -25,6 +25,7 @@ import { useInfoLocale } from "@/components/posto-locale";
 import { Disdetta } from "@/components/booking-reminder";
 import { caparraPer, pulisciTavolate, scadenzaDisdetta, TAVOLATA_DA } from "@/lib/tavolate";
 import { romaAlle } from "@/lib/voto-gruppo";
+import QuantoATesta, { mostraQuota } from "@/components/quanto-a-testa";
 import DaPrenotare, { postiDaPrenotare, type PostoDaPrenotare } from "@/components/da-prenotare";
 
 // "Le mie prenotazioni" (piano 1.5b): le richieste mandate ai locali dal foglio Prenota,
@@ -356,6 +357,9 @@ function PastCard({ b }: { b: BookingRequest }) {
           </div>
         </div>
       )}
+      {/* Proposta 124 (7/12): dopo una cena da 3 o più, negli ultimi 7 giorni, il conto diviso per il gruppo. Una cosa
+          alla volta: compare dopo «Com'è andata?». */}
+      {status !== "da-dire" && mostraQuota(b, new Date(ora)) && <QuantoATesta b={b} />}
       {/* Revisore 6/12: «Annulla disdetta» e «Togli» sulla stessa riga. */}
       <div className="mt-2 flex items-center justify-between gap-2">
       {/* Minore della 119 (6/12): una disdetta per sbaglio si annulla finché il tavolo non è passato. Il pannello del
@@ -386,11 +390,11 @@ function EmptyState({ conPosti }: { conPosti: boolean }) {
   // 7/12: con dei Da provare la cosa principale è «Prenota» su uno di quelli (sotto); l'assistente resta un link.
   if (conPosti) {
     return (
-      <div data-testid="prenotazioni-vuoto" className="mt-6 flex items-center gap-4 rounded-card bg-brand p-5 text-white shadow-float">
-        <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-xl">🗓️</span>
+      <div data-testid="prenotazioni-vuoto" className="mt-6 flex items-center gap-4 rounded-card border border-border bg-surface p-4 text-text">
+        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-xl">🗓️</span>
         <span className="min-w-0">
-          <span className="block font-title text-xl font-semibold leading-tight">Nessuna prenotazione, per ora</span>
-          <span className="mt-1 block text-sm font-sans leading-snug text-white/80">Scegli un posto che vuoi provare: il messaggio al locale lo scrivo io.</span>
+          <span className="block font-title text-lg font-semibold leading-tight">Nessuna prenotazione, per ora</span>
+          <span className="mt-0.5 block text-sm font-sans leading-snug text-text-muted">Scegli un posto e prenota in un tocco.</span>
         </span>
       </div>
     );
@@ -425,6 +429,8 @@ export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0 }
   // «Da prenotare»: i Da provare senza un tavolo già in arrivo (le prenotazioni passate non contano).
   const giaPrenotati = new Set(upcoming.map((b) => b.placeId));
   const daPrenotare = mounted ? postiDaPrenotare(daProvare, giaPrenotati, list.length === 0 ? 4 : 3) : [];
+  // «Tutti i Da provare · N» senza quelli che hanno già un tavolo in arrivo (revisore 7/12).
+  const daProvareLiberi = daProvareTotale - (mounted ? daProvare.length - postiDaPrenotare(daProvare, giaPrenotati, Infinity).length : 0);
   const [sullAccount, setSullAccount] = useState(false);
   const accountAcceso = useOptIn("prenota-account");
   const onStato = useCallback((s: StatoAccount) => setSullAccount(s === "acceso"), []);
@@ -450,7 +456,7 @@ export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0 }
       ) : list.length === 0 ? (
         <>
           <EmptyState conPosti={daPrenotare.length > 0} />
-          <DaPrenotare posti={daPrenotare} totale={daProvareTotale} titolo="Prenota un posto da provare" sotto="Dai tuoi salvati: un tocco e scegli giorno, ora e persone." />
+          <DaPrenotare posti={daPrenotare} totale={daProvareLiberi} titolo="Prenota un posto da provare" sotto="Dai tuoi salvati: un tocco e scegli giorno, ora e persone." />
           {daPrenotare.length > 0 && (
             <Link href="/assistente" data-testid="prenotazioni-vuoto-assistente" className="mt-4 flex min-h-11 items-center justify-center text-sm font-display font-semibold text-brand">
               Oppure chiedi all&apos;assistente ›
@@ -475,7 +481,7 @@ export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0 }
             )}
           </section>
 
-          <DaPrenotare posti={daPrenotare} totale={daProvareTotale} titolo="Da prenotare" sotto="I tuoi Da provare, senza un tavolo in arrivo." />
+          <DaPrenotare posti={daPrenotare} totale={daProvareLiberi} titolo="Da prenotare" sotto="I tuoi Da provare, senza un tavolo in arrivo." />
 
           {past.length > 0 && (
             <section aria-labelledby="passate" className="mt-8">

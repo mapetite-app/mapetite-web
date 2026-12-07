@@ -42,7 +42,8 @@ export default function DaPrenotare({
       {sotto && <p className="mt-0.5 text-sm font-sans text-text-muted">{sotto}</p>}
       <ul className="mt-3 overflow-hidden rounded-card border border-border bg-white shadow-sm">
         {posti.map((p, i) => {
-          const riga = [p.zona, p.consigliato ? `consigliato da ${p.consigliato}` : null].filter(Boolean).join(" · ");
+          // «da Giulia» per primo: è il motivo per cui il posto sta in cima e a 390 px la fine della riga si taglia.
+          const riga = [p.consigliato ? `da ${p.consigliato}` : null, p.zona].filter(Boolean).join(" · ");
           return (
             <li key={p.id} data-testid="da-prenotare-posto" className={`flex items-center gap-3 py-2.5 pl-3 pr-2.5 ${i > 0 ? "border-t border-border" : ""}`}>
               <Link href={`/mappa?salvato=${p.id}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 active:opacity-70">
