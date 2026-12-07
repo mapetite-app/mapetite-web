@@ -6068,7 +6068,7 @@ else {
     await sc.scrollIntoViewIfNeeded();
     await sp.screenshot({ path: `${OUT}/home-scoperti.png`, caret: "initial" });
     // Classifiche per i tuoi gusti (6/12, Blocco 2): prima quelle dei tuoi gusti, con «✦ Per i tuoi gusti»; un gusto a ogni ora.
-    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria"], su: [], v: 2 })), url: BASE }]);
+    await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria", "lounge", "speakeasy"], su: [], v: 2 })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
     if (await sp.getByTestId("home-classifiche").count()) {
       const segni = await sp.getByTestId("home-classifica").evaluateAll((els) => els.map((e) => e.getAttribute("data-gusto") === "1"));
