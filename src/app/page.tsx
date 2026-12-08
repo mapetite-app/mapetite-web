@@ -173,12 +173,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         {/* «Li hai guardati» (proposta 127): i posti aperti e non salvati negli ultimi 7 giorni, dal telefono.
             Sotto «Per te»: arriva dopo il caricamento e così non sposta la parte alta della home. */}
         <HomeVisti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} salvati={saved.gid} />
-        <InvitoGusto gusto={prof.gusto} loggedIn={loggedIn} />
 
         {/* Blocco 2 "Scoperta" (Lorenzo 2/12): posti veri salvati da chi usa Mapetite, che tu non hai. Zero Google. */}
         <Suspense fallback={null}>
           <HomeScoperti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} citta={cittaProfilo} gusto={prof.gusto} />
         </Suspense>
+
+        {/* Revisore 8/12 notte: l'invito chiude le file di posti («Per te», «Li hai guardati», «Scoperti») senza separarle. */}
+        <InvitoGusto gusto={prof.gusto} loggedIn={loggedIn} />
 
         <BetaRicorda flag="amici-home" />
         {amiciHome && (userId || utenteFinto) && (

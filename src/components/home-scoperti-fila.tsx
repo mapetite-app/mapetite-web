@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import { readLastView } from "@/lib/last-view";
+import { cityNear } from "@/lib/named-city";
 import { getCategoryEmoji } from "@/lib/emoji";
 import { categoryLabel } from "@/lib/category-label";
 import { quartiereDi } from "@/lib/scaffali-salvati";
@@ -47,8 +50,16 @@ export function ScopertiFila({ posti }: { posti: Scoperto[] }) {
 // 8/12 notte: chi non è entrato o non ha la città nel profilo (in produzione quasi tutti) vedeva la home senza un solo
 // posto vero. Il server prepara Roma e Milano, il telefono sceglie la città come «Per te» (posizione già permessa o
 // ultima mappa, altrimenti Roma): a chi è a Milano non si mostra Roma (revisore 3/12). Meno di 2 posti: niente sezione.
+const noop = () => () => {};
 export function ScopertiPerCitta({ liste }: { liste: Record<string, Scoperto[]> }) {
-  const citta = useCitta(null);
+  // Revisore 8/12 notte: il server non sa la città e mandava Roma, che a Milano si vedeva per un attimo. Ora la
+  // sezione nasce solo sul telefono, con l'ultima mappa letta subito (useCitta la legge dopo un giro).
+  const pronto = useSyncExternalStore(noop, () => true, () => false);
+  const scelta = useCitta(null);
+  const vista = pronto ? readLastView() : null;
+  const daVista = vista ? cityNear(vista.lat, vista.lng) : null;
+  if (!pronto) return null;
+  const citta = daVista === "Roma" || daVista === "Milano" ? daVista : scelta;
   const posti = liste[citta] ?? [];
   if (posti.length < 2) return null;
   return (
