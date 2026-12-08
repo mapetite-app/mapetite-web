@@ -31,10 +31,12 @@ function primiTre(tutti: PostoDaMandare[], provati?: string[]): string[] {
   return [...daProvare, ...tutti.filter((p) => provati?.includes(p.id))].slice(0, MAX_SCELTI).map((p) => p.id);
 }
 
-export default function MandaAlGruppo({ posti: tutti, toccoClass, pillolaClass, da = "mappa", provati, accediDa = "/mappa" }: {
+export default function MandaAlGruppo({ posti: tutti, toccoClass, pillolaClass, da = "mappa", provati, accediDa = "/mappa", etichetta = "Manda al gruppo" }: {
   posti: PostoDaMandare[]; toccoClass: string; pillolaClass: string;
   // Da dove si manda (per i numeri) e i posti già provati (si propongono per ultimi).
-  da?: "mappa" | "raccolta" | "feste"; provati?: string[]; accediDa?: string;
+  da?: "mappa" | "raccolta" | "feste" | "chiedi"; provati?: string[]; accediDa?: string;
+  // Dalle risposte di «Chiedi agli amici» (proposta 125) il tasto dice «Fate votare».
+  etichetta?: string;
 }) {
   const scegliere = tutti.length > MAX_SCELTI;
   const [scelti, setScelti] = useState<string[]>(() => primiTre(tutti, provati));
@@ -98,7 +100,7 @@ export default function MandaAlGruppo({ posti: tutti, toccoClass, pillolaClass, 
       <div className="relative w-full max-w-md rounded-t-[1.75rem] bg-bg px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 shadow-float">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="manda-gruppo-titolo" className="font-title text-xl font-semibold text-brand">Manda al gruppo</h2>
+            <h2 id="manda-gruppo-titolo" className="font-title text-xl font-semibold text-brand">{etichetta}</h2>
             <p className="mt-0.5 text-sm font-sans text-text-muted">Votano con un tocco, senza app.</p>
           </div>
           <button type="button" onClick={() => setAperto(false)} aria-label="Chiudi" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-muted active:bg-surface">
@@ -197,7 +199,7 @@ export default function MandaAlGruppo({ posti: tutti, toccoClass, pillolaClass, 
       <button type="button" data-testid="manda-gruppo" onClick={apri} aria-label={scegliere ? "Manda al gruppo: scegli 2 o 3 posti da votare" : `Manda al gruppo i ${posti.length} posti da votare`} className={toccoClass}>
         {/* Come "Scegli tra 3": pillola chiara con l'icona corallo (una sola azione forte per schermo, DESIGN.md). */}
         <span className={`${pillolaClass} gap-1.5 font-semibold bg-surface text-brand`}>
-          <Send size={13} aria-hidden className="shrink-0 text-accent" />Manda al gruppo
+          <Send size={13} aria-hidden className="shrink-0 text-accent" />{etichetta}
         </span>
       </button>
       {foglio}

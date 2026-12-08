@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { viewerId } from "@/lib/social";
+import { loadMyFollowCounts, loadMySocial, viewerId } from "@/lib/social";
 import { mieDomande } from "@/lib/chiedi-amici-server";
 import { whenLabel } from "@/lib/social-view";
 import ChiediForm from "./chiedi-form";
@@ -15,7 +15,11 @@ export const metadata: Metadata = { title: "Chiedi agli amici · Mapetite" };
 export default async function ChiediPage() {
   const viewer = await viewerId();
   if (!viewer) redirect("/login?next=%2Fchiedi");
-  const domande = await mieDomande(viewer);
+  const [domande, follow, mio] = await Promise.all([mieDomande(viewer), loadMyFollowCounts(viewer).catch(() => null), loadMySocial(viewer).catch(() => null)]);
+  // Revisore 8/12: Amici mostra solo chi ha la mappa pubblica e un @nome; con il profilo privato la promessa
+  // «la vede chi ti segue» sarebbe falsa, quindi niente proposta.
+  const visibile = !!mio && !("stato" in mio) && mio.is_public && !!mio.handle;
+  const seguaci = visibile ? follow?.seguaci ?? 0 : 0;
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-[#f6f7f7]">
       <div className="mx-auto max-w-md px-4 pb-10 pt-4" data-testid="chiedi">
@@ -24,7 +28,7 @@ export default async function ChiediPage() {
         </Link>
         <h1 className="mt-1 font-title text-3xl font-semibold text-text">Chiedi agli amici</h1>
         <p className="mt-1 text-sm font-sans text-text-muted">Le risposte arrivano tutte qui, non si perdono nella chat.</p>
-        <ChiediForm />
+        <ChiediForm seguaci={seguaci} />
         {domande.length > 0 && (
           <section className="mt-8" aria-labelledby="mie-domande">
             <h2 id="mie-domande" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">Le tue domande</h2>

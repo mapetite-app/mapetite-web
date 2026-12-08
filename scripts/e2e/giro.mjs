@@ -3740,7 +3740,8 @@ else {
       // Revisore 2/11 (quarto giro): senza prenotazioni la tessera "Prenotazioni" non c'è (resta in Impostazioni): 5 tessere.
       // Revisore 2/11 (terzo giro): la carta del gusto non è più una tessera (doppione di "Il tuo gusto" sotto i numeri): 4 tessere.
       // 2/12: con almeno una raccolta le copertine stanno in cima ("I miei posti"), la tessera Raccolte sparisce: 3 tessere.
-      ok(await cose.isVisible() && (await cose.locator("a").count()) === 3 && (await cose.getByTestId("tessera-raccolte").count()) === 0 && (await cose.getByTestId("profilo-carta-gusto").count()) === 0 && (await cose.getByTestId("profilo-gruppi").count()) === 0 && (await cose.getByTestId("profilo-prenotazioni").count()) === 0, `profilo: griglia 'Le mie cose' con 3 tessere (senza Raccolte, già in cima, né Prenotazioni vuota né la carta del gusto), senza liste di gruppo (${await cose.locator("a").count()})`);
+      // 8/12: in più la tessera «Chiedi» (Chiedi agli amici): 4 tessere.
+      ok(await cose.isVisible() && (await cose.locator("a").count()) === 4 && (await cose.getByTestId("profilo-chiedi").count()) === 1 && (await cose.getByTestId("tessera-raccolte").count()) === 0 && (await cose.getByTestId("profilo-carta-gusto").count()) === 0 && (await cose.getByTestId("profilo-gruppi").count()) === 0 && (await cose.getByTestId("profilo-prenotazioni").count()) === 0, `profilo: griglia 'Le mie cose' con 4 tessere, Chiedi compresa (senza Raccolte, già in cima, né Prenotazioni vuota né la carta del gusto), senza liste di gruppo (${await cose.locator("a").count()})`);
       // Revisore 2/11 (terzo giro): sotto i numeri "Il tuo gusto" con 3 pillole vere dal profilo (cucina, occasione, prezzo)
       // che aprono la mappa del gusto; la carta da condividere è il link piccolo "Condividi". Il terzo inferiore non è vuoto.
       // Revisore 2/11 (sesto giro): la scheda era vuota (solo un link doppione). Ora 4 pillole vere (cucina, occasione,
@@ -3775,7 +3776,7 @@ else {
       { ok(((await cose.getByTestId("profilo-diario").textContent()) ?? "").includes("2") && (await cose.getByTestId("profilo-diario").getByTestId("tessera-invito").count()) === 0, "profilo: Diario con 2 mostra il numero");
         // Revisore 2/11: titoli delle tessere in Inter medio, non Poppins grassetto accanto al serif dei numeri.
         const titoli = await cose.getByTestId("tessera-titolo").evaluateAll((els) => els.map((s) => { const c = getComputedStyle(s); return `${/Inter/i.test(c.fontFamily) && !/Poppins/i.test(c.fontFamily.split(",")[0]) ? "Inter" : c.fontFamily.split(",")[0]} ${c.fontWeight}`; }));
-        ok(titoli.length === 3 && titoli.every((x) => x === "Inter 500"), `profilo: titoli delle tessere in Inter medio (${[...new Set(titoli)].join(", ")})`); }
+        ok(titoli.length === 4 && titoli.every((x) => x === "Inter 500"), `profilo: titoli delle tessere in Inter medio (${[...new Set(titoli)].join(", ")})`); }
       // Stesso fondo carta di Salvati e Importa.
       ok(await p.locator("body").evaluate((m) => [...m.querySelectorAll("div")].some((d) => getComputedStyle(d).backgroundColor === "rgb(246, 247, 247)" && d.getBoundingClientRect().height > 600)), "profilo: fondo carta come Salvati");
       { const zero = { ...profilo, saved: profilo.saved.map((r) => ({ ...r, tags: (r.tags ?? []).filter((t) => t !== "Già visitato") })) };
@@ -15191,9 +15192,9 @@ if (fakeUser) {
   const cp = await cc.newPage();
   cp.on("pageerror", (e) => cerr.push(e.message));
   await cp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
-  ok((await cp.getByTestId("amici-chiedi").count()) === 0, "chiedi agli amici: spenta di base (bocciata due volte il 7/12)");
-  await cp.goto(`${BASE}/amici?beta=chiedi`, { waitUntil: "networkidle" });
-  ok((await cp.getByTestId("amici-ingressi").getByTestId("amici-chiedi").getAttribute("href")) === "/chiedi", "chiedi agli amici: con ?beta=chiedi ingresso in Amici");
+  ok((await cp.getByTestId("amici-ingressi").getByTestId("amici-chiedi").getAttribute("href")) === "/chiedi", "chiedi agli amici: accesa per tutti (8/12), ingresso in Amici");
+  await cp.goto(`${BASE}/amici?beta=-chiedi`, { waitUntil: "networkidle" });
+  ok((await cp.getByTestId("amici-chiedi").count()) === 0, "chiedi agli amici: si spegne con ?beta=-chiedi");
   await cp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
   await cp.getByTestId("chiedi-crea").click();
   ok(((await cp.getByTestId("chiedi-errore").textContent().catch(() => "")) ?? "").includes("Scrivi"), "chiedi agli amici: domanda vuota → errore, niente link");
@@ -15279,6 +15280,85 @@ if (fakeUser) {
   await cp.getByTestId("consiglio-nascondi").click();
   await cp.getByTestId("consiglio").first().waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
   ok((await cp.getByTestId("consiglio").count()) === 0, "chiedi agli amici: «Togli» (con conferma) toglie la risposta di un altro");
+  // 8/12: «Ti hanno risposto» in Novità per te e nella tessera del profilo; «Fate votare» (proposta 125) con 2 posti
+  // consigliati che sono su Mapetite. Luca (senza account, dalla stessa API della pagina) consiglia due posti del catalogo.
+  { const anL = await browser.newContext(); await anL.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
+    for (const [id, nome] of [["44444444-0000-4000-8000-0000000000c1", "Bar del Fico"], ["44444444-0000-4000-8000-0000000000c2", "Terrazza Prova"]]) {
+      const r = await anL.request.post(`${BASE}/api/chiedi/${link.split("/").pop()}`, { data: { nome: "Luca Bianchi", posto: id, finto: { nome, zona: "Roma" } } });
+      ok(r.ok(), `chiedi agli amici: Luca consiglia ${nome} (${r.status()})`);
+    }
+    await anL.close(); }
+  { const r = await q2.request.get(`${BASE}/api/chiedi/${link.split("/").pop()}`).then((x) => x.json()).catch(() => ({}));
+    ok(r.chi === null || !/\s/.test(r.chi ?? ""), `chiedi agli amici (revisore 8/12): l'API pubblica dà solo il primo nome di chi chiede (${r.chi})`); }
+  await cp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+  { const nv = cp.locator('[data-testid="novita"][data-tipo="risposta"]').first(); const t = (await nv.textContent().catch(() => "")) ?? "";
+    ok(t.includes("Luca ti ha risposto") && t.includes("zona Prati") && (await nv.locator("a").getAttribute("href").catch(() => "")) === new URL(link).pathname, `chiedi agli amici: in Amici «Novità per te» dice «Luca ti ha risposto» e apre la domanda (${t.slice(0, 80)})`); }
+  await cc.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "t@example.com", saved: [], reviews: [] })), url: BASE }]);
+  await cp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+  { const t = (await cp.getByTestId("profilo-chiedi").textContent().catch(() => "")) ?? "";
+    ok(/^Chiedi\d+\d* rispost[ae]$/.test(t) && (await cp.getByTestId("profilo-chiedi").getAttribute("href")) === "/chiedi", `chiedi agli amici: tessera «Chiedi» nel profilo con le risposte (${t})`); }
+  await cp.goto(link, { waitUntil: "networkidle" });
+  ok(await cp.getByTestId("domanda-rimanda").isVisible().catch(() => false), "chiedi agli amici: con risposte «Rimanda» in alto (senza risposte c'è solo «Manda su WhatsApp»)");
+  await cp.getByTestId("domanda-vota").getByTestId("manda-gruppo").click();
+  await cp.getByTestId("manda-gruppo-foglio").waitFor({ timeout: 3000 }).catch(() => {});
+  { const nomi = await cp.getByTestId("manda-gruppo-foglio").locator("ol li").allTextContents();
+    ok(((await cp.getByTestId("domanda-vota").textContent()) ?? "").includes("Fate votare") && nomi.length === 2 && nomi.join("|").includes("Bar del Fico") && nomi.join("|").includes("Terrazza Prova"), `chiedi agli amici: «Fate votare» con i 2 posti consigliati che sono su Mapetite (${nomi.join(" | ")})`); }
+  await cp.screenshot({ path: `${OUT}/chiedi-fate-votare.png`, caret: "initial" });
+  await cp.getByTestId("manda-gruppo-crea").click();
+  await cp.getByTestId("manda-gruppo-pronto").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(/^\/voto\/[A-Za-z0-9_-]+/.test((await cp.getByTestId("manda-gruppo-vedi").getAttribute("href").catch(() => "")) ?? ""), "chiedi agli amici: «Fate votare» crea il link del voto di gruppo");
+  { const w = await cp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `chiedi agli amici: pagina delle risposte senza scorrimento orizzontale (${w}px)`); }
+  // Proposta 126 (8/12) «Giulia chiede»: con dei seguaci, dopo il link «Falla vedere ai tuoi 3 seguaci» (spenta di base);
+  // chi segue Giulia vede la domanda in Amici con «Consiglia un posto». Solo chi ha chiesto può accenderla.
+  ok((await cp.getByTestId("chiedi-seguaci").count()) === 0, "giulia chiede: senza seguaci niente «Falla vedere» (la pagina della domanda non ce l'ha)");
+  { const gs = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await gs.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+    await gs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], seguaci: 3, mio: { handle: "io", display_name: "Io", bio: null, city: null, is_public: true }, verdetti: {} })), url: BASE }]);
+    const gp = await gs.newPage(); gp.on("pageerror", (e) => cerr.push(e.message));
+    await gp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
+    await gp.getByTestId("chiedi-testo").fill("Brunch domenica a Monti?");
+    await gp.getByTestId("chiedi-crea").click();
+    await gp.getByTestId("chiedi-pronta").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(((await gp.getByTestId("chiedi-seguaci").textContent().catch(() => "")) ?? "").includes("Falla vedere ai tuoi 3 seguaci"), "giulia chiede: con 3 seguaci, dopo il link «Falla vedere ai tuoi 3 seguaci»");
+    await gp.getByTestId("chiedi-seguaci").click().catch(() => {});
+    await gp.getByTestId("chiedi-seguaci-fatto").waitFor({ timeout: 4000 }).catch(() => {});
+    ok(await gp.getByTestId("chiedi-seguaci-fatto").isVisible().catch(() => false), "giulia chiede: dopo il tocco «La vede anche chi ti segue, in Amici»");
+    await gp.screenshot({ path: `${OUT}/chiedi-seguaci.png`, caret: "initial" });
+    await gp.getByTestId("chiedi-seguaci-annulla").click().catch(() => {});
+    await gp.getByTestId("chiedi-seguaci").waitFor({ timeout: 4000 }).catch(() => {});
+    ok(await gp.getByTestId("chiedi-seguaci").isVisible().catch(() => false), "giulia chiede (revisore 8/12): «Smetti» ritira il consenso");
+    // Revisore 8/12: con la mappa privata Amici non la mostrerebbe a nessuno → niente proposta.
+    await gs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], seguaci: 3, mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
+    await gp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
+    await gp.getByTestId("chiedi-testo").fill("Pizza a Monti stasera?");
+    await gp.getByTestId("chiedi-crea").click();
+    await gp.getByTestId("chiedi-pronta").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(await gp.getByTestId("chiedi-pronta").isVisible() && (await gp.getByTestId("chiedi-seguaci").count()) === 0, "giulia chiede (revisore 8/12): con la mappa privata niente «Falla vedere» (sarebbe una promessa falsa)");
+    await gs.close(); }
+  { const A2 = "00000000-0000-4000-8000-0000000000a2";
+    const ga = await browser.newContext(); await ga.addCookies([{ name: "e2e_chiedi_altro", value: "1", url: BASE }]);
+    const codG = await ga.request.post(`${BASE}/api/chiedi`, { data: { testo: "Cena di compleanno a Testaccio, sui 40 euro?", nome: "Giulia Verdi" } }).then((r) => r.json()).then((j) => j.codice).catch(() => null);
+    const estraneo = await cp.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: true } });
+    ok(estraneo.status() === 404, `giulia chiede: chi non ha fatto la domanda non può mostrarla ai seguaci (${estraneo.status()})`);
+    const gsoc = { profili: [{ id: A2, handle: "giulia", display_name: "Giulia Verdi", bio: null, city: "Roma", visitati: 3, da_provare: 2, seguaci: 4, seguiti: 2 }], salvati: [], seguo: [A2], amici: [], mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} };
+    const fs = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await fs.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+    await fs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify(gsoc)), url: BASE }]);
+    const fp = await fs.newPage(); fp.on("pageerror", (e) => cerr.push(e.message));
+    await fp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    ok((await fp.locator(`a[href="/chiedi/${codG}"]`).count()) === 0, "giulia chiede: senza il consenso di Giulia la domanda non è nel feed");
+    const r = await ga.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: true } });
+    ok(r.ok(), `giulia chiede: Giulia la mostra ai seguaci (${r.status()})`);
+    await fp.reload({ waitUntil: "networkidle" });
+    { const c = fp.locator(`[data-testid="amici-domanda"]:has(a[href="/chiedi/${codG}"])`); const t = (await c.textContent().catch(() => "")) ?? "";
+      ok(t.includes("Giulia chiede") && t.includes("Testaccio") && ((await c.getByTestId("amici-domanda-rispondi").textContent().catch(() => "")) ?? "").trim() === "Consiglia", `giulia chiede: in Amici «Giulia chiede» con la domanda e «Consiglia» (${t.slice(0, 80)})`); }
+    await fp.getByTestId("amici-domande").scrollIntoViewIfNeeded().catch(() => {});
+    await fp.screenshot({ path: `${OUT}/amici-giulia-chiede.png`, caret: "initial" });
+    { const w = await fp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `giulia chiede: Amici senza scorrimento orizzontale (${w}px)`); }
+    const off = await ga.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: false } });
+    await fp.reload({ waitUntil: "networkidle" });
+    ok(off.ok() && (await fp.locator(`a[href="/chiedi/${codG}"]`).count()) === 0, "giulia chiede (revisore 8/12): ritirato il consenso, la domanda esce dal feed");
+    await ga.close(); await fs.close(); }
   ok(cerr.length === 0, `chiedi agli amici: nessun errore nella pagina (${cerr.join(" | ").slice(0, 200)})`);
   await cc.close(); await an.close(); await ac2.close();
 }

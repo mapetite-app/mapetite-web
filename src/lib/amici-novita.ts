@@ -13,11 +13,19 @@ const VISITATO = "Già visitato";
 export type Novita =
   | { tipo: "seguace"; quando: string; persona: PersonaMia }
   | { tipo: "provato"; quando: string; riga: PublicSaved }
-  | { tipo: "vuole"; quando: string; riga: PublicSaved };
+  | { tipo: "vuole"; quando: string; riga: PublicSaved }
+  // «Ti hanno risposto» (8/12): una domanda di «Chiedi agli amici» con risposte (chi risponde può non avere l'app).
+  | { tipo: "risposta"; quando: string; domanda: DomandaConRisposte };
 
-export function trovaNovita(persone: PersonaMia[], attivita: PublicSaved[], mieiTag: Record<string, string[]>, now = new Date()): Novita[] {
+export type DomandaConRisposte = { codice: string; testo: string; risposte: number; ultima: string | null; nomi: string[]; persone: number };
+
+export function trovaNovita(persone: PersonaMia[], attivita: PublicSaved[], mieiTag: Record<string, string[]>, now = new Date(), domande: DomandaConRisposte[] = []): Novita[] {
   const dal = new Date(now.getTime() - GIORNI * 86_400_000).toISOString();
   const out: Novita[] = [];
+  // Le risposte alle mie domande: al massimo le 2 più recenti (le altre sono in /chiedi).
+  for (const d of domande.filter((x) => x.risposte > 0 && x.ultima && x.ultima >= dal).sort((a, b) => b.ultima!.localeCompare(a.ultima!)).slice(0, 2)) {
+    out.push({ tipo: "risposta", quando: d.ultima!, domanda: d });
+  }
   for (const p of persone) {
     if (p.gruppo !== "seguace" || p.io_seguo || !p.id || !p.quando || p.quando < dal) continue;
     if (!p.display_name && !p.handle) continue; // senza nome niente riga: "Qualcuno ti segue" non aiuta
@@ -38,7 +46,7 @@ export function trovaNovita(persone: PersonaMia[], attivita: PublicSaved[], miei
       visti.add(s.place_id);
     }
   }
-  // Prima i pareri sui posti (aiutano a scegliere), poi i nuovi seguaci; dentro, i più recenti.
+  // Prima le risposte alle mie domande e i pareri sui posti (aiutano a scegliere), poi i nuovi seguaci; dentro, i più recenti.
   const peso = (n: Novita) => (n.tipo === "seguace" ? 1 : 0);
   return out.sort((a, b) => peso(a) - peso(b) || b.quando.localeCompare(a.quando)).slice(0, MAX);
 }

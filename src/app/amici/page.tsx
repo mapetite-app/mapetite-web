@@ -10,6 +10,8 @@ import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
 import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mieiTagPerPosto, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
 import NovitaAmici, { righeInNovita, trovaNovita } from "./novita";
+import { domandeDeiSeguiti, mieDomande } from "@/lib/chiedi-amici-server";
+import DomandeSeguiti from "./domande-seguiti";
 import PersoneSuggerite from "@/components/persone-suggerite";
 import SalvaDaAmico from "@/components/salva-da-amico";
 import ScopritoriAmici from "./scopritori-amici";
@@ -52,8 +54,9 @@ async function cittaEGusto(userId: string): Promise<{ citta: string | null; gust
 export const metadata: Metadata = { title: "Amici · Mapetite" };
 
 export default async function AmiciPage({ searchParams }: { searchParams: Promise<{ beta?: string | string[] }> }) {
-  // «Chiedi agli amici» (proposta 122): bocciata due volte il 7/12 (8,5 con un difetto grave, 8,0) → spenta, ?beta=chiedi.
-  const chiedi = optInServer("chiedi", (await searchParams).beta, (await cookies()).get("mapetite.beta")?.value);
+  // «Chiedi agli amici» (proposta 122): bocciata due volte il 7/12, terzo revisore 8,5 APPROVATA l'8/12 → accesa per
+  // tutti; si spegne con ?beta=-chiedi.
+  const chiedi = optInServer("chiedi", (await searchParams).beta, (await cookies()).get("mapetite.beta")?.value, true);
   const viewer = await viewerId();
 
   if (!viewer) {
@@ -79,10 +82,17 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
   // Revisore 5/12: letto insieme agli amici, non dopo.
   // «Novità» (5/12 notte): le persone si leggono sempre (anche chi non segue nessuno può avere nuovi seguaci), più i
   // miei tag per incrociare i posti degli amici con i miei Da provare e provati.
-  const [amici, persone, mieiTag] = feed.stato === "in-arrivo"
-    ? [[], [], {} as Record<string, string[]>]
-    : await Promise.all([loadAmici(), loadMiePersone().then((x) => x ?? []), feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>)]);
-  const novita = feed.stato === "in-arrivo" ? [] : trovaNovita(persone, feed.attivita, mieiTag);
+  // «Ti hanno risposto» (8/12): le risposte alle mie domande di «Chiedi agli amici» in cima a Novità (letta insieme).
+  // «Giulia chiede» (proposta 126): le domande che chi segui ha fatto vedere ai seguaci.
+  const [amici, persone, mieiTag, mieDomandeAmici, domandeSeguiti] = feed.stato === "in-arrivo"
+    ? [[], [], {} as Record<string, string[]>, [], []]
+    : await Promise.all([
+      loadAmici(), loadMiePersone().then((x) => x ?? []),
+      feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>),
+      chiedi ? mieDomande(viewer).catch(() => []) : Promise.resolve([]),
+      chiedi ? domandeDeiSeguiti(seguo).catch(() => []) : Promise.resolve([]),
+    ]);
+  const novita = feed.stato === "in-arrivo" ? [] : trovaNovita(persone, feed.attivita, mieiTag, new Date(), mieDomandeAmici);
   const giaInNovita = righeInNovita(novita);
   const attivitaFeed = feed.stato === "in-arrivo" ? [] : feed.attivita.filter((s) => !giaInNovita.has(`${s.user_id}|${s.place_id}`));
   const soloNovita = feed.stato !== "in-arrivo" && feed.attivita.length > 0 && attivitaFeed.length === 0;
@@ -165,6 +175,7 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
             )}
           </nav>
 
+          <DomandeSeguiti domande={domandeSeguiti} seguiti={feed.seguiti} />
           <NovitaAmici novita={novita} viewer={viewer} />
 
           {/* Senza nessuno da seguire, i creator sono il primo passo: vengono subito. */}

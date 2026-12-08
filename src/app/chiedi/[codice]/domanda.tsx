@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Check, ExternalLink, Plus, Search, X } from "lucide-react";
 import CondividiLink from "@/components/condividi-link";
+import MandaAlGruppo, { type PostoDaMandare } from "@/components/manda-al-gruppo";
 import { salvaPostoAmico } from "@/lib/salva-da-amico";
 import { trackFeature } from "@/lib/track";
 import { messaggioDomanda, NOME_MAX, NOTA_MAX, PER_TELEFONO, POSTO_NOME_MAX, chiLoDice, fonteLink, primoNome, raggruppa, type DomandaStato, type GruppoRisposte } from "@/lib/chiedi-amici";
@@ -17,6 +18,7 @@ export type MioPosto = { id: string; nome: string; tipo: string | null; zona: st
 const NAME_KEY = "mapetite.nome";
 const AGGIORNA_MS = 20_000;
 const campo = "min-h-12 w-full rounded-[14px] border border-border bg-surface px-4 text-[16px] font-sans text-text outline-none focus:border-brand";
+const subscribeNothing = () => () => {};
 const norm = (s: string) => s.toLocaleLowerCase("it").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniziale: DomandaStato; viewer: string | null; miei: MioPosto[]; giaMiei: string[] }) {
@@ -24,6 +26,8 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
   const gruppi = useMemo(() => raggruppa(stato.risposte), [stato.risposte]);
   const percorso = `/chiedi/${stato.codice}`;
   const chi = primoNome(stato.chi);
+  // Revisore 8/12: l'indirizzo intero già dopo il caricamento (anche per «copia link» o pressione lunga).
+  const origine = useSyncExternalStore(subscribeNothing, () => window.location.origin, () => "");
 
   useEffect(() => {
     const ogni = window.setInterval(async () => {
@@ -44,11 +48,24 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
     } catch { /* offline */ }
   };
 
+  const smetti = async () => {
+    try {
+      const res = await fetch(`/api/chiedi/${stato.codice}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seguaci: false }) });
+      if (res.ok) setStato((s) => ({ ...s, seguaci: false }));
+    } catch { /* offline: resta com'è */ }
+  };
+
   const n = stato.risposte.length;
+  // «Fate votare» (proposta 125, 8/12): i posti consigliati che sono su Mapetite diventano il voto del gruppo, senza
+  // riscrivere niente. Prima i più consigliati, a parità quelli arrivati prima (ordine delle card): mai per fama.
+  const daVotare: PostoDaMandare[] = gruppi
+    .flatMap((g, i) => (g.posto.id ? [{ g, i }] : []))
+    .sort((a, b) => b.g.voci.length - a.g.voci.length || a.i - b.i)
+    .map(({ g }) => ({ id: g.posto.id!, name: g.posto.nome, category: g.posto.categoria, address: g.posto.zona, lat: null, lng: null, verdict: g.posto.verdetto, photoRef: null, phone: null, websiteUri: null }));
   return (
     <main data-testid="domanda-pagina" className="mx-auto flex min-h-dvh max-w-md flex-col bg-bg pb-8">
       <header className="relative overflow-hidden rounded-b-[1.75rem] bg-brand px-5 pb-5 pt-5 text-white">
-        <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-accent/25" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-16 -right-10 h-36 w-36 rounded-full bg-accent/25" />
         <div className="relative flex items-center justify-between gap-3">
           {stato.sonoIo ? (
             <Link href="/chiedi" data-testid="domanda-mie" className="inline-flex min-h-10 items-center rounded-pill bg-white/10 px-3 font-display text-xs font-semibold">‹ Le tue domande</Link>
@@ -57,7 +74,8 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
               <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />Mapetite
             </Link>
           )}
-          {stato.sonoIo && (
+          {/* Revisore 8/12: senza risposte c'è già «Manda su WhatsApp» nel riquadro: niente doppione in alto. */}
+          {stato.sonoIo && stato.risposte.length > 0 && (
             <CondividiLink path={percorso} cosa="domanda" title="Mi consigli un posto?" text={messaggioDomanda(stato.testo, "").replace(/:\s*$/, ":")} label="Rimanda" testId="domanda-rimanda" className="!min-h-10 !border-white/20 !bg-white/10 !text-white" />
           )}
         </div>
@@ -65,6 +83,13 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
           {stato.sonoIo ? "La tua domanda" : chi ? `${chi} ti chiede un consiglio` : "Un amico ti chiede un consiglio"}
         </p>
         <h1 data-testid="domanda-testo" className="relative mt-1 font-title text-[1.45rem] font-semibold leading-snug">«{stato.testo}»</h1>
+        {/* Proposta 126 (revisore 8/12): il consenso si ritira da qui. */}
+        {stato.sonoIo && stato.seguaci && (
+          <p data-testid="domanda-seguaci" className="relative mt-2 flex items-center gap-2 text-sm font-sans text-white/80">
+            <span>La vedono anche i tuoi seguaci</span>
+            <button type="button" data-testid="domanda-seguaci-smetti" onClick={() => void smetti()} className="min-h-10 rounded-pill bg-white/10 px-3 font-display text-xs font-semibold text-white">Smetti</button>
+          </p>
+        )}
         {stato.sonoIo && (
           <p data-testid="domanda-conta" className="relative mt-2 text-sm font-sans text-white/80">
             {n === 0 ? "Ancora nessuna risposta" : n === 1 ? "1 risposta" : `${n} risposte`}{gruppi.length > 1 ? ` · ${gruppi.length} posti` : ""}
@@ -81,7 +106,7 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
           {/* Revisore 7/12 (secondo): l'indirizzo si costruisce al tocco; preparato sul server restava senza il sito. */}
           <a
             data-testid="domanda-whatsapp"
-            href={`https://wa.me/?text=${encodeURIComponent(messaggioDomanda(stato.testo, percorso))}`}
+            href={`https://wa.me/?text=${encodeURIComponent(messaggioDomanda(stato.testo, `${origine}${percorso}`))}`}
             onClick={(e) => { e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent(messaggioDomanda(stato.testo, `${window.location.origin}${percorso}`))}`; }}
             target="_blank"
             rel="noopener noreferrer"
@@ -94,9 +119,23 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
 
       {gruppi.length > 0 && (
         <section className="px-4 pt-5" aria-labelledby="consigli-titolo">
-          <h2 id="consigli-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
-            {stato.sonoIo ? "Ti consigliano" : "Consigli già arrivati"} · {gruppi.length}
-          </h2>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <h2 id="consigli-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+              {stato.sonoIo ? "Ti consigliano" : "Consigli già arrivati"} · {gruppi.length}
+            </h2>
+            {stato.sonoIo && daVotare.length >= 2 && (
+              <span data-testid="domanda-vota" className="shrink-0">
+                <MandaAlGruppo
+                  da="chiedi"
+                  etichetta="Fate votare"
+                  accediDa={percorso}
+                  toccoClass="inline-flex"
+                  pillolaClass="inline-flex min-h-10 items-center rounded-pill px-3.5 text-sm font-display"
+                  posti={daVotare}
+                />
+              </span>
+            )}
+          </div>
           <ul className="mt-2 flex flex-col gap-2.5">
             {gruppi.map((g) => <CardConsiglio key={g.chiave} g={g} viewer={viewer} giaMio={!!g.posto.id && giaMiei.includes(g.posto.id)} onTogli={togli} puoiTogliere={stato.sonoIo} />)}
           </ul>
@@ -307,6 +346,8 @@ function Consiglia({ stato, miei, onStato }: { stato: DomandaStato; miei: MioPos
 
       <label htmlFor="consiglia-nota" className="mt-4 block text-sm font-display font-semibold text-text">Perché? <span className="font-sans font-normal text-text-muted">(se vuoi)</span></label>
       <input id="consiglia-nota" data-testid="consiglia-nota" value={nota} onChange={(e) => setNota(e.target.value.slice(0, NOTA_MAX))} maxLength={NOTA_MAX} placeholder="Una riga, es. carbonara top" className={`${campo} mt-2`} />
+      {/* Revisore 8/12: chi risponde sa che nome e riga li vedono anche i seguaci di chi chiede. */}
+      {stato.seguaci && <p data-testid="consiglia-seguaci" className="mt-2 text-xs font-sans text-text-muted">La domanda la vedono anche i seguaci di {primoNome(stato.chi) ?? "chi chiede"}, con il tuo nome e la tua riga.</p>}
       {errore && <p role="alert" data-testid="consiglia-errore" className="mt-2 text-xs font-sans text-error">{errore}</p>}
       <button type="button" data-testid="consiglia-invia" onClick={() => void invia()} disabled={invio} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-pill bg-brand px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] disabled:opacity-60">
         {invio ? "Invio…" : "Consiglia"}
