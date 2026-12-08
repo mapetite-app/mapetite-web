@@ -46,6 +46,15 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
 
+## SESSIONE DI MARTEDÌ 8/12 (22:05, Immacolata) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 720 su 45.000 (2%). Esito della #255 («Li hai guardati», «Chiedi» leggero, «Isola Tiberina»): **VALIDATA**.
+- **Dato di produzione (lettura, nessun nome):** 46 posti nel catalogo, 1.402 verdetti in cache; solo 4 posti a Roma (0 a Milano) salvati da almeno 2 persone con verdetto. «Scoperti su Mapetite» richiedeva accesso e città nel profilo: in produzione non la vedeva quasi nessuno, e la home di chi arriva non aveva un posto vero.
+- **«Scoperti su Mapetite» per tutti (proposta 128):** anche senza accesso e senza città nel profilo. Il server prepara Roma e Milano, il telefono sceglie la città come «Per te» (ultima mappa, posizione già permessa, poi Roma) prima di disegnare. Stesse regole: 2+ persone, mai chi, verdetto sempre, ordine dai gusti e dai poco conosciuti. Zero Google.
+- **Minori di «Li hai guardati»:** la scheda riaperta senza verdetto lo legge dalla cache `place_synthesis` (una lettura Supabase, zero Google, zero AI) con «Vai per»; il verdetto resta poi sulla card in home. «Fai la tua mappa del gusto» ora chiude le file di posti invece di separarle.
+- **Revisore separato:** nessun difetto grave; voce 1 **8,6 APPROVATA**, voce 2 **8,5 APPROVATA** con una correzione prima del merge (a Milano si vedeva Roma per un attimo) → corretta, insieme all'invito spostato sotto «Scoperti». Minore lasciato: chi non è entrato costa 2 letture del database in più per ogni home (nessuna cache tra richieste); con i numeri di oggi è trascurabile.
+- **CEO chiude:** quinta sessione dell'8/12, niente ricerche web. Ricerche Google vere: 0.
+- **Prossima sessione (in ordine):** (0) `scripts/admin/segnalazioni-aperte.mjs`, `scripts/admin/mapbox-uso.mjs`; la prima del 9/12 fa le ricerche web del CEO. (1) Blocco 2 per chi è nuovo: con 4 posti «Scoperti» è corta; proposte del CEO per far salvare chi arriva (problema 49). (2) Cache breve di «Scoperti» per chi non è entrato, se le visite crescono.
+
 ## SESSIONE DI MARTEDÌ 8/12 (18:05, Immacolata) — CEO apre e chiude
 - **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 720 su 45.000 (2%). Esito della #254 («Chiedi» dentro Amici vuota, «Cerca» con la zona, «Ti hanno risposto» senza salto): **VALIDATA**.
 - **Dato di produzione (lettura, nessun nome):** 46 locali nel catalogo, 5 posti salvati da almeno 2 persone (quindi «Scoperti su Mapetite» per chi è nuovo è quasi sempre vuota), 198 schede aperte su 124 posti diversi contro 36 salvati. Chi è nuovo apre posti e non li salva: problema 49.
