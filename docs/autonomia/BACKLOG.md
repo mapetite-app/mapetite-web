@@ -46,6 +46,13 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
 
+## SESSIONE DI MARTEDÌ 8/12 (14:05, Immacolata) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 720 su 45.000 (2%). Esito della #253 («Ti hanno risposto» in home, «✓ Consigliato», «👥 seguaci»): **VALIDATA**.
+- **Riga vecchia corretta:** la voce (3) della sessione prima («Persone che potresti conoscere» per gusti in comune, proposta 109) era già fatta il 5/12 (`ordinaSuggeriti`: prima i piaciuti a entrambi, poi i posti in comune, mai i seguaci).
+- **Amici vuota (la pagina di tutti in produzione):** dentro il riquadro «Invita un amico», sotto «Manda il tuo link», una seconda strada: «Oppure chiedi dove andare: rispondono dal link, senza l'app» con «💬 Chiedi agli amici». La pillola in alto sparisce quando la pagina è vuota (niente doppione) e torna appena segui qualcuno.
+- **«Cerca» con la zona:** sulle risposte scritte a mano di «Chiedi agli amici», «Cerca» aggiunge al nome il quartiere o la città nominati nella domanda («Da Enzo» + «a Trastevere» → «Da Enzo Trastevere Roma»), così la ricerca non trova un omonimo altrove. Solo parole intere, niente se la domanda non nomina un posto.
+- **«Ti hanno risposto» senza salto:** il «già visto» sta anche in un cookie corto (ultime 10 domande): la card arriva già dal server e non sposta più «Per te» di ~70 px dopo il caricamento; sparisce anche dove il telefono non ha localStorage. Erano i due minori lasciati dal revisore delle 10:05.
+
 ## SESSIONE DI MARTEDÌ 8/12 (10:05, Immacolata) — CEO apre e chiude
 - **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 720 su 45.000 (2%). Esito della #252 («Chiedi agli amici» accesa, «Fate votare», «Ti hanno risposto», «Giulia chiede»): **VALIDATA**.
 - **Dato di produzione (lettura, nessun nome):** 7 utenti, 0 profili pubblici, 0 @nomi, 36 salvati di 4 persone; ultimo accesso 8/11, ultimo salvataggio 15/11. La chiave AI di prova risponde ancora «credit balance is too low» (DA-FARE 00). Le funzioni social costruite da 2/12 non si vedono finché nessuno rende pubblica la mappa (DA-FARE 16): «Chiedi agli amici» è l'unica che funziona da sola (le risposte arrivano senza account).
