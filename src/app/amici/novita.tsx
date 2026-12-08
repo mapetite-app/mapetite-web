@@ -28,7 +28,7 @@ export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; view
             // «Ti hanno risposto» (8/12): chi ha risposto alla mia domanda di «Chiedi agli amici»; il tocco apre le risposte.
             const d = n.domanda;
             const [primo] = d.nomi;
-            const altri = d.nomi.length - 1; // persone, non risposte (una persona può consigliare 3 posti)
+            const altri = d.persone - 1; // persone (per telefono), non risposte: una persona può consigliare 3 posti
             return (
               <li key={`r-${d.codice}`} data-testid="novita" data-tipo="risposta" className="border-b border-[#eef0f0] last:border-b-0">
                 <Link href={`/chiedi/${d.codice}`} className="flex items-center gap-3 px-3.5 py-3 active:bg-[#f6f7f7]">

@@ -17,7 +17,7 @@ export type Novita =
   // «Ti hanno risposto» (8/12): una domanda di «Chiedi agli amici» con risposte (chi risponde può non avere l'app).
   | { tipo: "risposta"; quando: string; domanda: DomandaConRisposte };
 
-export type DomandaConRisposte = { codice: string; testo: string; risposte: number; ultima: string | null; nomi: string[] };
+export type DomandaConRisposte = { codice: string; testo: string; risposte: number; ultima: string | null; nomi: string[]; persone: number };
 
 export function trovaNovita(persone: PersonaMia[], attivita: PublicSaved[], mieiTag: Record<string, string[]>, now = new Date(), domande: DomandaConRisposte[] = []): Novita[] {
   const dal = new Date(now.getTime() - GIORNI * 86_400_000).toISOString();

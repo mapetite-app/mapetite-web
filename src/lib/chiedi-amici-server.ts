@@ -60,20 +60,21 @@ export async function creaDomanda(utente: string, testo: string, nomeFinto?: str
   return data ? codice : "troppe";
 }
 
-export type MiaDomanda = { codice: string; testo: string; creata: string; risposte: number; ultima: string | null; nomi: string[] };
+export type MiaDomanda = { codice: string; testo: string; creata: string; risposte: number; ultima: string | null; nomi: string[]; persone: number };
 
 /** Le domande che ho fatto (ultimi 30 giorni), con quante risposte, l'ora dell'ultima e i nomi di chi ha risposto
  *  (dal più recente, senza doppioni): servono a «Novità per te» in Amici (8/12). */
 export async function mieDomande(utente: string, now = new Date()): Promise<MiaDomanda[]> {
-  const riassunto = (righe: { nome: string; creata: string }[]) => {
+  // Persone contate per telefono (revisore 8/12: «Luca Bianchi» e «Luca Neri» sono due persone, non una).
+  const riassunto = (righe: { nome: string; creata: string; chi: string }[]) => {
     const ord = [...righe].sort((a, b) => b.creata.localeCompare(a.creata));
     const nomi = [...new Set(ord.map((r) => primoNome(r.nome)).filter((x): x is string => !!x))];
-    return { risposte: righe.length, ultima: ord[0]?.creata ?? null, nomi };
+    return { risposte: righe.length, ultima: ord[0]?.creata ?? null, nomi, persone: new Set(righe.map((r) => r.chi)).size };
   };
   if (dev()) {
     return [...finte().values()].filter((d) => d.creatoDa === utente && !scaduta(d.creata, now))
       .sort((a, b) => b.creata.localeCompare(a.creata)).slice(0, 10)
-      .map((d) => ({ codice: d.codice, testo: d.testo, creata: d.creata, ...riassunto(d.risposte) }));
+      .map((d) => ({ codice: d.codice, testo: d.testo, creata: d.creata, ...riassunto(d.risposte.map((r) => ({ nome: r.nome, creata: r.creata, chi: r.rispondente }))) }));
   }
   const admin = createAdminClient();
   const { data, error } = await admin.from("domande_amici").select("id, codice, testo, created_at")
@@ -82,11 +83,11 @@ export async function mieDomande(utente: string, now = new Date()): Promise<MiaD
   if (error) { console.error(`[chiedi] mie domande ${error.code ?? ""} ${error.message}`); return []; }
   const righe = (data ?? []) as { id: string; codice: string; testo: string; created_at: string }[];
   if (righe.length === 0) return [];
-  const { data: r } = await admin.from("domande_risposte").select("domanda_id, nome, created_at").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
-  const per = new Map<string, { nome: string; creata: string }[]>();
-  for (const x of (r ?? []) as { domanda_id: string; nome: string; created_at: string }[]) {
+  const { data: r } = await admin.from("domande_risposte").select("domanda_id, rispondente, nome, created_at").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
+  const per = new Map<string, { nome: string; creata: string; chi: string }[]>();
+  for (const x of (r ?? []) as { domanda_id: string; rispondente: string; nome: string; created_at: string }[]) {
     const l = per.get(x.domanda_id) ?? [];
-    l.push({ nome: x.nome, creata: x.created_at });
+    l.push({ nome: x.nome, creata: x.created_at, chi: x.rispondente });
     per.set(x.domanda_id, l);
   }
   return righe.map((x) => ({ codice: x.codice, testo: x.testo, creata: x.created_at, ...riassunto(per.get(x.id) ?? []) }));

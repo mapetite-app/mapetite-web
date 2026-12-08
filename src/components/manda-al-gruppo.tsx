@@ -100,7 +100,7 @@ export default function MandaAlGruppo({ posti: tutti, toccoClass, pillolaClass, 
       <div className="relative w-full max-w-md rounded-t-[1.75rem] bg-bg px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 shadow-float">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="manda-gruppo-titolo" className="font-title text-xl font-semibold text-brand">Manda al gruppo</h2>
+            <h2 id="manda-gruppo-titolo" className="font-title text-xl font-semibold text-brand">{etichetta}</h2>
             <p className="mt-0.5 text-sm font-sans text-text-muted">Votano con un tocco, senza app.</p>
           </div>
           <button type="button" onClick={() => setAperto(false)} aria-label="Chiudi" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text-muted active:bg-surface">

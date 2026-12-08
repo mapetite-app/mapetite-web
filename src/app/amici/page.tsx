@@ -81,11 +81,14 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
   // Revisore 5/12: letto insieme agli amici, non dopo.
   // «Novità» (5/12 notte): le persone si leggono sempre (anche chi non segue nessuno può avere nuovi seguaci), più i
   // miei tag per incrociare i posti degli amici con i miei Da provare e provati.
-  const [amici, persone, mieiTag] = feed.stato === "in-arrivo"
-    ? [[], [], {} as Record<string, string[]>]
-    : await Promise.all([loadAmici(), loadMiePersone().then((x) => x ?? []), feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>)]);
-  // «Ti hanno risposto» (8/12): le risposte alle mie domande di «Chiedi agli amici» in cima a Novità.
-  const mieDomandeAmici = chiedi && feed.stato !== "in-arrivo" ? await mieDomande(viewer).catch(() => []) : [];
+  // «Ti hanno risposto» (8/12): le risposte alle mie domande di «Chiedi agli amici» in cima a Novità (letta insieme).
+  const [amici, persone, mieiTag, mieDomandeAmici] = feed.stato === "in-arrivo"
+    ? [[], [], {} as Record<string, string[]>, []]
+    : await Promise.all([
+      loadAmici(), loadMiePersone().then((x) => x ?? []),
+      feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>),
+      chiedi ? mieDomande(viewer).catch(() => []) : Promise.resolve([]),
+    ]);
   const novita = feed.stato === "in-arrivo" ? [] : trovaNovita(persone, feed.attivita, mieiTag, new Date(), mieDomandeAmici);
   const giaInNovita = righeInNovita(novita);
   const attivitaFeed = feed.stato === "in-arrivo" ? [] : feed.attivita.filter((s) => !giaInNovita.has(`${s.user_id}|${s.place_id}`));
