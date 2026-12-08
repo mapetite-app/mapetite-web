@@ -108,6 +108,7 @@ export type DomandaStato = {
   risposte: Risposta[];
   piena: boolean;
   mieRisposte: number;
+  seguaci: boolean; // proposta 126: la domanda è visibile a chi segue chi ha chiesto (detto solo a chi ha chiesto)
 };
 
 export type GruppoRisposte = { chiave: string; posto: RispostaPosto; link: string | null; voci: { id: string; nome: string; nota: string | null; mia: boolean }[]; mia: boolean };

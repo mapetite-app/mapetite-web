@@ -15323,6 +15323,16 @@ if (fakeUser) {
     await gp.getByTestId("chiedi-seguaci-fatto").waitFor({ timeout: 4000 }).catch(() => {});
     ok(await gp.getByTestId("chiedi-seguaci-fatto").isVisible().catch(() => false), "giulia chiede: dopo il tocco «La vede anche chi ti segue, in Amici»");
     await gp.screenshot({ path: `${OUT}/chiedi-seguaci.png`, caret: "initial" });
+    await gp.getByTestId("chiedi-seguaci-annulla").click().catch(() => {});
+    await gp.getByTestId("chiedi-seguaci").waitFor({ timeout: 4000 }).catch(() => {});
+    ok(await gp.getByTestId("chiedi-seguaci").isVisible().catch(() => false), "giulia chiede (revisore 8/12): «Annulla» ritira il consenso");
+    // Revisore 8/12: con la mappa privata Amici non la mostrerebbe a nessuno → niente proposta.
+    await gs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], seguaci: 3, mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
+    await gp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
+    await gp.getByTestId("chiedi-testo").fill("Pizza a Monti stasera?");
+    await gp.getByTestId("chiedi-crea").click();
+    await gp.getByTestId("chiedi-pronta").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(await gp.getByTestId("chiedi-pronta").isVisible() && (await gp.getByTestId("chiedi-seguaci").count()) === 0, "giulia chiede (revisore 8/12): con la mappa privata niente «Falla vedere» (sarebbe una promessa falsa)");
     await gs.close(); }
   { const A2 = "00000000-0000-4000-8000-0000000000a2";
     const ga = await browser.newContext(); await ga.addCookies([{ name: "e2e_chiedi_altro", value: "1", url: BASE }]);
@@ -15335,15 +15345,18 @@ if (fakeUser) {
     await fs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify(gsoc)), url: BASE }]);
     const fp = await fs.newPage(); fp.on("pageerror", (e) => cerr.push(e.message));
     await fp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
-    ok((await fp.getByTestId("amici-domanda").count()) === 0, "giulia chiede: senza il consenso di Giulia la domanda non è nel feed");
+    ok((await fp.locator(`a[href="/chiedi/${codG}"]`).count()) === 0, "giulia chiede: senza il consenso di Giulia la domanda non è nel feed");
     const r = await ga.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: true } });
     ok(r.ok(), `giulia chiede: Giulia la mostra ai seguaci (${r.status()})`);
     await fp.reload({ waitUntil: "networkidle" });
-    { const c = fp.getByTestId("amici-domanda").first(); const t = (await c.textContent().catch(() => "")) ?? "";
-      ok(t.includes("Giulia chiede") && t.includes("Testaccio") && (await c.getByTestId("amici-domanda-rispondi").getAttribute("href").catch(() => "")) === `/chiedi/${codG}`, `giulia chiede: in Amici «Giulia chiede» con la domanda e «Consiglia un posto» (${t.slice(0, 80)})`); }
+    { const c = fp.locator(`[data-testid="amici-domanda"]:has(a[href="/chiedi/${codG}"])`); const t = (await c.textContent().catch(() => "")) ?? "";
+      ok(t.includes("Giulia chiede") && t.includes("Testaccio") && ((await c.getByTestId("amici-domanda-rispondi").textContent().catch(() => "")) ?? "").trim() === "Consiglia", `giulia chiede: in Amici «Giulia chiede» con la domanda e «Consiglia» (${t.slice(0, 80)})`); }
     await fp.getByTestId("amici-domande").scrollIntoViewIfNeeded().catch(() => {});
     await fp.screenshot({ path: `${OUT}/amici-giulia-chiede.png`, caret: "initial" });
     { const w = await fp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `giulia chiede: Amici senza scorrimento orizzontale (${w}px)`); }
+    const off = await ga.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: false } });
+    await fp.reload({ waitUntil: "networkidle" });
+    ok(off.ok() && (await fp.locator(`a[href="/chiedi/${codG}"]`).count()) === 0, "giulia chiede (revisore 8/12): ritirato il consenso, la domanda esce dal feed");
     await ga.close(); await fs.close(); }
   ok(cerr.length === 0, `chiedi agli amici: nessun errore nella pagina (${cerr.join(" | ").slice(0, 200)})`);
   await cc.close(); await an.close(); await ac2.close();

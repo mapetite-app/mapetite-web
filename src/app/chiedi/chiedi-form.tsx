@@ -47,12 +47,12 @@ export default function ChiediForm({ seguaci = 0 }: { seguaci?: number }) {
   if (codice) {
     const url = `${window.location.origin}/chiedi/${codice}`;
     const msg = messaggioDomanda(pulito, url);
-    const aiSeguaciOn = async () => {
+    const aiSeguaciOn = async (on: boolean) => {
       setAiSeguaci("invio");
       try {
-        const res = await fetch(`/api/chiedi/${codice}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seguaci: true }) });
-        setAiSeguaci(res.ok ? "si" : "errore");
-        if (res.ok) trackFeature("chiedi_amici", { stato: "seguaci" });
+        const res = await fetch(`/api/chiedi/${codice}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seguaci: on }) });
+        setAiSeguaci(res.ok ? (on ? "si" : "no") : "errore");
+        if (res.ok) trackFeature("chiedi_amici", { stato: on ? "seguaci" : "seguaci_no" });
       } catch { setAiSeguaci("errore"); }
     };
     const copia = async () => {
@@ -85,11 +85,16 @@ export default function ChiediForm({ seguaci = 0 }: { seguaci?: number }) {
           <div className="mt-2 border-t border-[#eef0f0] pt-2">
             {aiSeguaci === "si" ? (
               <p data-testid="chiedi-seguaci-fatto" className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-sans text-text-muted">
-                <Check size={15} aria-hidden className="shrink-0 text-brand" /> La vede anche chi ti segue, in Amici
+                <Check size={15} aria-hidden className="shrink-0 text-brand" /> <span className="min-w-0 flex-1">La vede anche chi ti segue, in Amici</span>
+                <button type="button" data-testid="chiedi-seguaci-annulla" onClick={() => void aiSeguaciOn(false)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">Annulla</button>
               </p>
             ) : (
-              <button type="button" data-testid="chiedi-seguaci" onClick={() => void aiSeguaciOn()} disabled={aiSeguaci === "invio"} className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-display font-semibold text-brand disabled:opacity-60">
-                <Users size={15} aria-hidden /> {seguaci === 1 ? "Falla vedere anche a chi ti segue" : `Falla vedere ai tuoi ${seguaci} seguaci`}
+              <button type="button" data-testid="chiedi-seguaci" onClick={() => void aiSeguaciOn(true)} disabled={aiSeguaci === "invio"} className="flex min-h-11 w-full items-start gap-1.5 px-1 py-2 text-left disabled:opacity-60">
+                <Users size={15} aria-hidden className="mt-0.5 shrink-0 text-brand" />
+                <span>
+                  <span className="block text-sm font-display font-semibold text-brand">{seguaci === 1 ? "Falla vedere anche a chi ti segue" : `Falla vedere ai tuoi ${seguaci} seguaci`}</span>
+                  <span className="block text-xs font-sans text-text-muted">In Amici, per 7 giorni. Vedranno anche le risposte.</span>
+                </span>
               </button>
             )}
             {aiSeguaci === "errore" && <p role="alert" className="mt-1 text-xs font-sans text-error">Non ci sono riuscito: riprova.</p>}

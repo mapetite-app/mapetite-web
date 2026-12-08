@@ -94,14 +94,14 @@ export async function mieDomande(utente: string, now = new Date()): Promise<MiaD
 }
 
 /** Proposta 126 (8/12): chi ha chiesto fa vedere la domanda anche a chi lo segue (consenso esplicito, solo sue). */
-export async function mostraAiSeguaci(codice: string, utente: string): Promise<boolean> {
+export async function mostraAiSeguaci(codice: string, utente: string, on: boolean): Promise<boolean> {
   if (dev()) {
     const d = finte().get(codice);
     if (!d || d.creatoDa !== utente) return false;
-    d.seguaci = true;
+    d.seguaci = on;
     return true;
   }
-  const { data, error } = await createAdminClient().from("domande_amici").update({ visibile_seguaci: true })
+  const { data, error } = await createAdminClient().from("domande_amici").update({ visibile_seguaci: on })
     .eq("codice", codice).eq("creato_da", utente).select("id");
   if (error) { console.error(`[chiedi] seguaci ${error.code ?? ""} ${error.message}`); return false; }
   return (data ?? []).length > 0;
@@ -114,15 +114,22 @@ export async function domandeDeiSeguiti(seguiti: string[], now = new Date()): Pr
   if (seguiti.length === 0) return [];
   const dal = new Date(now.getTime() - DOMANDE_SEGUITI_GIORNI * 86_400_000).toISOString();
   if (dev()) {
-    return [...finte().values()].filter((d) => d.seguaci && seguiti.includes(d.creatoDa) && d.creata >= dal)
+    return [...finte().values()].filter((d) => d.seguaci && seguiti.includes(d.creatoDa) && d.creata >= dal && d.risposte.length < MAX_RISPOSTE)
       .sort((a, b) => b.creata.localeCompare(a.creata)).slice(0, 3)
       .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creatoDa, creata: d.creata }));
   }
-  const { data, error } = await createAdminClient().from("domande_amici").select("codice, testo, creato_da, created_at")
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("domande_amici").select("id, codice, testo, creato_da, created_at")
     .in("creato_da", seguiti.slice(0, 500)).eq("visibile_seguaci", true).gte("created_at", dal)
-    .order("created_at", { ascending: false }).limit(3);
+    .order("created_at", { ascending: false }).limit(10);
   if (error) { console.error(`[chiedi] domande dei seguiti ${error.code ?? ""} ${error.message}`); return []; }
-  return ((data ?? []) as { codice: string; testo: string; creato_da: string; created_at: string }[])
+  const righe = (data ?? []) as { id: string; codice: string; testo: string; creato_da: string; created_at: string }[];
+  if (righe.length === 0) return [];
+  // Revisore 8/12: una domanda piena non si propone più («Consiglia un posto» non funzionerebbe).
+  const { data: r } = await admin.from("domande_risposte").select("domanda_id").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
+  const conta = new Map<string, number>();
+  for (const x of (r ?? []) as { domanda_id: string }[]) conta.set(x.domanda_id, (conta.get(x.domanda_id) ?? 0) + 1);
+  return righe.filter((d) => (conta.get(d.id) ?? 0) < MAX_RISPOSTE).slice(0, 3)
     .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creato_da, creata: d.created_at }));
 }
 
@@ -132,10 +139,10 @@ export async function leggiDomanda(codice: string, viewer: string | null, rispon
     const d = finte().get(codice);
     if (!d || scaduta(d.creata, now)) return null;
     const risposte = d.risposte.map((r) => ({ id: r.id, nome: r.nome, posto: r.posto, link: r.link, nota: r.nota, creata: r.creata, mia: !!rispondente && r.rispondente === rispondente }));
-    return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creatoDa, creata: d.creata, risposte, piena: risposte.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length };
+    return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creatoDa, creata: d.creata, risposte, piena: risposte.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length, seguaci: viewer === d.creatoDa && !!d.seguaci };
   }
   const admin = createAdminClient();
-  const { data: d, error } = await admin.from("domande_amici").select("id, creato_da, nome, testo, created_at").eq("codice", codice).maybeSingle<{ id: string; creato_da: string; nome: string | null; testo: string; created_at: string }>();
+  const { data: d, error } = await admin.from("domande_amici").select("id, creato_da, nome, testo, created_at, visibile_seguaci").eq("codice", codice).maybeSingle<{ id: string; creato_da: string; nome: string | null; testo: string; created_at: string; visibile_seguaci: boolean | null }>();
   if (error) { console.error(`[chiedi] lettura ${error.code ?? ""} ${error.message}`); return "errore"; }
   if (!d || scaduta(d.created_at, now)) return null;
   const { data: righe, error: rErr } = await admin.from("domande_risposte").select("id, rispondente, nome, posto, posto_nome, link, nota, created_at")
@@ -164,7 +171,7 @@ export async function leggiDomanda(codice: string, viewer: string | null, rispon
       : r.posto_nome ? { id: null, gid: null, nome: r.posto_nome, categoria: null, zona: null, verdetto: null } : null;
     return posto ? [{ id: r.id, nome: r.nome, posto, link: r.link, nota: r.nota, creata: r.created_at, mia: !!rispondente && r.rispondente === rispondente }] : [];
   });
-  return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creato_da, creata: d.created_at, risposte, piena: rr.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length };
+  return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creato_da, creata: d.created_at, risposte, piena: rr.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length, seguaci: viewer === d.creato_da && !!d.visibile_seguaci };
 }
 
 export type EsitoRisposta = "ok" | "nessuno" | "piena" | "troppe" | "doppia" | "posto" | "errore";

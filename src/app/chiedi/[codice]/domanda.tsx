@@ -48,6 +48,13 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
     } catch { /* offline */ }
   };
 
+  const smetti = async () => {
+    try {
+      const res = await fetch(`/api/chiedi/${stato.codice}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seguaci: false }) });
+      if (res.ok) setStato((s) => ({ ...s, seguaci: false }));
+    } catch { /* offline: resta com'è */ }
+  };
+
   const n = stato.risposte.length;
   // «Fate votare» (proposta 125, 8/12): i posti consigliati che sono su Mapetite diventano il voto del gruppo, senza
   // riscrivere niente. Prima i più consigliati, a parità quelli arrivati prima (ordine delle card): mai per fama.
@@ -76,6 +83,13 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
           {stato.sonoIo ? "La tua domanda" : chi ? `${chi} ti chiede un consiglio` : "Un amico ti chiede un consiglio"}
         </p>
         <h1 data-testid="domanda-testo" className="relative mt-1 font-title text-[1.45rem] font-semibold leading-snug">«{stato.testo}»</h1>
+        {/* Proposta 126 (revisore 8/12): il consenso si ritira da qui. */}
+        {stato.sonoIo && stato.seguaci && (
+          <p data-testid="domanda-seguaci" className="relative mt-2 flex items-center gap-2 text-sm font-sans text-white/80">
+            <span>La vedono anche i tuoi seguaci</span>
+            <button type="button" data-testid="domanda-seguaci-smetti" onClick={() => void smetti()} className="min-h-10 rounded-pill bg-white/10 px-3 font-display text-xs font-semibold text-white">Smetti</button>
+          </p>
+        )}
         {stato.sonoIo && (
           <p data-testid="domanda-conta" className="relative mt-2 text-sm font-sans text-white/80">
             {n === 0 ? "Ancora nessuna risposta" : n === 1 ? "1 risposta" : `${n} risposte`}{gruppi.length > 1 ? ` · ${gruppi.length} posti` : ""}

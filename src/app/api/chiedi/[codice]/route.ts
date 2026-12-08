@@ -86,15 +86,15 @@ export async function DELETE(request: Request, { params }: Ctx) {
   return NextResponse.json(stato && stato !== "errore" ? stato : { ok: true }, { headers: NO_STORE });
 }
 
-// Proposta 126 (8/12): «Mostrala anche a chi ti segue». Solo chi ha chiesto, solo per accenderla (consenso esplicito).
+// Proposta 126 (8/12): «Falla vedere anche a chi ti segue» (true) o «Smetti» (false). Solo chi ha chiesto.
 export async function PATCH(request: Request, { params }: Ctx) {
   const { codice } = await params;
   const body = (await request.json().catch(() => null)) as { seguaci?: unknown } | null;
-  if (!CODICE_RE.test(codice) || body?.seguaci !== true) return err(400, "Richiesta non valida.");
+  if (!CODICE_RE.test(codice) || typeof body?.seguaci !== "boolean") return err(400, "Richiesta non valida.");
   // Giro: "e2e_chiedi_altro" agisce come l'altro utente che ha creato la domanda.
   const io = process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER && (await cookies()).get("e2e_chiedi_altro")
     ? "00000000-0000-4000-8000-0000000000a2" : await viewer();
   if (!io) return err(401, "Accedi per farlo.");
-  if (!(await mostraAiSeguaci(codice, io))) return err(404, "Domanda non trovata.");
-  return NextResponse.json({ ok: true, seguaci: true }, { headers: NO_STORE });
+  if (!(await mostraAiSeguaci(codice, io, body.seguaci))) return err(404, "Domanda non trovata.");
+  return NextResponse.json({ ok: true, seguaci: body.seguaci }, { headers: NO_STORE });
 }
