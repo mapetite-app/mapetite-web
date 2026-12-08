@@ -15325,7 +15325,7 @@ if (fakeUser) {
     await gp.screenshot({ path: `${OUT}/chiedi-seguaci.png`, caret: "initial" });
     await gp.getByTestId("chiedi-seguaci-annulla").click().catch(() => {});
     await gp.getByTestId("chiedi-seguaci").waitFor({ timeout: 4000 }).catch(() => {});
-    ok(await gp.getByTestId("chiedi-seguaci").isVisible().catch(() => false), "giulia chiede (revisore 8/12): «Annulla» ritira il consenso");
+    ok(await gp.getByTestId("chiedi-seguaci").isVisible().catch(() => false), "giulia chiede (revisore 8/12): «Smetti» ritira il consenso");
     // Revisore 8/12: con la mappa privata Amici non la mostrerebbe a nessuno → niente proposta.
     await gs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], seguaci: 3, mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
     await gp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });

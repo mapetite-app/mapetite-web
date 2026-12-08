@@ -86,7 +86,7 @@ export default function ChiediForm({ seguaci = 0 }: { seguaci?: number }) {
             {aiSeguaci === "si" ? (
               <p data-testid="chiedi-seguaci-fatto" className="flex min-h-11 items-center gap-1.5 px-1 text-sm font-sans text-text-muted">
                 <Check size={15} aria-hidden className="shrink-0 text-brand" /> <span className="min-w-0 flex-1">La vede anche chi ti segue, in Amici</span>
-                <button type="button" data-testid="chiedi-seguaci-annulla" onClick={() => void aiSeguaciOn(false)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">Annulla</button>
+                <button type="button" data-testid="chiedi-seguaci-annulla" onClick={() => void aiSeguaciOn(false)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">Smetti</button>
               </p>
             ) : (
               <button type="button" data-testid="chiedi-seguaci" onClick={() => void aiSeguaciOn(true)} disabled={aiSeguaci === "invio"} className="flex min-h-11 w-full items-start gap-1.5 px-1 py-2 text-left disabled:opacity-60">

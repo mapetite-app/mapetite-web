@@ -108,6 +108,8 @@ export async function mostraAiSeguaci(codice: string, utente: string, on: boolea
 }
 
 export const DOMANDE_SEGUITI_GIORNI = 7;
+// Revisore 8/12: una domanda per persona (la più recente), così una persona sola non riempie la sezione.
+const unaPerPersona = <T,>(chi: (x: T) => string) => { const visti = new Set<string>(); return (x: T) => (visti.has(chi(x)) ? false : (visti.add(chi(x)), true)); };
 export type DomandaSeguito = { codice: string; testo: string; chi: string; creata: string };
 /** Le domande delle persone che seguo, fatte vedere ai seguaci negli ultimi 7 giorni (le più recenti, max 3). */
 export async function domandeDeiSeguiti(seguiti: string[], now = new Date()): Promise<DomandaSeguito[]> {
@@ -115,7 +117,7 @@ export async function domandeDeiSeguiti(seguiti: string[], now = new Date()): Pr
   const dal = new Date(now.getTime() - DOMANDE_SEGUITI_GIORNI * 86_400_000).toISOString();
   if (dev()) {
     return [...finte().values()].filter((d) => d.seguaci && seguiti.includes(d.creatoDa) && d.creata >= dal && d.risposte.length < MAX_RISPOSTE)
-      .sort((a, b) => b.creata.localeCompare(a.creata)).slice(0, 3)
+      .sort((a, b) => b.creata.localeCompare(a.creata)).filter(unaPerPersona((d) => d.creatoDa)).slice(0, 3)
       .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creatoDa, creata: d.creata }));
   }
   const admin = createAdminClient();
@@ -129,7 +131,7 @@ export async function domandeDeiSeguiti(seguiti: string[], now = new Date()): Pr
   const { data: r } = await admin.from("domande_risposte").select("domanda_id").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
   const conta = new Map<string, number>();
   for (const x of (r ?? []) as { domanda_id: string }[]) conta.set(x.domanda_id, (conta.get(x.domanda_id) ?? 0) + 1);
-  return righe.filter((d) => (conta.get(d.id) ?? 0) < MAX_RISPOSTE).slice(0, 3)
+  return righe.filter((d) => (conta.get(d.id) ?? 0) < MAX_RISPOSTE).filter(unaPerPersona((d) => d.creato_da)).slice(0, 3)
     .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creato_da, creata: d.created_at }));
 }
 
@@ -139,7 +141,7 @@ export async function leggiDomanda(codice: string, viewer: string | null, rispon
     const d = finte().get(codice);
     if (!d || scaduta(d.creata, now)) return null;
     const risposte = d.risposte.map((r) => ({ id: r.id, nome: r.nome, posto: r.posto, link: r.link, nota: r.nota, creata: r.creata, mia: !!rispondente && r.rispondente === rispondente }));
-    return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creatoDa, creata: d.creata, risposte, piena: risposte.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length, seguaci: viewer === d.creatoDa && !!d.seguaci };
+    return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creatoDa, creata: d.creata, risposte, piena: risposte.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length, seguaci: !!d.seguaci };
   }
   const admin = createAdminClient();
   const { data: d, error } = await admin.from("domande_amici").select("id, creato_da, nome, testo, created_at, visibile_seguaci").eq("codice", codice).maybeSingle<{ id: string; creato_da: string; nome: string | null; testo: string; created_at: string; visibile_seguaci: boolean | null }>();
@@ -171,7 +173,7 @@ export async function leggiDomanda(codice: string, viewer: string | null, rispon
       : r.posto_nome ? { id: null, gid: null, nome: r.posto_nome, categoria: null, zona: null, verdetto: null } : null;
     return posto ? [{ id: r.id, nome: r.nome, posto, link: r.link, nota: r.nota, creata: r.created_at, mia: !!rispondente && r.rispondente === rispondente }] : [];
   });
-  return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creato_da, creata: d.created_at, risposte, piena: rr.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length, seguaci: viewer === d.creato_da && !!d.visibile_seguaci };
+  return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creato_da, creata: d.created_at, risposte, piena: rr.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length, seguaci: !!d.visibile_seguaci };
 }
 
 export type EsitoRisposta = "ok" | "nessuno" | "piena" | "troppe" | "doppia" | "posto" | "errore";

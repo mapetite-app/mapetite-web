@@ -23,8 +23,10 @@ export default function DomandeSeguiti({ domande, seguiti }: { domande: DomandaS
             <div className="flex items-center gap-3 px-3.5 py-3">
               <Avatar person={p} size={40} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12px] text-text-muted">
-                  <b className="font-semibold text-text">{personName(p).split(/\s+/)[0]}</b> chiede · <span suppressHydrationWarning>{whenLabel(d.creata)}</span>
+                {/* Revisore 8/12: a 320 px si taglia il nome, mai la data. */}
+                <span className="flex min-w-0 text-[12px] text-text-muted">
+                  <b className="min-w-0 truncate font-semibold text-text">{personName(p).split(/\s+/)[0]}</b>
+                  <span className="shrink-0 whitespace-pre"> chiede · <span suppressHydrationWarning>{whenLabel(d.creata)}</span></span>
                 </span>
                 <span data-testid="amici-domanda-testo" className="mt-0.5 line-clamp-2 block text-[14px] leading-snug text-text">«{d.testo}»</span>
               </span>

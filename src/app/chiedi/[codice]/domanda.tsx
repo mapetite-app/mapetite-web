@@ -346,6 +346,8 @@ function Consiglia({ stato, miei, onStato }: { stato: DomandaStato; miei: MioPos
 
       <label htmlFor="consiglia-nota" className="mt-4 block text-sm font-display font-semibold text-text">Perché? <span className="font-sans font-normal text-text-muted">(se vuoi)</span></label>
       <input id="consiglia-nota" data-testid="consiglia-nota" value={nota} onChange={(e) => setNota(e.target.value.slice(0, NOTA_MAX))} maxLength={NOTA_MAX} placeholder="Una riga, es. carbonara top" className={`${campo} mt-2`} />
+      {/* Revisore 8/12: chi risponde sa che nome e riga li vedono anche i seguaci di chi chiede. */}
+      {stato.seguaci && <p data-testid="consiglia-seguaci" className="mt-2 text-xs font-sans text-text-muted">La domanda la vedono anche i seguaci di {primoNome(stato.chi) ?? "chi chiede"}, con il tuo nome e la tua riga.</p>}
       {errore && <p role="alert" data-testid="consiglia-errore" className="mt-2 text-xs font-sans text-error">{errore}</p>}
       <button type="button" data-testid="consiglia-invia" onClick={() => void invia()} disabled={invio} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-pill bg-brand px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] disabled:opacity-60">
         {invio ? "Invio…" : "Consiglia"}
