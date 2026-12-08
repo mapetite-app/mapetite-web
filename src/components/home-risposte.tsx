@@ -4,16 +4,17 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
 import TracciaFunzione from "@/components/traccia-funzione";
-import { ascoltaVisto, risposteNuove } from "@/lib/chiedi-visto";
+import { ascoltaVisto, primaNuova } from "@/lib/chiedi-visto";
 
 export type RisposteHome = { codice: string; testo: string; ultima: string; nomi: string[]; persone: number; risposte: number };
 
 // «Ti hanno risposto» in home (8/12): la domanda di «Chiedi agli amici» con risposte arrivate dopo l'ultima volta
 // che le hai aperte (su questo telefono). Una card sola, la più recente; il tocco apre le risposte. Zero Google.
-// Sul server non si mostra (il «già visto» sta nel telefono): compare subito dopo il caricamento.
-export default function HomeRisposte({ domande }: { domande: RisposteHome[] }) {
+// Il server sceglie la card dal cookie del «già visto» (`iniziale`), così non compare dopo il caricamento spostando
+// la home; poi vale il telefono (cookie e localStorage, vince l'apertura più recente).
+export default function HomeRisposte({ domande, iniziale }: { domande: RisposteHome[]; iniziale: string | null }) {
   // Il codice (una stringa) come istantanea: stabile tra una lettura e l'altra, come vuole useSyncExternalStore.
-  const codice = useSyncExternalStore(ascoltaVisto, () => domande.find((x) => risposteNuove(x.codice, x.ultima))?.codice ?? null, () => null);
+  const codice = useSyncExternalStore(ascoltaVisto, () => primaNuova(domande), () => iniziale);
   const d = domande.find((x) => x.codice === codice);
   if (!d) return null;
   const [primo] = d.nomi;

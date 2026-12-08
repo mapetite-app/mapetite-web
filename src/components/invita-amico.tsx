@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Link2 } from "lucide-react";
 import CondividiLink from "@/components/condividi-link";
 import NomePerInvito from "@/components/nome-per-invito";
@@ -54,9 +55,9 @@ export default function InvitaAmico({ userId, handle, codice = null, vuoto = fal
         {chiedi && (
           <div data-testid="invita-amico-chiedi-box" className="relative mt-4 border-t border-white/15 pt-4">
             <p className="text-[13px] font-sans text-white/75">Oppure chiedi dove andare: rispondono dal link, senza l&apos;app.</p>
-            <a href="/chiedi" data-testid="invita-amico-chiedi" className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-white/40 px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] transition-transform duration-150">
+            <Link href="/chiedi" data-testid="invita-amico-chiedi" className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-white/40 px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] transition-transform duration-150">
               <span aria-hidden>💬</span> Chiedi agli amici
-            </a>
+            </Link>
           </div>
         )}
         {privato && (

@@ -176,3 +176,36 @@ export function cercaConZona(nome: string, domanda: string, zone: { nome: string
   const parti = luogo.split(" ").filter((p) => !n.includes(` ${norm(p)} `));
   return parti.length ? `${nome} ${parti.join(" ")}` : nome;
 }
+
+// «Ti hanno risposto» in home (8/12, minori del revisore): il «già visto» delle domande anche in un cookie corto, così
+// il server disegna subito la card giusta (prima compariva dopo il caricamento e spostava la home di ~70 px) e la card
+// sparisce anche dove il telefono non ha localStorage. Formato: «codice:secondi in base 36», separati da «.».
+export const VISTO_COOKIE = "mapetite.chiedi.visto";
+export const VISTO_COOKIE_MAX = 10;
+
+export function vistiDaCookie(v: string | undefined | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const pezzo of (v ?? "").split(".").slice(0, VISTO_COOKIE_MAX * 2)) {
+    const [codice, t] = pezzo.split(":");
+    const s = t && /^[0-9a-z]{1,8}$/.test(t) ? parseInt(t, 36) : NaN;
+    if (codice && CODICE_RE.test(codice) && Number.isFinite(s)) out[codice] = new Date(s * 1000).toISOString();
+  }
+  return out;
+}
+
+/** Le ultime VISTO_COOKIE_MAX domande viste; i secondi per eccesso, così una risposta già letta non torna «nuova». */
+export function vistiACookie(visti: Record<string, string>): string {
+  return Object.entries(visti)
+    .filter(([c, q]) => CODICE_RE.test(c) && !Number.isNaN(Date.parse(q)))
+    .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).slice(0, VISTO_COOKIE_MAX)
+    .map(([c, q]) => `${c}:${Math.ceil(Date.parse(q) / 1000).toString(36)}`).join(".");
+}
+
+/** La prima domanda (già in ordine, la più recente prima) con una risposta arrivata dopo l'ultima apertura. */
+export function primaConRisposteNuove<T extends { codice: string; ultima: string | null }>(domande: T[], visti: Record<string, string>): T | null {
+  return domande.find((d) => {
+    const q = d.ultima ? Date.parse(d.ultima) : NaN;
+    const v = visti[d.codice] ? Date.parse(visti[d.codice]) : NaN;
+    return !Number.isNaN(q) && (Number.isNaN(v) || q > v);
+  }) ?? null;
+}

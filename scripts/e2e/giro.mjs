@@ -15315,6 +15315,9 @@ if (fakeUser) {
     ok(t.includes("Luca ti ha risposto") && t.includes("2 consigli per") && t.includes("zona Prati") && (await cp.getByTestId("home-risposte").locator("a").getAttribute("href").catch(() => "")) === new URL(link).pathname, `home: «Luca ti ha risposto · 2 consigli per «…»» apre la domanda (${t.slice(0, 120)})`); }
   { const pt = await cp.locator('[data-testid="home-risposte"], [data-testid="home-per-te"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
     ok(pt[0] === "home-risposte", `home: «Ti hanno risposto» sta sopra «Per te» (${pt.join(",")})`); }
+  // Minori del revisore (8/12, 14:05): la card arriva già dal server (niente salto della home dopo il caricamento).
+  { const html = await cc.request.get(`${BASE}/`).then((r) => r.text()).catch(() => "");
+    ok(html.includes('data-testid="home-risposte"'), "home: «Ti hanno risposto» già nella pagina del server, la home non salta"); }
   { const w = await cp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `home: con «Ti hanno risposto» niente scorrimento orizzontale (${w}px)`); }
   await cp.getByTestId("home-risposte").scrollIntoViewIfNeeded().catch(() => {});
   await cp.screenshot({ path: `${OUT}/home-ti-hanno-risposto.png`, caret: "initial" });
@@ -15325,6 +15328,12 @@ if (fakeUser) {
   await cp.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await cp.waitForTimeout(500);
   ok((await cp.getByTestId("home-risposte").count()) === 0, "home: aperte le risposte, la card sparisce");
+  { const html = await cc.request.get(`${BASE}/`).then((r) => r.text()).catch(() => "");
+    const ck = (await cc.cookies(BASE)).find((c) => c.name === "mapetite.chiedi.visto");
+    ok(!!ck && !html.includes('data-testid="home-risposte"'), `home: aperte le risposte, il server non la manda più (cookie del già visto: ${ck?.value?.slice(0, 40)})`);
+    await cp.evaluate(() => localStorage.removeItem("mapetite.chiedi.visto"));
+    await cp.reload({ waitUntil: "networkidle" }); await cp.waitForTimeout(400);
+    ok((await cp.getByTestId("home-risposte").count()) === 0, "home: senza localStorage la card resta sparita (vale il cookie)"); }
   { const anM = await browser.newContext(); await anM.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
     const r = await anM.request.post(`${BASE}/api/chiedi/${link.split("/").pop()}`, { data: { nome: "Marta", postoNome: "Osteria Nuova", nota: "Ottimo vino" } });
     const idM = await r.json().then((j) => j.risposte?.find((x) => x.mia)?.id).catch(() => null);
