@@ -25,12 +25,12 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per l'utente:** dalla domanda al tavolo deciso senza riscrivere niente. **Per il ristoratore:** un tavolo di gruppo deciso prima, con il passaparola come origine (conteggio aggregato, mai chi).
 - **Sforzo:** S (componente "Manda al gruppo" e voto già fatti). **Costo:** zero Google, zero AI. **Stato proposto:** PRONTA (dopo l'accensione della 122).
 
-### 126. "Chi segui per gusto": i suggeriti di Amici ordinati per gusti in comune
-- **Problema:** `PROBLEMI.md`, 45: il social parte vuoto; chi seguire?
-- **Cosa fa:** in "Persone che potresti conoscere" l'ordine segue i posti in comune e i 👍 sugli stessi posti (dato già calcolato per "Gusti in comune", 109), con la riga «12 posti in comune»; chi ha più seguaci non sale per questo.
-- **Da dove nasce:** Beli ha un "match score" con gli amici; noi lo usiamo per scegliere chi seguire, mai la fama (VISIONE).
-- **Valore per l'utente:** segue chi ha i suoi gusti. **Per il ristoratore:** nessuno diretto.
-- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+### 126. "Giulia chiede": le domande degli amici anche nel feed di Amici
+- **Problema:** `PROBLEMI.md`, 45 e 47: il feed di Amici dice solo cosa salvano gli altri; una domanda mandata su WhatsApp la vede solo chi è in quella chat.
+- **Cosa fa:** chi fa una domanda con "Chiedi agli amici" può spuntare «Falla vedere anche a chi mi segue» (spenta di base). Nel feed di chi lo segue compare la card «Giulia chiede: cena con i miei il 26, zona Prati» con «Rispondi», che apre la stessa pagina di risposta, con i propri salvati già pronti.
+- **Da dove nasce:** Beli e Corner mostrano dove vanno gli amici ma non fanno domande; TheFork Feed mescola amici e influencer (COMPETITOR 7/12). Nessuno porta la domanda dentro il feed.
+- **Valore per l'utente:** più risposte, da chi ha già i posti sulla mappa. **Per l'app:** un motivo in più per aprire Amici. **Per il ristoratore:** nessuno diretto.
+- **Sforzo:** M (consenso nella domanda, una riga del feed, filtro per chi segue). **Costo:** zero Google, zero AI. **Stato proposto:** PRONTA (dopo l'accensione della 122).
 
 ## 7/12/2026 (lunedì, sessione delle 03:05 — tema: il passaparola che torna indietro)
 
