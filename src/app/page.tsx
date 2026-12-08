@@ -6,7 +6,7 @@ import { SlidersHorizontal, Sparkles } from "lucide-react";
 import LogoMark from "@/components/logo-mark";
 import { cookies } from "next/headers";
 import HomeIntro, { IntroAgain } from "@/components/home-intro";
-import HomePerTe, { HomeClassifiche, HomePillole } from "@/components/home-per-te";
+import HomePerTe, { HomeClassifiche, HomePillole, InvitoGusto } from "@/components/home-per-te";
 import { momentoDi } from "@/lib/home-proposte";
 import { pulisciMappa, type MappaGusto } from "@/lib/mappa-gusto";
 import { ZONE } from "@/lib/gusti";
@@ -168,7 +168,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         {/* «Ti hanno risposto» (8/12): le risposte a «Chiedi agli amici» arrivano anche qui, dove si decide. */}
         {risposte && risposte.length > 0 && <HomeRisposte domande={risposte} iniziale={primaConRisposteNuove(risposte, vistiDaCookie((await cookies()).get(VISTO_COOKIE)?.value))?.codice ?? null} />}
 
-        <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
+        <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} />
 
         {/* «Li hai guardati» (proposta 127): i posti aperti e non salvati negli ultimi 7 giorni, dal telefono.
             Sotto «Per te»: arriva dopo il caricamento e così non sposta la parte alta della home. */}
@@ -178,6 +178,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         <Suspense fallback={null}>
           <HomeScoperti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} citta={cittaProfilo} gusto={prof.gusto} />
         </Suspense>
+
+        {/* Revisore 8/12 notte: l'invito chiude le file di posti («Per te», «Li hai guardati», «Scoperti») senza separarle. */}
+        <InvitoGusto gusto={prof.gusto} loggedIn={loggedIn} />
 
         <BetaRicorda flag="amici-home" />
         {amiciHome && (userId || utenteFinto) && (

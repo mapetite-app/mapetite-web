@@ -3398,6 +3398,25 @@ export default function MapView({
         setFocusedId(place.id);
         dispatch({ type: "OPEN_VENUE", placeId: place.id });
       }, 0);
+      // Minore della 127 (8/12 notte): il verdetto (e «Vai per», «Non aspettarti») dalla cache place_synthesis, già
+      // pagata da una ricerca: una lettura su Supabase, zero Google, zero AI. Senza riga in cache la scheda resta com'era.
+      void browserClient()
+        .then((db) => db.from("place_synthesis").select("synthesis, tags, verdict, go_for, dont_expect").eq("place_id", place.id).maybeSingle())
+        .then(({ data: s }) => {
+          if (!s || typeof s.verdict !== "string" || !s.verdict.trim()) return;
+          setVenueDetails((prev) => {
+            const d = prev[place.id];
+            if (!d) return prev;
+            return {
+              ...prev,
+              [place.id]: {
+                ...d, verdict: d.verdict ?? s.verdict, synthesis: d.synthesis ?? (s.synthesis as string | null) ?? null, tags: d.tags ?? (s.tags as string[] | null) ?? null,
+                goFor: d.goFor ?? (s.go_for as string[] | null) ?? null, dontExpect: d.dontExpect ?? (s.dont_expect as string[] | null) ?? null,
+              },
+            };
+          });
+        })
+        .catch(() => { /* senza rete o senza riga: la scheda resta com'era */ });
       return;
     }
     const q = params.get("q")?.trim().slice(0, 200);

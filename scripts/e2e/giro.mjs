@@ -1010,7 +1010,7 @@ await shot("24d2-filtri-caratteristiche-orario");
 filterBody = null;
 await page.getByRole("button", { name: /^Applica filtri/ }).click();
 await page.getByTestId("intestazione-lista").waitFor({ timeout: 5000 });
-ok(JSON.stringify(filterBody?.cuisines) === '["romana"]' && filterBody?.occasion === "romantico" && JSON.stringify(filterBody?.features) === '["terrazza","cani"]' && filterBody?.openAt?.hour === 21 && filterBody?.openAt?.day === new Date().getDay() && filterBody?.openAtId === "stasera",
+ok(JSON.stringify(filterBody?.cuisines) === '["romana"]' && filterBody?.occasion === "romantico" && JSON.stringify(filterBody?.features) === '["terrazza","cani"]' && filterBody?.openAt?.hour === 21 && filterBody?.openAt?.day === ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Rome", weekday: "short" }).format(new Date())) && filterBody?.openAtId === "stasera",
   `filtri: le nuove scelte arrivano al server (${JSON.stringify({ c: filterBody?.cuisines, o: filterBody?.occasion, f: filterBody?.features, a: filterBody?.openAt })})`);
 ok(/cucina romana/.test(filterBody?.query ?? "") && /romantico/.test(filterBody?.query ?? "") && /terrazza/.test(filterBody?.query ?? "") && !/cani/i.test(filterBody?.query ?? ""), `filtri: cucina, occasione e terrazza nel testo per Google, i cani solo come campo (${filterBody?.query})`);
 ok((await page.getByTestId("intestazione-lista").textContent()) === "Filtri: cucina romana · appuntamento romantico · terrazza / rooftop, cani ammessi · aperti stasera alle 21", `filtri: il riepilogo mostra le nuove scelte (${await page.getByTestId("intestazione-lista").textContent()})`);
@@ -6088,7 +6088,17 @@ else {
     }
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
-    ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: senza città nel profilo niente 'Scoperti' (non si indovina Roma)");
+    // 8/12 notte: senza città nel profilo la sceglie il telefono come «Per te» (posizione o ultima mappa, poi Roma).
+    { const sc2 = sp.getByTestId("home-scoperti");
+      await sc2.waitFor({ timeout: 4000 }).catch(() => {});
+      const n2 = await sc2.getByTestId("home-scoperto").count();
+      ok(await sc2.isVisible() && (await sc2.getAttribute("data-citta")) === "Roma" && n2 === 3 && ((await sc2.textContent()) ?? "").includes("a Roma"), `home: senza città nel profilo 'Scoperti' di Roma (la città di «Per te»), detto nel sottotitolo (${n2})`);
+      // Ultima mappa a Milano: niente Roma (a Milano c'è un posto solo, quindi la sezione non c'è).
+      await sp.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 45.4642, lng: 9.19, zoom: 13, t: Date.now() })));
+      await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      await sp.waitForTimeout(400);
+      ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: senza città nel profilo e l'ultima mappa a Milano, niente 'Scoperti' di Roma");
+      await sp.evaluate(() => localStorage.removeItem("mapetite.vista")); }
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma" })), url: BASE }]);
     await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 2), c("E", "Bar Di Uno Solo", "bar", 41.9, 12.47, 4.9, 1)])), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
@@ -15468,6 +15478,10 @@ if (fakeUser) {
   { const b = await card.first().getByTestId("home-visto-salva").boundingBox(); const c = await card.first().boundingBox();
     ok(!!b && !!c && b.width >= 44 && b.height >= 44 && b.x + b.width <= c.x + c.width && b.y >= c.y, "li hai guardati: «＋» di 44 px dentro la card"); }
   { const w = await hp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `li hai guardati: home senza scorrimento orizzontale (${w}px)`); }
+  // Minore dell'8/12 notte: «Fai la tua mappa del gusto» non sta più tra «Per te» e «Li hai guardati», ma sotto.
+  { const inv = await hp.getByTestId("home-invito-gusto").boundingBox().catch(() => null); const vis = await hp.getByTestId("home-visti").boundingBox();
+    const per = await hp.getByTestId("home-per-te").boundingBox().catch(() => null);
+    ok(!!inv && !!vis && !!per && inv.y > vis.y + vis.height - 1 && vis.y < per.y + per.height + 60, `li hai guardati: subito sotto «Per te», l'invito al gusto sotto (${per?.y}/${vis?.y}/${inv?.y})`); }
   await hp.getByTestId("home-visti").scrollIntoViewIfNeeded();
   await hp.screenshot({ path: `${OUT}/home-li-hai-guardati.png`, caret: "initial" });
   // «＋»: il posto va tra i Da provare (catalogo + salvati), la card dice «✓» e la memoria lo dimentica.
@@ -15486,10 +15500,19 @@ if (fakeUser) {
   await hp.screenshot({ path: `${OUT}/home-li-hai-guardati-salvato.png`, caret: "initial" });
   // Tocco sulla card: la scheda si riapre dalla memoria (nessuna ricerca), con verdetto e Prenota.
   let ricerche = 0; hp.on("request", (r) => { if (r.url().includes("/api/search")) ricerche++; });
+  // Minore dell'8/12 notte: senza verdetto in memoria, la scheda lo prende dalla cache place_synthesis (zero Google).
+  const synthChiesti = [];
+  await vctx.route("**/rest/v1/place_synthesis**", (r) => { synthChiesti.push(r.request().url());
+    const riga = { synthesis: "Enoteca minuscola.", tags: [], verdict: "Vini naturali scelti bene, banco piccolo e oste che consiglia.", go_for: ["calice al banco"], dont_expect: [] };
+    return r.fulfill({ json: (r.request().headers()["accept"] ?? "").includes("object") ? riga : [riga] }); });
   await card.nth(1).getByTestId("home-visto-apri").click();
   await hp.waitForURL(/\/mappa/, { timeout: 8000 }).catch(() => {});
   await hp.getByText("Enoteca Piccola").first().waitFor({ timeout: 8000 }).catch(() => {});
   ok(await hp.getByText("Enoteca Piccola").first().isVisible() && !hp.url().includes("visto=") && ricerche === 0, `li hai guardati: il tocco riapre la scheda dalla memoria, senza ricerca (${hp.url()}, ${ricerche})`);
+  await hp.getByText("Vini naturali scelti bene").first().waitFor({ timeout: 6000 }).catch(() => {});
+  ok(await hp.getByText("Vini naturali scelti bene").first().isVisible().catch(() => false) && synthChiesti.some((u) => u.includes("ChIJvistoDue")) && ricerche === 0, `li hai guardati: la scheda riaperta senza verdetto lo prende dalla cache (${synthChiesti.length})`);
+  { const mem2 = await hp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.visti") ?? "[]").find((x) => x.id === "ChIJvistoDue")?.verdict ?? "");
+    ok(mem2.startsWith("Vini naturali"), `li hai guardati: il verdetto trovato resta nella memoria per la card in home (${mem2.slice(0, 30)})`); }
   await hp.screenshot({ path: `${OUT}/home-li-hai-guardati-scheda.png`, caret: "initial" });
   // Memoria vuota: la sezione non c'è.
   await hp.evaluate(() => localStorage.setItem("mapetite.visti", "[]"));
@@ -15497,6 +15520,34 @@ if (fakeUser) {
   ok((await hp.getByTestId("home-visti").count()) === 0, "li hai guardati: senza posti guardati la sezione non c'è");
   ok(verr.length === 0, `li hai guardati: nessun errore nella pagina (${verr.join(" | ").slice(0, 200)})`);
   await vctx.close();
+}
+// «Scoperti su Mapetite» anche a chi non è entrato (8/12 notte): prima la home per chi arriva non aveva un posto vero.
+{ const actx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const aerr = [];
+  await actx.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await actx.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch {} });
+  const c = (id, name, category, lat, lng, persone) => ({ id: `u-${id}`, google_place_id: `ChIJ${id}`, name, category, lat, lng, rating: 4.4, poco_conosciuto: id === "B", verdict: `Verdetto di ${name}.`, persone });
+  await actx.addCookies([
+    { name: "e2e_anonimo", value: "1", url: BASE },
+    { name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 2), c("B", "Trattoria Uno", "restaurant", 41.9, 12.48, 3), c("D", "Osteria Milano", "restaurant", 45.46, 9.19, 2), c("F", "Bar Brera", "bar", 45.47, 9.19, 2)])), url: BASE },
+  ]);
+  const ap = await actx.newPage(); ap.on("pageerror", (e) => aerr.push(e.message));
+  await ap.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  const sc = ap.getByTestId("home-scoperti");
+  await sc.waitFor({ timeout: 5000 }).catch(() => {});
+  const nomi = await sc.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent));
+  ok(await sc.isVisible() && JSON.stringify(nomi) === '["Trattoria Uno","Pizzeria Zero"]' && !((await sc.textContent()) ?? "").includes("Tu non li hai"), `scoperti senza accesso: i posti veri di Roma, il poco conosciuto prima (${JSON.stringify(nomi)})`);
+  ok((await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/u-B", "scoperti senza accesso: il tocco apre la pagina pubblica del locale");
+  { const w = await ap.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `scoperti senza accesso: home senza scorrimento orizzontale (${w}px)`); }
+  await sc.scrollIntoViewIfNeeded();
+  await ap.screenshot({ path: `${OUT}/home-scoperti-senza-accesso.png`, caret: "initial" });
+  await ap.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 45.4642, lng: 9.19, zoom: 13, t: Date.now() })));
+  await ap.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await ap.getByTestId("home-scoperti").waitFor({ timeout: 4000 }).catch(() => {});
+  { const n = await ap.getByTestId("home-scoperti").getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent));
+    ok((await ap.getByTestId("home-scoperti").getAttribute("data-citta").catch(() => "")) === "Milano" && n.length === 2 && n.every((x) => x !== "Pizzeria Zero"), `scoperti senza accesso: con l'ultima mappa a Milano, i posti di Milano (${JSON.stringify(n)})`); }
+  ok(aerr.length === 0, `scoperti senza accesso: nessun errore nella pagina (${aerr.join(" | ").slice(0, 200)})`);
+  await actx.close();
 }
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);

@@ -16,6 +16,15 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 8/12/2026 (martedì, Immacolata, sessione delle 22:05 — tema: la home di chi arriva)
+
+### 128. "Scoperti su Mapetite" anche a chi non è entrato — COSTRUITA 8/12 notte (esito del revisore nel BACKLOG)
+- **Problema:** `PROBLEMI.md`, 49: la home di chi arriva (e di chi non ha la città nel profilo, quasi tutti in produzione) non mostra un solo posto vero: solo idee di ricerca. Chi la apre per la prima volta non capisce in dieci secondi cosa fa Mapetite (VISIONE.md).
+- **Cosa fa:** la fila «Scoperti su Mapetite» (posti salvati da almeno 2 persone, con il verdetto) compare anche senza accesso e senza città nel profilo; la città la sceglie il telefono come «Per te» (ultima mappa o posizione già permessa, altrimenti Roma), detta nel sottotitolo. Tocco → pagina pubblica del locale.
+- **Da dove nasce:** Beli e Corner mostrano posti veri solo dopo l'iscrizione e gli amici; Places e Mapstr partono vuoti. Noi mostriamo subito posti veri, scelti da persone e non dalla fama.
+- **Valore per l'utente:** vede subito cosa trova qui. **Per il ristoratore:** chi arriva vede i posti salvati dalla community, non i più recensiti.
+- **Sforzo:** S. **Costo:** zero Google, zero AI; due letture Supabase in più per la home di chi non ha città. Privacy invariata: solo posti di 2+ persone, mai chi.
+
 ## 8/12/2026 (martedì, Immacolata, sessione delle 18:05 — tema: la home di chi è nuovo)
 
 ### 127. "Li hai guardati": i posti aperti e non salvati tornano in home per 7 giorni — FATTA 8/12 sera (7,5 bocciata → corretta → 8,6 APPROVATA)
