@@ -56,7 +56,11 @@ export default function InvitaAmico({ userId, handle, codice = null, vuoto = fal
         {chiedi && (
           <div data-testid="invita-amico-chiedi-box" className="relative mt-4 border-t border-white/15 pt-4">
             <p className="text-[13px] font-sans text-white/75">Oppure chiedi dove andare: rispondono dal link, senza l&apos;app.</p>
-            <Link href="/chiedi" data-testid="invita-amico-chiedi" className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-white/40 px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] transition-transform duration-150">
+            {/* Minore dell'8/12: senza nome «Crea il link» è spento e il tasto a contorno sembrava la strada principale;
+                lì «Chiedi» diventa un link di testo, più leggero del campo del nome. */}
+            <Link href="/chiedi" data-testid="invita-amico-chiedi" data-leggero={senzaNome ? "1" : undefined} className={senzaNome
+              ? "mt-1 inline-flex min-h-11 items-center justify-center gap-1.5 px-2 font-display text-sm font-semibold text-white underline underline-offset-4 active:opacity-70"
+              : "mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-white/40 px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] transition-transform duration-150"}>
               <span aria-hidden>💬</span> Chiedi agli amici
             </Link>
           </div>

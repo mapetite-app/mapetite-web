@@ -15201,6 +15201,8 @@ if (fakeUser) {
     ok((await b.getAttribute("href")) === "/chiedi" && await b.isVisible() && (await cp.getByTestId("amici-chiedi").count()) === 0, "chiedi agli amici: con Amici vuota dentro l'invito, niente pillola doppione (8/12)");
     const bb = await b.boundingBox(); const cb = await cp.getByTestId("amici-vuoto").getByTestId("invita-amico").boundingBox();
     ok(!!bb && !!cb && bb.height >= 44 && bb.x >= cb.x && bb.x + bb.width <= cb.x + cb.width + 0.5, `chiedi agli amici: tasto nell'invito alto almeno 44 e dentro il riquadro (${bb?.height})`);
+    // Minore dell'8/12: senza nome («Crea il link» spento) «Chiedi» è un link di testo, non un tasto più forte del campo.
+    ok((await b.getAttribute("data-leggero")) === "1" && await b.evaluate((el) => getComputedStyle(el).borderTopWidth === "0px"), "chiedi agli amici: senza nome «Chiedi» è un link leggero, non un tasto a contorno");
     await cp.getByTestId("amici-vuoto").screenshot({ path: `${OUT}/amici-vuota-chiedi.png`, caret: "initial" }); }
   await cc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [{ id: "00000000-0000-0000-0000-0000000000b1", handle: "giulia", display_name: "Giulia", bio: null, city: null, visitati: 0, da_provare: 0, seguaci: 1, seguiti: 0 }], salvati: [], seguo: ["00000000-0000-0000-0000-0000000000b1"], amici: [], mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
   await cp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
