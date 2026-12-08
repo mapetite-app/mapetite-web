@@ -18,7 +18,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 8/12/2026 (martedì, Immacolata, sessione delle 18:05 — tema: la home di chi è nuovo)
 
-### 127. "Li hai guardati": i posti aperti e non salvati tornano in home per 7 giorni — COSTRUITA 8/12 sera
+### 127. "Li hai guardati": i posti aperti e non salvati tornano in home per 7 giorni — FATTA 8/12 sera (7,5 bocciata → corretta → 8,6 APPROVATA)
 - **Problema:** `PROBLEMI.md`, 49: chi è nuovo (in produzione: 0 amici, pochi salvati) guarda dei posti in una ricerca, non li salva e li perde. È il bisogno di VISIONE.md alla lettera ("non perderlo quando lo incontri"), e la home oggi non lo copre: per chi è nuovo ha solo idee di ricerca, nessun posto vero.
 - **Cosa fa:** in home, sotto «Per te», «Li hai guardati»: i posti di cui hai aperto la scheda (ricerca, mappa, assistente) negli ultimi 7 giorni e che non hai salvato, il più recente prima, con verdetto, zona e «Visto ieri». «＋» li mette tra i Da provare in un tocco; un tocco sulla card riapre la scheda senza rifare la ricerca.
 - **Da dove nasce:** Google Maps ha "Visti di recente" ma senza verdetto e sepolto nel menu; Mapstr e Places non ricordano niente di quello che non salvi. Noi lo mettiamo dove si decide, con il verdetto.
