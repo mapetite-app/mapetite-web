@@ -37,6 +37,19 @@ export function segnaDomandaVista(codice: string, quando = new Date().toISOStrin
   try { window.dispatchEvent(new Event("mapetite-chiedi-visto")); } catch { /* niente */ }
 }
 
+/** Chi aveva il «già visto» solo nel localStorage (7–8/12, prima del cookie) lo copia nel cookie una volta, così il
+ * server smette di mandare una card che il telefono poi toglie (revisore 8/12: la home saltava verso l'alto). */
+export function allineaCookie() {
+  try {
+    const tutti = leggi();
+    if (Object.keys(tutti).length === 0) return;
+    const v = vistiACookie(tutti);
+    const riga = document.cookie.split("; ").find((c) => c.startsWith(`${VISTO_COOKIE}=`));
+    if (riga && decodeURIComponent(riga.slice(VISTO_COOKIE.length + 1)) === v) return;
+    document.cookie = `${VISTO_COOKIE}=${encodeURIComponent(v)}; path=/; max-age=${30 * 86_400}; samesite=lax`;
+  } catch { /* niente */ }
+}
+
 /** Il codice della prima domanda con risposte arrivate dopo l'ultima apertura su questo telefono. */
 export function primaNuova(domande: { codice: string; ultima: string | null }[]): string | null {
   return primaConRisposteNuove(domande, leggi())?.codice ?? null;

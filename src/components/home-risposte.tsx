@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
 import TracciaFunzione from "@/components/traccia-funzione";
-import { ascoltaVisto, primaNuova } from "@/lib/chiedi-visto";
+import { allineaCookie, ascoltaVisto, primaNuova } from "@/lib/chiedi-visto";
 
 export type RisposteHome = { codice: string; testo: string; ultima: string; nomi: string[]; persone: number; risposte: number };
 
@@ -15,6 +15,7 @@ export type RisposteHome = { codice: string; testo: string; ultima: string; nomi
 export default function HomeRisposte({ domande, iniziale }: { domande: RisposteHome[]; iniziale: string | null }) {
   // Il codice (una stringa) come istantanea: stabile tra una lettura e l'altra, come vuole useSyncExternalStore.
   const codice = useSyncExternalStore(ascoltaVisto, () => primaNuova(domande), () => iniziale);
+  useEffect(() => { allineaCookie(); }, []);
   const d = domande.find((x) => x.codice === codice);
   if (!d) return null;
   const [primo] = d.nomi;

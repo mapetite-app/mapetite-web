@@ -170,7 +170,9 @@ export function cercaConZona(nome: string, domanda: string, zone: { nome: string
   const d = ` ${norm(domanda)} `;
   const n = ` ${norm(nome)} `;
   const c = (s: string) => d.includes(` ${norm(s)} `);
-  const z = zone.find((x) => c(x.nome));
+  // La zona nominata per prima nella domanda, non la prima della lista (revisore 8/12).
+  const pos = (x: string) => d.indexOf(` ${norm(x)} `);
+  const z = zone.filter((x) => c(x.nome)).sort((a, b) => pos(a.nome) - pos(b.nome))[0];
   const luogo = z ? `${z.nome} ${z.citta}` : [...new Set(zone.map((x) => x.citta))].find(c) ?? null;
   if (!luogo) return nome;
   const parti = luogo.split(" ").filter((p) => !n.includes(` ${norm(p)} `));
@@ -181,7 +183,7 @@ export function cercaConZona(nome: string, domanda: string, zone: { nome: string
 // il server disegna subito la card giusta (prima compariva dopo il caricamento e spostava la home di ~70 px) e la card
 // sparisce anche dove il telefono non ha localStorage. Formato: «codice:millisecondi in base 36», separati da «.».
 export const VISTO_COOKIE = "mapetite.chiedi.visto";
-export const VISTO_COOKIE_MAX = 10;
+export const VISTO_COOKIE_MAX = 20; // come il localStorage (revisore 8/12): oltre la decima la card non salta più
 
 export function vistiDaCookie(v: string | undefined | null): Record<string, string> {
   const out: Record<string, string> = {};

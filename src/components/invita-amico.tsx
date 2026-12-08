@@ -35,7 +35,8 @@ export default function InvitaAmico({ userId, handle, codice = null, vuoto = fal
     return (
       <section data-testid="invita-amico" data-vuoto="1" className="relative mb-8 overflow-hidden rounded-card bg-brand px-5 pb-5 pt-6 text-center text-white shadow-card">
         <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/5" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-12 -left-8 h-28 w-28 rounded-full bg-white/5" />
+        {/* Con «Chiedi agli amici» sotto, il cerchio finiva dietro il bordo del tasto (revisore 8/12): solo senza. */}
+        {!chiedi && <span aria-hidden className="pointer-events-none absolute -bottom-12 -left-8 h-28 w-28 rounded-full bg-white/5" />}
         {/* Tre posti per gli amici: quello in mezzo è l'invito. */}
         <div aria-hidden className="relative mx-auto flex w-max items-center">
           <span className="h-12 w-12 rounded-full border-[1.5px] border-dashed border-white/35" />
