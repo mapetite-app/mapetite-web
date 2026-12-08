@@ -15,7 +15,9 @@ import { invitePath, isFriendCode, myInviteCode } from "@/lib/invito";
 // Lorenzo 14/11: chi si registra dal link diventa tuo amico (collega_invito); se il tuo profilo è privato
 // però non ti vede: una riga lo dice e porta a "Fatti trovare".
 // Revisore 14/11: il link che rende amici usa il codice casuale "i-…" (mio_invito); senza, quello vecchio.
-export default function InvitaAmico({ userId, handle, codice = null, vuoto = false, privato = false, senzaNome = false }: { userId: string; handle: string | null; codice?: string | null; vuoto?: boolean; privato?: boolean; senzaNome?: boolean }) {
+// Amici vuota (8/12): «Chiedi agli amici» come seconda strada dentro l'invito (`chiedi`). Funziona senza amici su
+// Mapetite: chi riceve il link risponde senza account. Tasto bianco a contorno, sotto «Manda il tuo link».
+export default function InvitaAmico({ userId, handle, codice = null, vuoto = false, privato = false, senzaNome = false, chiedi = false }: { userId: string; handle: string | null; codice?: string | null; vuoto?: boolean; privato?: boolean; senzaNome?: boolean; chiedi?: boolean }) {
   const path = invitePath(codice ?? myInviteCode({ handle, id: userId }));
   const condividi = (cls: string, label: string) => (
     <CondividiLink
@@ -49,6 +51,14 @@ export default function InvitaAmico({ userId, handle, codice = null, vuoto = fal
           <p data-testid="invita-amico-link" data-path={path} className="mt-2 text-xs font-sans text-white/65">Il tuo link d&apos;invito si apre anche senza l&apos;app.</p>
           {isFriendCode(codice) && <NuovoLink />}
         </div>}
+        {chiedi && (
+          <div data-testid="invita-amico-chiedi-box" className="relative mt-4 border-t border-white/15 pt-4">
+            <p className="text-[13px] font-sans text-white/75">Oppure chiedi dove andare: rispondono dal link, senza l&apos;app.</p>
+            <a href="/chiedi" data-testid="invita-amico-chiedi" className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border border-white/40 px-5 font-display text-[15px] font-semibold text-white active:scale-[0.98] transition-transform duration-150">
+              <span aria-hidden>💬</span> Chiedi agli amici
+            </a>
+          </div>
+        )}
         {privato && (
         <p className="relative mt-3 text-[13px] font-sans text-white/85">
           Gli amici vedono solo il nome.{" "}
