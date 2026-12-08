@@ -15297,6 +15297,37 @@ if (fakeUser) {
   await cp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
   { const t = (await cp.getByTestId("profilo-chiedi").textContent().catch(() => "")) ?? "";
     ok(/^Chiedi\d+\d* rispost[ae]$/.test(t) && (await cp.getByTestId("profilo-chiedi").getAttribute("href")) === "/chiedi", `chiedi agli amici: tessera «Chiedi» nel profilo con le risposte (${t})`); }
+  // «Ti hanno risposto» in home (8/12, 10:05): la card con chi ha risposto e la domanda; sparisce dopo aver aperto le
+  // risposte e torna con una risposta nuova. Con ?beta=-chiedi non c'è.
+  await cc.addCookies([{ name: "e2e_home_risposte", value: "1", url: BASE }]);
+  await cp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await cp.getByTestId("home-risposte").waitFor({ timeout: 4000 }).catch(() => {});
+  { const t = (await cp.getByTestId("home-risposte").textContent().catch(() => "")) ?? "";
+    ok(t.includes("Luca ti ha risposto") && t.includes("2 consigli per") && t.includes("zona Prati") && (await cp.getByTestId("home-risposte").locator("a").getAttribute("href").catch(() => "")) === new URL(link).pathname, `home: «Luca ti ha risposto · 2 consigli per «…»» apre la domanda (${t.slice(0, 120)})`); }
+  { const pt = await cp.locator('[data-testid="home-risposte"], [data-testid="home-per-te"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+    ok(pt[0] === "home-risposte", `home: «Ti hanno risposto» sta sopra «Per te» (${pt.join(",")})`); }
+  { const w = await cp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `home: con «Ti hanno risposto» niente scorrimento orizzontale (${w}px)`); }
+  await cp.getByTestId("home-risposte").scrollIntoViewIfNeeded().catch(() => {});
+  await cp.screenshot({ path: `${OUT}/home-ti-hanno-risposto.png`, caret: "initial" });
+  await cp.goto(`${BASE}/?beta=-chiedi`, { waitUntil: "networkidle" });
+  ok((await cp.getByTestId("home-risposte").count()) === 0, "home: con ?beta=-chiedi niente «Ti hanno risposto»");
+  await cp.goto(`${BASE}/?beta=chiedi`, { waitUntil: "networkidle" });
+  await cp.goto(link, { waitUntil: "networkidle" });
+  await cp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await cp.waitForTimeout(500);
+  ok((await cp.getByTestId("home-risposte").count()) === 0, "home: aperte le risposte, la card sparisce");
+  { const anM = await browser.newContext(); await anM.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
+    const r = await anM.request.post(`${BASE}/api/chiedi/${link.split("/").pop()}`, { data: { nome: "Marta", postoNome: "Osteria Nuova", nota: "Ottimo vino" } });
+    const idM = await r.json().then((j) => j.risposte?.find((x) => x.mia)?.id).catch(() => null);
+    await cp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    await cp.getByTestId("home-risposte").waitFor({ timeout: 4000 }).catch(() => {});
+    const t = (await cp.getByTestId("home-risposte").textContent().catch(() => "")) ?? "";
+    ok(r.ok() && t.includes("Marta e un altro ti hanno risposto") && t.includes("3 consigli"), `home: con una risposta nuova la card torna («Marta e un altro», 3 consigli) (${r.status()} ${t.slice(0, 80)})`);
+    // Marta toglie la sua risposta: i controlli dopo («Fate votare», Novità) restano quelli di prima.
+    const del = await anM.request.fetch(`${BASE}/api/chiedi/${link.split("/").pop()}?id=${idM}`, { method: "DELETE" });
+    ok(!!idM && del.ok(), `home: risposta di prova tolta (${del.status()})`);
+    await anM.close(); }
+  await cc.clearCookies({ name: "e2e_home_risposte" });
   await cp.goto(link, { waitUntil: "networkidle" });
   ok(await cp.getByTestId("domanda-rimanda").isVisible().catch(() => false), "chiedi agli amici: con risposte «Rimanda» in alto (senza risposte c'è solo «Manda su WhatsApp»)");
   await cp.getByTestId("domanda-vota").getByTestId("manda-gruppo").click();
@@ -15324,9 +15355,16 @@ if (fakeUser) {
     await gp.getByTestId("chiedi-seguaci-fatto").waitFor({ timeout: 4000 }).catch(() => {});
     ok(await gp.getByTestId("chiedi-seguaci-fatto").isVisible().catch(() => false), "giulia chiede: dopo il tocco «La vede anche chi ti segue, in Amici»");
     await gp.screenshot({ path: `${OUT}/chiedi-seguaci.png`, caret: "initial" });
+    // Minore dell'8/12 (10:05): in «Le tue domande» il segno «👥 la vedono i tuoi seguaci» sulla domanda accesa.
+    const mieRiga = async () => { const q = await gs.newPage(); await q.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
+      const r = q.locator('[data-testid="chiedi-mia"]', { hasText: "Brunch domenica a Monti?" }).first();
+      const out = { righe: await r.count(), segno: ((await r.getByTestId("chiedi-mia-seguaci").textContent().catch(() => "")) ?? "") };
+      await q.close(); return out; };
+    { const m = await mieRiga(); ok(m.righe === 1 && m.segno.includes("la vedono i tuoi seguaci"), `giulia chiede: in «Le tue domande» il segno «👥 la vedono i tuoi seguaci» (${JSON.stringify(m)})`); }
     await gp.getByTestId("chiedi-seguaci-annulla").click().catch(() => {});
     await gp.getByTestId("chiedi-seguaci").waitFor({ timeout: 4000 }).catch(() => {});
     ok(await gp.getByTestId("chiedi-seguaci").isVisible().catch(() => false), "giulia chiede (revisore 8/12): «Smetti» ritira il consenso");
+    { const m = await mieRiga(); ok(m.righe === 1 && m.segno === "", `giulia chiede: ritirato il consenso, in «Le tue domande» niente segno (${JSON.stringify(m)})`); }
     // Revisore 8/12: con la mappa privata Amici non la mostrerebbe a nessuno → niente proposta.
     await gs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], seguaci: 3, mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
     await gp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
@@ -15355,6 +15393,14 @@ if (fakeUser) {
     await fp.getByTestId("amici-domande").scrollIntoViewIfNeeded().catch(() => {});
     await fp.screenshot({ path: `${OUT}/amici-giulia-chiede.png`, caret: "initial" });
     { const w = await fp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `giulia chiede: Amici senza scorrimento orizzontale (${w}px)`); }
+    // Minore dell'8/12 (10:05): chi ha già risposto da questo telefono vede «✓ Consigliato», non di nuovo «Consiglia».
+    { const ris = await fs.request.post(`${BASE}/api/chiedi/${codG}`, { data: { nome: "Marco", postoNome: "Da Felice", nota: "Carbonara" } });
+      await fp.reload({ waitUntil: "networkidle" });
+      const c = fp.locator(`[data-testid="amici-domanda"]:has(a[href="/chiedi/${codG}"])`);
+      ok(ris.ok() && (await c.getByTestId("amici-domanda-rispondi").count()) === 0 && ((await c.getByTestId("amici-domanda-consigliato").textContent().catch(() => "")) ?? "").includes("Consigliato"), `giulia chiede: dopo la risposta «✓ Consigliato» al posto di «Consiglia» (${ris.status()})`);
+      await c.scrollIntoViewIfNeeded().catch(() => {});
+      await fp.screenshot({ path: `${OUT}/amici-giulia-chiede-consigliato.png`, caret: "initial" });
+      ok(((await c.getByTestId("amici-domanda-consigliato").getAttribute("href").catch(() => "")) ?? "") === `/chiedi/${codG}`, "giulia chiede: «✓ Consigliato» riapre la domanda"); }
     const off = await ga.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: false } });
     await fp.reload({ waitUntil: "networkidle" });
     ok(off.ok() && (await fp.locator(`a[href="/chiedi/${codG}"]`).count()) === 0, "giulia chiede (revisore 8/12): ritirato il consenso, la domanda esce dal feed");

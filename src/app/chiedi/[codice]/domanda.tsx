@@ -7,6 +7,7 @@ import CondividiLink from "@/components/condividi-link";
 import MandaAlGruppo, { type PostoDaMandare } from "@/components/manda-al-gruppo";
 import { salvaPostoAmico } from "@/lib/salva-da-amico";
 import { trackFeature } from "@/lib/track";
+import { segnaDomandaVista } from "@/lib/chiedi-visto";
 import { messaggioDomanda, NOME_MAX, NOTA_MAX, PER_TELEFONO, POSTO_NOME_MAX, chiLoDice, fonteLink, primoNome, raggruppa, type DomandaStato, type GruppoRisposte } from "@/lib/chiedi-amici";
 
 // Pagina di una domanda (proposta 122). Per chi risponde la cosa principale è "Consiglia": nome, posto (dai suoi
@@ -28,6 +29,12 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
   const chi = primoNome(stato.chi);
   // Revisore 8/12: l'indirizzo intero già dopo il caricamento (anche per «copia link» o pressione lunga).
   const origine = useSyncExternalStore(subscribeNothing, () => window.location.origin, () => "");
+
+  // «Ti hanno risposto» in home (8/12): chi ha chiesto ha visto le risposte fin qui → la card in home sparisce.
+  const quante = stato.risposte.length;
+  useEffect(() => {
+    if (stato.sonoIo) segnaDomandaVista(stato.codice);
+  }, [stato.sonoIo, stato.codice, quante]);
 
   useEffect(() => {
     const ogni = window.setInterval(async () => {
