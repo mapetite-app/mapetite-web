@@ -3740,7 +3740,8 @@ else {
       // Revisore 2/11 (quarto giro): senza prenotazioni la tessera "Prenotazioni" non c'è (resta in Impostazioni): 5 tessere.
       // Revisore 2/11 (terzo giro): la carta del gusto non è più una tessera (doppione di "Il tuo gusto" sotto i numeri): 4 tessere.
       // 2/12: con almeno una raccolta le copertine stanno in cima ("I miei posti"), la tessera Raccolte sparisce: 3 tessere.
-      ok(await cose.isVisible() && (await cose.locator("a").count()) === 3 && (await cose.getByTestId("tessera-raccolte").count()) === 0 && (await cose.getByTestId("profilo-carta-gusto").count()) === 0 && (await cose.getByTestId("profilo-gruppi").count()) === 0 && (await cose.getByTestId("profilo-prenotazioni").count()) === 0, `profilo: griglia 'Le mie cose' con 3 tessere (senza Raccolte, già in cima, né Prenotazioni vuota né la carta del gusto), senza liste di gruppo (${await cose.locator("a").count()})`);
+      // 8/12: in più la tessera «Chiedi» (Chiedi agli amici): 4 tessere.
+      ok(await cose.isVisible() && (await cose.locator("a").count()) === 4 && (await cose.getByTestId("profilo-chiedi").count()) === 1 && (await cose.getByTestId("tessera-raccolte").count()) === 0 && (await cose.getByTestId("profilo-carta-gusto").count()) === 0 && (await cose.getByTestId("profilo-gruppi").count()) === 0 && (await cose.getByTestId("profilo-prenotazioni").count()) === 0, `profilo: griglia 'Le mie cose' con 4 tessere, Chiedi compresa (senza Raccolte, già in cima, né Prenotazioni vuota né la carta del gusto), senza liste di gruppo (${await cose.locator("a").count()})`);
       // Revisore 2/11 (terzo giro): sotto i numeri "Il tuo gusto" con 3 pillole vere dal profilo (cucina, occasione, prezzo)
       // che aprono la mappa del gusto; la carta da condividere è il link piccolo "Condividi". Il terzo inferiore non è vuoto.
       // Revisore 2/11 (sesto giro): la scheda era vuota (solo un link doppione). Ora 4 pillole vere (cucina, occasione,
@@ -3775,7 +3776,7 @@ else {
       { ok(((await cose.getByTestId("profilo-diario").textContent()) ?? "").includes("2") && (await cose.getByTestId("profilo-diario").getByTestId("tessera-invito").count()) === 0, "profilo: Diario con 2 mostra il numero");
         // Revisore 2/11: titoli delle tessere in Inter medio, non Poppins grassetto accanto al serif dei numeri.
         const titoli = await cose.getByTestId("tessera-titolo").evaluateAll((els) => els.map((s) => { const c = getComputedStyle(s); return `${/Inter/i.test(c.fontFamily) && !/Poppins/i.test(c.fontFamily.split(",")[0]) ? "Inter" : c.fontFamily.split(",")[0]} ${c.fontWeight}`; }));
-        ok(titoli.length === 3 && titoli.every((x) => x === "Inter 500"), `profilo: titoli delle tessere in Inter medio (${[...new Set(titoli)].join(", ")})`); }
+        ok(titoli.length === 4 && titoli.every((x) => x === "Inter 500"), `profilo: titoli delle tessere in Inter medio (${[...new Set(titoli)].join(", ")})`); }
       // Stesso fondo carta di Salvati e Importa.
       ok(await p.locator("body").evaluate((m) => [...m.querySelectorAll("div")].some((d) => getComputedStyle(d).backgroundColor === "rgb(246, 247, 247)" && d.getBoundingClientRect().height > 600)), "profilo: fondo carta come Salvati");
       { const zero = { ...profilo, saved: profilo.saved.map((r) => ({ ...r, tags: (r.tags ?? []).filter((t) => t !== "Già visitato") })) };

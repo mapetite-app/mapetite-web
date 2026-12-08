@@ -541,7 +541,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
           )}
           {chiediOn && (
             <Link href="/chiedi" data-testid="profilo-chiedi" className={TILE_CLASS}>
-              <TileBody icon={<MessageSquareText {...icon} />} label="Chiedi" count={domandeAmici.length} sub={risposteAmici === 1 ? "1 risposta" : `${risposteAmici} risposte`} invito="Un consiglio agli amici" />
+              <TileBody icon={<MessageSquareText {...icon} />} label="Chiedi" count={domandeAmici.length} sub={risposteAmici === 1 ? "1 risposta" : `${risposteAmici} risposte`} invito="Agli amici" />
             </Link>
           )}
           {/* "Importa" non è più nella barra in basso: si raggiunge da qui. */}
