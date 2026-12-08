@@ -21,15 +21,16 @@ import HomeAmici from "@/components/home-amici";
 import BetaRicorda from "@/components/beta-ricorda";
 import HomeMappaPubblica from "@/components/home-mappa-pubblica";
 import HomeScoperti from "@/components/home-scoperti";
+import HomeVisti from "@/components/home-visti";
 import HomeRisposte, { type RisposteHome } from "@/components/home-risposte";
 import { mieDomande } from "@/lib/chiedi-amici-server";
 import { VISTO_COOKIE, primaConRisposteNuove, vistiDaCookie } from "@/lib/chiedi-amici";
 
-type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null } | null };
+type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null; google_place_id?: string | null } | null };
 
 // Salvati per la striscia "I tuoi posti": totale, "Da provare" (tag "Da provare") e le emoji degli
 // ultimi. In sviluppo con E2E_FAKE_USER li legge dal cookie "e2e_profilo" del giro automatico, come il profilo.
-async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | null): Promise<{ total: number; want: number; emoji: string[] }> {
+async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | null): Promise<{ total: number; want: number; emoji: string[]; gid: string[] }> {
   let rows: SavedRow[] = [];
   if (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER) {
     const raw = (await cookies()).get("e2e_profilo")?.value;
@@ -37,12 +38,12 @@ async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, 
       try { rows = JSON.parse(decodeURIComponent(raw)).saved ?? []; } catch { /* cookie non valido */ }
     }
   } else if (userId) {
-    const { data } = await supabase.from("saved_places").select("tags, places(category, name)").eq("user_id", userId).order("created_at", { ascending: false });
+    const { data } = await supabase.from("saved_places").select("tags, places(category, name, google_place_id)").eq("user_id", userId).order("created_at", { ascending: false });
     rows = (data ?? []) as unknown as SavedRow[];
   }
   const emoji = [...new Set(rows.map((r) => getCategoryEmoji(r.places?.category ?? null, r.places?.name ?? null)))].slice(0, 3);
   // "Da provare" conta anche i salvati senza stato, come Salvati e Profilo (revisore 2/11).
-  return { total: rows.length, want: rows.filter((r) => isWanted(r.tags)).length, emoji };
+  return { total: rows.length, want: rows.filter((r) => isWanted(r.tags)).length, emoji, gid: rows.map((r) => r.places?.google_place_id).filter((g): g is string => !!g) };
 }
 
 // Nome, città e mappa del gusto per il saluto e le proposte. Senza colonne o senza profilo: niente.
@@ -168,6 +169,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         {risposte && risposte.length > 0 && <HomeRisposte domande={risposte} iniziale={primaConRisposteNuove(risposte, vistiDaCookie((await cookies()).get(VISTO_COOKIE)?.value))?.codice ?? null} />}
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
+
+        {/* «Li hai guardati» (proposta 127): i posti aperti e non salvati negli ultimi 7 giorni, dal telefono.
+            Sotto «Per te»: arriva dopo il caricamento e così non sposta la parte alta della home. */}
+        <HomeVisti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} salvati={saved.gid} />
 
         {/* Blocco 2 "Scoperta" (Lorenzo 2/12): posti veri salvati da chi usa Mapetite, che tu non hai. Zero Google. */}
         <Suspense fallback={null}>

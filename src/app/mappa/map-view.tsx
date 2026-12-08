@@ -55,6 +55,7 @@ import ClassificaScheda from "@/components/classifica-scheda";
 import CommunityLocale from "@/components/community-locale";
 import { votoOf } from "@/lib/diario";
 import { surpriseFromMemory } from "@/lib/sorpresa";
+import { dettagliVisto, ricordaVisto, togliVisto, vistoDaMemoria } from "@/lib/visti-recenti";
 import { cercaSalvati, filtraSalvatiNaturale, testoSalvato } from "@/lib/cerca-salvati";
 import { circlePolygon, nearNowQuery, radiusLabel } from "@/lib/vicino";
 import { grantedPosition, readLastView, saveLastView } from "@/lib/last-view";
@@ -1740,8 +1741,21 @@ export default function MapView({
     if (!selected || trackedVenue.current === selected.id) return;
     trackedVenue.current = selected.id;
     track("apri_scheda", { id: resolveUuid(selected.id) ?? selected.id, lat: selected.lat, lng: selected.lng }, { fonte: view === "saved" ? "salvati" : aiSearch ? "ricerca" : "mappa" });
+    // «Li hai guardati» (proposta 127): un posto aperto e non salvato resta 7 giorni nel telefono, per la home.
+    if (view !== "saved" && !isPlaceSaved(selected.id)) {
+      ricordaVisto({ id: selected.id, name: selected.name, category: selected.category, address: selected.address, lat: selected.lat, lng: selected.lng, rating: selected.rating, priceLevel: selected.priceLevel, verdict: venueDetails[selected.id]?.verdict ?? null, photoRef: venueDetails[selected.id]?.photoRef ?? null, photoAuthor: venueDetails[selected.id]?.photoAuthor ?? null, phone: venueDetails[selected.id]?.phone ?? null, websiteUri: venueDetails[selected.id]?.websiteUri ?? null });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo quando cambia il locale aperto
   }, [selected?.id]);
+  // Il verdetto arriva spesso dopo l'apertura: lo si aggiunge alla memoria; appena il posto è salvato, esce.
+  const dettAperto = selected ? venueDetails[selected.id] : undefined;
+  const apertoSalvato = selected ? isPlaceSaved(selected.id) : false;
+  useEffect(() => {
+    if (!selected) return;
+    if (apertoSalvato) togliVisto(selected.id);
+    else if (dettAperto) dettagliVisto(selected.id, { verdict: dettAperto.verdict, photoRef: dettAperto.photoRef, photoAuthor: dettAperto.photoAuthor, phone: dettAperto.phone, websiteUri: dettAperto.websiteUri });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- contano solo i dettagli e lo stato di salvato
+  }, [selected?.id, dettAperto, apertoSalvato]);
 
   // Salvataggio in un tocco (voce 11f): il segnalibro salva subito come "📌 Da provare"
   // e mostra in basso "Salvato · Aggiungi nota". Se qualcosa va storto si apre la finestra di sempre.
@@ -3268,7 +3282,7 @@ export default function MapView({
     sharedSearchDone.current = true;
     const params = new URLSearchParams(window.location.search);
     // La mappa riparte da dove era l'ultima volta (non sempre da Roma); un link con "at" o un locale vincono.
-    const linked = Boolean(params.get("at") || params.get("sorpresa"));
+    const linked = Boolean(params.get("at") || params.get("sorpresa") || params.get("visto"));
     const last = linked ? null : readLastView();
     if (last) setTimeout(() => setViewState((v) => ({ ...v, latitude: last.lat, longitude: last.lng, zoom: last.zoom })), 0);
     // Posizione già permessa (mai chiesta qui): la mappa parte da dove sei se non c'è un'ultima vista
@@ -3353,6 +3367,33 @@ export default function MapView({
         setWelcomeDismissed(true);
         setViewState((v) => ({ ...v, latitude: place.lat, longitude: place.lng, zoom: 15 }));
         setAiSearch({ risultati: [place], filtri: null, id: ++searchSeq.current, query: "Sorprendimi" });
+        setVenueDetails((prev) => ({ ...prev, [place.id]: details }));
+        setFocusedId(place.id);
+        dispatch({ type: "OPEN_VENUE", placeId: place.id });
+      }, 0);
+      return;
+    }
+    // «Li hai guardati» dalla home (/mappa?visto=<Place ID>): il posto torna dalla memoria del telefono, con il verdetto
+    // se c'era, e si apre la sua scheda. Nessuna ricerca: i fatti che invecchiano (aperto adesso, orari) non si riusano.
+    const vistoId = params.get("visto");
+    if (vistoId) {
+      params.delete("visto");
+      const rest = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+      const v = vistoDaMemoria(vistoId.slice(0, 300));
+      if (!v) return;
+      const place: Place = {
+        id: v.id, name: v.name, category: v.category, address: v.address, lat: v.lat, lng: v.lng,
+        tags: null, note: null, rating: v.rating, priceLevel: v.priceLevel,
+      };
+      const details: VenueDetails = {
+        userRatingCount: null, openNow: null, orari: null, websiteUri: v.websiteUri ?? null, phone: v.phone ?? null, selectedReviews: null, synthesis: null, tags: null,
+        verdict: v.verdict, goFor: null, dontExpect: null, matchReason: null, photoRef: v.photoRef ?? null, photoAuthor: v.photoAuthor ?? null, editorialSummary: null,
+      };
+      setTimeout(() => {
+        setWelcomeDismissed(true);
+        setViewState((vs) => ({ ...vs, latitude: place.lat, longitude: place.lng, zoom: 15 }));
+        setAiSearch({ risultati: [place], filtri: null, id: ++searchSeq.current, query: v.name });
         setVenueDetails((prev) => ({ ...prev, [place.id]: details }));
         setFocusedId(place.id);
         dispatch({ type: "OPEN_VENUE", placeId: place.id });
