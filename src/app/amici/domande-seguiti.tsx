@@ -30,9 +30,17 @@ export default function DomandeSeguiti({ domande, seguiti }: { domande: DomandaS
                 </span>
                 <span data-testid="amici-domanda-testo" className="mt-0.5 line-clamp-2 block text-[14px] leading-snug text-text">«{d.testo}»</span>
               </span>
-              <Link href={`/chiedi/${d.codice}`} data-testid="amici-domanda-rispondi" aria-label={`Consiglia un posto a ${personName(p)}`} className="inline-flex min-h-10 shrink-0 items-center rounded-pill border border-brand px-3.5 font-display text-[13px] font-semibold text-brand active:scale-95">
-                Consiglia
-              </Link>
+              {/* Minore dell'8/12: chi ha già risposto da questo telefono vede «✓ Consigliato» (si riapre per vedere o
+                  aggiungere un altro posto), non di nuovo «Consiglia». */}
+              {d.consigliato ? (
+                <Link href={`/chiedi/${d.codice}`} data-testid="amici-domanda-consigliato" aria-label={`Hai già consigliato un posto a ${personName(p)}: apri la domanda`} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-pill bg-[#eef3f3] px-3.5 font-display text-[13px] font-semibold text-brand active:scale-95">
+                  <span aria-hidden>✓</span> Consigliato
+                </Link>
+              ) : (
+                <Link href={`/chiedi/${d.codice}`} data-testid="amici-domanda-rispondi" aria-label={`Consiglia un posto a ${personName(p)}`} className="inline-flex min-h-10 shrink-0 items-center rounded-pill border border-brand px-3.5 font-display text-[13px] font-semibold text-brand active:scale-95">
+                  Consiglia
+                </Link>
+              )}
             </div>
           </li>
         ))}
