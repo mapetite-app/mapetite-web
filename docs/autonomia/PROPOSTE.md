@@ -25,7 +25,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per l'utente:** dalla domanda al tavolo deciso senza riscrivere niente. **Per il ristoratore:** un tavolo di gruppo deciso prima, con il passaparola come origine (conteggio aggregato, mai chi).
 - **Sforzo:** S (componente "Manda al gruppo" e voto già fatti). **Costo:** zero Google, zero AI. **Stato proposto:** PRONTA (dopo l'accensione della 122).
 
-### 126. "Giulia chiede": le domande degli amici anche nel feed di Amici — COSTRUITA 8/12 (esito del revisore nel BACKLOG)
+### 126. "Giulia chiede": le domande degli amici anche nel feed di Amici — FATTA 8/12 (7,5 bocciata → corretta → 8,6 APPROVATA)
 - **Problema:** `PROBLEMI.md`, 45 e 47: il feed di Amici dice solo cosa salvano gli altri; una domanda mandata su WhatsApp la vede solo chi è in quella chat.
 - **Cosa fa:** chi fa una domanda con "Chiedi agli amici" può spuntare «Falla vedere anche a chi mi segue» (spenta di base). Nel feed di chi lo segue compare la card «Giulia chiede: cena con i miei il 26, zona Prati» con «Rispondi», che apre la stessa pagina di risposta, con i propri salvati già pronti.
 - **Da dove nasce:** Beli e Corner mostrano dove vanno gli amici ma non fanno domande; TheFork Feed mescola amici e influencer (COMPETITOR 7/12). Nessuno porta la domanda dentro il feed.
