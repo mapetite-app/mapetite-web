@@ -10,7 +10,8 @@ import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
 import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mieiTagPerPosto, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
 import NovitaAmici, { righeInNovita, trovaNovita } from "./novita";
-import { mieDomande } from "@/lib/chiedi-amici-server";
+import { domandeDeiSeguiti, mieDomande } from "@/lib/chiedi-amici-server";
+import DomandeSeguiti from "./domande-seguiti";
 import PersoneSuggerite from "@/components/persone-suggerite";
 import SalvaDaAmico from "@/components/salva-da-amico";
 import ScopritoriAmici from "./scopritori-amici";
@@ -82,12 +83,14 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
   // «Novità» (5/12 notte): le persone si leggono sempre (anche chi non segue nessuno può avere nuovi seguaci), più i
   // miei tag per incrociare i posti degli amici con i miei Da provare e provati.
   // «Ti hanno risposto» (8/12): le risposte alle mie domande di «Chiedi agli amici» in cima a Novità (letta insieme).
-  const [amici, persone, mieiTag, mieDomandeAmici] = feed.stato === "in-arrivo"
-    ? [[], [], {} as Record<string, string[]>, []]
+  // «Giulia chiede» (proposta 126): le domande che chi segui ha fatto vedere ai seguaci.
+  const [amici, persone, mieiTag, mieDomandeAmici, domandeSeguiti] = feed.stato === "in-arrivo"
+    ? [[], [], {} as Record<string, string[]>, [], []]
     : await Promise.all([
       loadAmici(), loadMiePersone().then((x) => x ?? []),
       feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>),
       chiedi ? mieDomande(viewer).catch(() => []) : Promise.resolve([]),
+      chiedi ? domandeDeiSeguiti(seguo).catch(() => []) : Promise.resolve([]),
     ]);
   const novita = feed.stato === "in-arrivo" ? [] : trovaNovita(persone, feed.attivita, mieiTag, new Date(), mieDomandeAmici);
   const giaInNovita = righeInNovita(novita);
@@ -172,6 +175,7 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
             )}
           </nav>
 
+          <DomandeSeguiti domande={domandeSeguiti} seguiti={feed.seguiti} />
           <NovitaAmici novita={novita} viewer={viewer} />
 
           {/* Senza nessuno da seguire, i creator sono il primo passo: vengono subito. */}

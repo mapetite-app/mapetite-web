@@ -13,7 +13,7 @@ export const RISPONDENTE_COOKIE = "mapetite_rispondente";
 // Solo in sviluppo con E2E_FAKE_USER (giro automatico): domande in memoria del server, niente database.
 const dev = () => process.env.NODE_ENV === "development" && !!process.env.E2E_FAKE_USER;
 type RigaFinta = { id: string; rispondente: string; nome: string; posto: Risposta["posto"]; link: string | null; nota: string | null; creata: string };
-type Finta = { codice: string; creatoDa: string; nome: string | null; testo: string; creata: string; risposte: RigaFinta[] };
+type Finta = { codice: string; creatoDa: string; nome: string | null; testo: string; creata: string; risposte: RigaFinta[]; seguaci?: boolean };
 const g = globalThis as unknown as { __domandeFinte?: Map<string, Finta> };
 const finte = (): Map<string, Finta> => (g.__domandeFinte ??= new Map<string, Finta>());
 
@@ -91,6 +91,39 @@ export async function mieDomande(utente: string, now = new Date()): Promise<MiaD
     per.set(x.domanda_id, l);
   }
   return righe.map((x) => ({ codice: x.codice, testo: x.testo, creata: x.created_at, ...riassunto(per.get(x.id) ?? []) }));
+}
+
+/** Proposta 126 (8/12): chi ha chiesto fa vedere la domanda anche a chi lo segue (consenso esplicito, solo sue). */
+export async function mostraAiSeguaci(codice: string, utente: string): Promise<boolean> {
+  if (dev()) {
+    const d = finte().get(codice);
+    if (!d || d.creatoDa !== utente) return false;
+    d.seguaci = true;
+    return true;
+  }
+  const { data, error } = await createAdminClient().from("domande_amici").update({ visibile_seguaci: true })
+    .eq("codice", codice).eq("creato_da", utente).select("id");
+  if (error) { console.error(`[chiedi] seguaci ${error.code ?? ""} ${error.message}`); return false; }
+  return (data ?? []).length > 0;
+}
+
+export const DOMANDE_SEGUITI_GIORNI = 7;
+export type DomandaSeguito = { codice: string; testo: string; chi: string; creata: string };
+/** Le domande delle persone che seguo, fatte vedere ai seguaci negli ultimi 7 giorni (le più recenti, max 3). */
+export async function domandeDeiSeguiti(seguiti: string[], now = new Date()): Promise<DomandaSeguito[]> {
+  if (seguiti.length === 0) return [];
+  const dal = new Date(now.getTime() - DOMANDE_SEGUITI_GIORNI * 86_400_000).toISOString();
+  if (dev()) {
+    return [...finte().values()].filter((d) => d.seguaci && seguiti.includes(d.creatoDa) && d.creata >= dal)
+      .sort((a, b) => b.creata.localeCompare(a.creata)).slice(0, 3)
+      .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creatoDa, creata: d.creata }));
+  }
+  const { data, error } = await createAdminClient().from("domande_amici").select("codice, testo, creato_da, created_at")
+    .in("creato_da", seguiti.slice(0, 500)).eq("visibile_seguaci", true).gte("created_at", dal)
+    .order("created_at", { ascending: false }).limit(3);
+  if (error) { console.error(`[chiedi] domande dei seguiti ${error.code ?? ""} ${error.message}`); return []; }
+  return ((data ?? []) as { codice: string; testo: string; creato_da: string; created_at: string }[])
+    .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creato_da, creata: d.created_at }));
 }
 
 /** Lo stato della domanda per chi guarda. null = non esiste (o scaduta). */

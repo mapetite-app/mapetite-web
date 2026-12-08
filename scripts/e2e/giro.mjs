@@ -15307,6 +15307,44 @@ if (fakeUser) {
   await cp.getByTestId("manda-gruppo-pronto").waitFor({ timeout: 5000 }).catch(() => {});
   ok(/^\/voto\/[A-Za-z0-9_-]+/.test((await cp.getByTestId("manda-gruppo-vedi").getAttribute("href").catch(() => "")) ?? ""), "chiedi agli amici: «Fate votare» crea il link del voto di gruppo");
   { const w = await cp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `chiedi agli amici: pagina delle risposte senza scorrimento orizzontale (${w}px)`); }
+  // Proposta 126 (8/12) «Giulia chiede»: con dei seguaci, dopo il link «Falla vedere ai tuoi 3 seguaci» (spenta di base);
+  // chi segue Giulia vede la domanda in Amici con «Consiglia un posto». Solo chi ha chiesto può accenderla.
+  ok((await cp.getByTestId("chiedi-seguaci").count()) === 0, "giulia chiede: senza seguaci niente «Falla vedere» (la pagina della domanda non ce l'ha)");
+  { const gs = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await gs.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+    await gs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], seguaci: 3, mio: { handle: "io", display_name: "Io", bio: null, city: null, is_public: true }, verdetti: {} })), url: BASE }]);
+    const gp = await gs.newPage(); gp.on("pageerror", (e) => cerr.push(e.message));
+    await gp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
+    await gp.getByTestId("chiedi-testo").fill("Brunch domenica a Monti?");
+    await gp.getByTestId("chiedi-crea").click();
+    await gp.getByTestId("chiedi-pronta").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(((await gp.getByTestId("chiedi-seguaci").textContent().catch(() => "")) ?? "").includes("Falla vedere ai tuoi 3 seguaci"), "giulia chiede: con 3 seguaci, dopo il link «Falla vedere ai tuoi 3 seguaci»");
+    await gp.getByTestId("chiedi-seguaci").click().catch(() => {});
+    await gp.getByTestId("chiedi-seguaci-fatto").waitFor({ timeout: 4000 }).catch(() => {});
+    ok(await gp.getByTestId("chiedi-seguaci-fatto").isVisible().catch(() => false), "giulia chiede: dopo il tocco «La vede anche chi ti segue, in Amici»");
+    await gp.screenshot({ path: `${OUT}/chiedi-seguaci.png`, caret: "initial" });
+    await gs.close(); }
+  { const A2 = "00000000-0000-4000-8000-0000000000a2";
+    const ga = await browser.newContext(); await ga.addCookies([{ name: "e2e_chiedi_altro", value: "1", url: BASE }]);
+    const codG = await ga.request.post(`${BASE}/api/chiedi`, { data: { testo: "Cena di compleanno a Testaccio, sui 40 euro?", nome: "Giulia Verdi" } }).then((r) => r.json()).then((j) => j.codice).catch(() => null);
+    const estraneo = await cp.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: true } });
+    ok(estraneo.status() === 404, `giulia chiede: chi non ha fatto la domanda non può mostrarla ai seguaci (${estraneo.status()})`);
+    const gsoc = { profili: [{ id: A2, handle: "giulia", display_name: "Giulia Verdi", bio: null, city: "Roma", visitati: 3, da_provare: 2, seguaci: 4, seguiti: 2 }], salvati: [], seguo: [A2], amici: [], mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} };
+    const fs = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await fs.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+    await fs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify(gsoc)), url: BASE }]);
+    const fp = await fs.newPage(); fp.on("pageerror", (e) => cerr.push(e.message));
+    await fp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    ok((await fp.getByTestId("amici-domanda").count()) === 0, "giulia chiede: senza il consenso di Giulia la domanda non è nel feed");
+    const r = await ga.request.fetch(`${BASE}/api/chiedi/${codG}`, { method: "PATCH", data: { seguaci: true } });
+    ok(r.ok(), `giulia chiede: Giulia la mostra ai seguaci (${r.status()})`);
+    await fp.reload({ waitUntil: "networkidle" });
+    { const c = fp.getByTestId("amici-domanda").first(); const t = (await c.textContent().catch(() => "")) ?? "";
+      ok(t.includes("Giulia chiede") && t.includes("Testaccio") && (await c.getByTestId("amici-domanda-rispondi").getAttribute("href").catch(() => "")) === `/chiedi/${codG}`, `giulia chiede: in Amici «Giulia chiede» con la domanda e «Consiglia un posto» (${t.slice(0, 80)})`); }
+    await fp.getByTestId("amici-domande").scrollIntoViewIfNeeded().catch(() => {});
+    await fp.screenshot({ path: `${OUT}/amici-giulia-chiede.png`, caret: "initial" });
+    { const w = await fp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `giulia chiede: Amici senza scorrimento orizzontale (${w}px)`); }
+    await ga.close(); await fs.close(); }
   ok(cerr.length === 0, `chiedi agli amici: nessun errore nella pagina (${cerr.join(" | ").slice(0, 200)})`);
   await cc.close(); await an.close(); await ac2.close();
 }
