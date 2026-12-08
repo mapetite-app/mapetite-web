@@ -15468,6 +15468,10 @@ if (fakeUser) {
   { const b = await card.first().getByTestId("home-visto-salva").boundingBox(); const c = await card.first().boundingBox();
     ok(!!b && !!c && b.width >= 44 && b.height >= 44 && b.x + b.width <= c.x + c.width && b.y >= c.y, "li hai guardati: «＋» di 44 px dentro la card"); }
   { const w = await hp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `li hai guardati: home senza scorrimento orizzontale (${w}px)`); }
+  // Minore dell'8/12 notte: «Fai la tua mappa del gusto» non sta più tra «Per te» e «Li hai guardati», ma sotto.
+  { const inv = await hp.getByTestId("home-invito-gusto").boundingBox().catch(() => null); const vis = await hp.getByTestId("home-visti").boundingBox();
+    const per = await hp.getByTestId("home-per-te").boundingBox().catch(() => null);
+    ok(!!inv && !!vis && !!per && inv.y > vis.y + vis.height - 1 && vis.y < per.y + per.height + 60, `li hai guardati: subito sotto «Per te», l'invito al gusto sotto (${per?.y}/${vis?.y}/${inv?.y})`); }
   await hp.getByTestId("home-visti").scrollIntoViewIfNeeded();
   await hp.screenshot({ path: `${OUT}/home-li-hai-guardati.png`, caret: "initial" });
   // «＋»: il posto va tra i Da provare (catalogo + salvati), la card dice «✓» e la memoria lo dimentica.
@@ -15486,10 +15490,19 @@ if (fakeUser) {
   await hp.screenshot({ path: `${OUT}/home-li-hai-guardati-salvato.png`, caret: "initial" });
   // Tocco sulla card: la scheda si riapre dalla memoria (nessuna ricerca), con verdetto e Prenota.
   let ricerche = 0; hp.on("request", (r) => { if (r.url().includes("/api/search")) ricerche++; });
+  // Minore dell'8/12 notte: senza verdetto in memoria, la scheda lo prende dalla cache place_synthesis (zero Google).
+  const synthChiesti = [];
+  await vctx.route("**/rest/v1/place_synthesis**", (r) => { synthChiesti.push(r.request().url());
+    const riga = { synthesis: "Enoteca minuscola.", tags: [], verdict: "Vini naturali scelti bene, banco piccolo e oste che consiglia.", go_for: ["calice al banco"], dont_expect: [] };
+    return r.fulfill({ json: (r.request().headers()["accept"] ?? "").includes("object") ? riga : [riga] }); });
   await card.nth(1).getByTestId("home-visto-apri").click();
   await hp.waitForURL(/\/mappa/, { timeout: 8000 }).catch(() => {});
   await hp.getByText("Enoteca Piccola").first().waitFor({ timeout: 8000 }).catch(() => {});
   ok(await hp.getByText("Enoteca Piccola").first().isVisible() && !hp.url().includes("visto=") && ricerche === 0, `li hai guardati: il tocco riapre la scheda dalla memoria, senza ricerca (${hp.url()}, ${ricerche})`);
+  await hp.getByText("Vini naturali scelti bene").first().waitFor({ timeout: 6000 }).catch(() => {});
+  ok(await hp.getByText("Vini naturali scelti bene").first().isVisible().catch(() => false) && synthChiesti.some((u) => u.includes("ChIJvistoDue")) && ricerche === 0, `li hai guardati: la scheda riaperta senza verdetto lo prende dalla cache (${synthChiesti.length})`);
+  { const mem2 = await hp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.visti") ?? "[]").find((x) => x.id === "ChIJvistoDue")?.verdict ?? "");
+    ok(mem2.startsWith("Vini naturali"), `li hai guardati: il verdetto trovato resta nella memoria per la card in home (${mem2.slice(0, 30)})`); }
   await hp.screenshot({ path: `${OUT}/home-li-hai-guardati-scheda.png`, caret: "initial" });
   // Memoria vuota: la sezione non c'è.
   await hp.evaluate(() => localStorage.setItem("mapetite.visti", "[]"));

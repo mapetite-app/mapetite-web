@@ -141,13 +141,11 @@ export default function HomePerTe({
   gusto,
   cittaProfilo,
   momento,
-  loggedIn,
   weekend = false,
 }: {
   gusto: MappaGusto | null;
   cittaProfilo: string | null;
   momento: Momento;
-  loggedIn: boolean;
   weekend?: boolean;
 }) {
   const citta = useCitta(cittaProfilo);
@@ -158,7 +156,6 @@ export default function HomePerTe({
   const scorri = useRef<HTMLDivElement>(null);
   const prima = lista[0]?.q;
   useEffect(() => { scorri.current?.scrollTo({ left: 0 }); }, [prima]);
-  const senzaGusto = !gusto || gusto.su.length === 0;
   const fade = usePronto();
   return (
     <section data-testid="home-per-te" className="mt-7">
@@ -196,17 +193,23 @@ export default function HomePerTe({
           </span>
         </Link>
       </div>
-      {/* Chiave di volta 0 dello sprint: anche chi non è entrato vede l'invito (passa dalla registrazione). */}
-      {senzaGusto && (
-        <Link href={loggedIn ? "/onboarding" : "/signup?next=%2Fonboarding"} data-testid="home-invito-gusto" className="mt-3 flex min-h-14 items-center gap-3 rounded-card border border-accent/30 bg-accent-light px-4 py-3 active:scale-[0.99]">
-          <span aria-hidden className="text-2xl">✨</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-display font-semibold text-brand">Fai la tua mappa del gusto</span>
-            <span className="block text-xs font-sans text-text-muted">1 minuto, poi proposte su misura</span>
-          </span>
-          <span aria-hidden className="text-brand">›</span>
-        </Link>
-      )}
     </section>
+  );
+}
+
+// «Fai la tua mappa del gusto» (chiave di volta 0 dello sprint): anche chi non è entrato vede l'invito (passa dalla
+// registrazione). Minore della 127 (8/12 notte): stava tra «Per te» e «Li hai guardati» e separava le due file di
+// posti; ora la home lo mette sotto «Li hai guardati».
+export function InvitoGusto({ gusto, loggedIn }: { gusto: MappaGusto | null; loggedIn: boolean }) {
+  if (gusto && gusto.su.length > 0) return null;
+  return (
+    <Link href={loggedIn ? "/onboarding" : "/signup?next=%2Fonboarding"} data-testid="home-invito-gusto" className="mt-4 flex min-h-14 items-center gap-3 rounded-card border border-accent/30 bg-accent-light px-4 py-3 active:scale-[0.99]">
+      <span aria-hidden className="text-2xl">✨</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-display font-semibold text-brand">Fai la tua mappa del gusto</span>
+        <span className="block text-xs font-sans text-text-muted">1 minuto, poi proposte su misura</span>
+      </span>
+      <span aria-hidden className="text-brand">›</span>
+    </Link>
   );
 }

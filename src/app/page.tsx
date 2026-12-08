@@ -6,7 +6,7 @@ import { SlidersHorizontal, Sparkles } from "lucide-react";
 import LogoMark from "@/components/logo-mark";
 import { cookies } from "next/headers";
 import HomeIntro, { IntroAgain } from "@/components/home-intro";
-import HomePerTe, { HomeClassifiche, HomePillole } from "@/components/home-per-te";
+import HomePerTe, { HomeClassifiche, HomePillole, InvitoGusto } from "@/components/home-per-te";
 import { momentoDi } from "@/lib/home-proposte";
 import { pulisciMappa, type MappaGusto } from "@/lib/mappa-gusto";
 import { ZONE } from "@/lib/gusti";
@@ -168,11 +168,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         {/* «Ti hanno risposto» (8/12): le risposte a «Chiedi agli amici» arrivano anche qui, dove si decide. */}
         {risposte && risposte.length > 0 && <HomeRisposte domande={risposte} iniziale={primaConRisposteNuove(risposte, vistiDaCookie((await cookies()).get(VISTO_COOKIE)?.value))?.codice ?? null} />}
 
-        <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
+        <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} />
 
         {/* «Li hai guardati» (proposta 127): i posti aperti e non salvati negli ultimi 7 giorni, dal telefono.
             Sotto «Per te»: arriva dopo il caricamento e così non sposta la parte alta della home. */}
         <HomeVisti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} salvati={saved.gid} />
+        <InvitoGusto gusto={prof.gusto} loggedIn={loggedIn} />
 
         {/* Blocco 2 "Scoperta" (Lorenzo 2/12): posti veri salvati da chi usa Mapetite, che tu non hai. Zero Google. */}
         <Suspense fallback={null}>
