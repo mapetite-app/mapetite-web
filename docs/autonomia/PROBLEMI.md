@@ -413,3 +413,11 @@ Ultimo aggiornamento: 7/12/2026.
 - **OGGI nell'app:** chi riceve un posto con "Condividi" lo salva con "Te l'ha consigliato Giulia" (58); "Manda al gruppo" fa votare 3 posti già scelti (56). Ma non c'è un modo per **fare la domanda** e raccogliere le risposte: chi chiede deve copiare a mano ogni nome dalla chat.
 - **DAVVERO, in futuro:** "Chiedi agli amici" (proposta 122): una domanda con un link; gli amici rispondono scegliendo un posto dalla loro mappa o incollando un link, senza app; le risposte finiscono in una pagina sola, con "＋ Salva". Chi ha consigliato lo sa quando il posto piace (proposta 123).
 - **Primo passo:** team proposta 122; Lorenzo prova a mandare la sua prima domanda a 3 amici quando è pronta.
+
+## 48. "Gli amici mi hanno consigliato quattro posti: ora devo rifare il giro per sapere quale va bene a tutti" — 8/12 (CEO che chiude)
+- **Chi lo ha:** chi organizza una cena di gruppo (dicembre: colleghi, parenti, amici che tornano). Di riflesso il locale consigliato, che perde il tavolo se la scelta finale si trascina e si finisce "nel solito posto" (VISIONE).
+- **Quanto pesa:** dato non trovato in numeri. Indizio: sull'App Store escono di continuo app solo per votare dove mangiare ("Where2Eat", "Dinner Winner", "Meets Eats and Greets": [App Store](https://apps.apple.com/us/app/id6757765189)), segno che la scelta di gruppo è un passaggio scomodo; ma fanno votare locali presi a caso nella zona.
+- **OGGI nell'app:** "Chiedi agli amici" (122, spenta in prova) raccoglie i consigli in una pagina; "Manda al gruppo" (56) fa votare 3 posti. Sono due pezzi separati: per votare i consigli bisogna salvarli uno a uno e poi ripartire da una raccolta.
+- **DAVVERO, in futuro:** "Fate votare" sulla pagina delle risposte (proposta 125): un tocco e i posti consigliati diventano il voto del gruppo, con lo stesso link senza account; il vincitore porta a Prenota.
+- **Primo passo:** team proposta 125 dopo l'accensione della 122.
+

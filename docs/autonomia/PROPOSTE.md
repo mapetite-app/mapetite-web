@@ -16,6 +16,22 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 8/12/2026 (martedì, Immacolata, sessione delle 03:05 — tema: dai consigli alla scelta)
+
+### 125. "Fate votare": i posti consigliati dagli amici diventano il voto del gruppo
+- **Problema:** `PROBLEMI.md`, 48.
+- **Cosa fa:** nella pagina delle risposte di "Chiedi agli amici", con almeno 2 posti consigliati che sono già su Mapetite, il tasto «Fate votare»: si scelgono 2 o 3 posti (già scelti i più consigliati, a parità quelli arrivati prima) e parte il link del voto di gruppo che esiste già (56), senza account.
+- **Da dove nasce:** le app di voto ("Where2Eat", "Dinner Winner") fanno votare posti presi a caso in zona; nessuna parte dai consigli degli amici (COMPETITOR 8/12).
+- **Valore per l'utente:** dalla domanda al tavolo deciso senza riscrivere niente. **Per il ristoratore:** un tavolo di gruppo deciso prima, con il passaparola come origine (conteggio aggregato, mai chi).
+- **Sforzo:** S (componente "Manda al gruppo" e voto già fatti). **Costo:** zero Google, zero AI. **Stato proposto:** PRONTA (dopo l'accensione della 122).
+
+### 126. "Chi segui per gusto": i suggeriti di Amici ordinati per gusti in comune
+- **Problema:** `PROBLEMI.md`, 45: il social parte vuoto; chi seguire?
+- **Cosa fa:** in "Persone che potresti conoscere" l'ordine segue i posti in comune e i 👍 sugli stessi posti (dato già calcolato per "Gusti in comune", 109), con la riga «12 posti in comune»; chi ha più seguaci non sale per questo.
+- **Da dove nasce:** Beli ha un "match score" con gli amici; noi lo usiamo per scegliere chi seguire, mai la fama (VISIONE).
+- **Valore per l'utente:** segue chi ha i suoi gusti. **Per il ristoratore:** nessuno diretto.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+
 ## 7/12/2026 (lunedì, sessione delle 03:05 — tema: il passaparola che torna indietro)
 
 ### 122. "Chiedi agli amici": una domanda, le risposte in una pagina sola — COSTRUITA 7/12 sera: bocciata due volte (8,5 con un difetto grave, 8,0), tutto corretto, SPENTA (`?beta=chiedi`) in attesa di un revisore nuovo
