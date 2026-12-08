@@ -350,6 +350,10 @@ await page.waitForTimeout(300);
 await shot("04-scheda");
 { const ev = events.find((e) => e.type === "apri_scheda");
   ok(!!ev && ev.googlePlaceId === "P1" && ev.placeId === null && typeof ev.anonId === "string" && !("query" in ev), "segnali: aprire la scheda registra 'apri_scheda' (Place ID, nessun testo)"); }
+// «Li hai guardati» (proposta 127): la scheda aperta da una ricerca e non salvata resta nel telefono, con il verdetto.
+{ const v = await page.evaluate(() => JSON.parse(localStorage.getItem("mapetite.visti") ?? "[]"));
+  const t = v.find((x) => x.id === "P1");
+  ok(!!t && t.name === "Terrazza Uno" && (t.verdict ?? "").length > 0 && typeof t.t === "number" && v.some((x) => x.name === "Rooftop Tre"), `li hai guardati: le schede aperte restano nel telefono con il verdetto (${v.map((x) => x.name).join(", ")})`); }
 { const r1 = await page.request.post(`${BASE}/api/events`, { data: { type: "apri_scheda", googlePlaceId: "P1" } });
   const r2 = await page.request.post(`${BASE}/api/events`, { data: { type: "ricerca" } });
   const r3 = await page.request.post(`${BASE}/api/events`, { data: { type: "qualsiasi" } });
@@ -6074,7 +6078,11 @@ else {
     if (await sp.getByTestId("home-classifiche").count()) {
       const segni = await sp.getByTestId("home-classifica").evaluateAll((els) => els.map((e) => e.getAttribute("data-gusto") === "1"));
       const ordinati = segni.every((x, i) => i === 0 || x <= segni[i - 1]);
-      ok(segni.some(Boolean) && ordinati && /per i tuoi gusti/i.test(await sp.getByTestId("home-classifiche").innerText()), `home: classifiche della città, prima quelle dei tuoi gusti con «✦ Per i tuoi gusti» (${JSON.stringify(segni)})`);
+      // All'ora dell'aperitivo le classifiche dei gusti (birra, cocktail) sono già in alto come pillole e qui non si
+      // ripetono (giro dell'8/12 alle 18:40): allora la sezione non deve dire «per i tuoi gusti». Alle altre ore sì.
+      const testoCl = await sp.getByTestId("home-classifiche").innerText();
+      const aperitivo = /aperitivo/i.test((await sp.locator("h1").first().textContent()) ?? "");
+      ok(ordinati && (segni.some(Boolean) ? /per i tuoi gusti/i.test(testoCl) : aperitivo && !/tuoi gusti/i.test(testoCl)), `home: classifiche della città, prima quelle dei tuoi gusti con «✦ Per i tuoi gusti» (${JSON.stringify(segni)}${aperitivo ? ", ora dell'aperitivo" : ""})`);
       await sp.getByTestId("home-classifiche").scrollIntoViewIfNeeded();
       await sp.screenshot({ path: `${OUT}/home-classifiche-gusti.png`, caret: "initial" });
     }
@@ -15197,6 +15205,8 @@ if (fakeUser) {
     ok((await b.getAttribute("href")) === "/chiedi" && await b.isVisible() && (await cp.getByTestId("amici-chiedi").count()) === 0, "chiedi agli amici: con Amici vuota dentro l'invito, niente pillola doppione (8/12)");
     const bb = await b.boundingBox(); const cb = await cp.getByTestId("amici-vuoto").getByTestId("invita-amico").boundingBox();
     ok(!!bb && !!cb && bb.height >= 44 && bb.x >= cb.x && bb.x + bb.width <= cb.x + cb.width + 0.5, `chiedi agli amici: tasto nell'invito alto almeno 44 e dentro il riquadro (${bb?.height})`);
+    // Minore dell'8/12: senza nome («Crea il link» spento) «Chiedi» è un link di testo, non un tasto più forte del campo.
+    ok((await b.getAttribute("data-leggero")) === "1" && await b.evaluate((el) => getComputedStyle(el).borderTopWidth === "0px"), "chiedi agli amici: senza nome «Chiedi» è un link leggero, non un tasto a contorno");
     await cp.getByTestId("amici-vuoto").screenshot({ path: `${OUT}/amici-vuota-chiedi.png`, caret: "initial" }); }
   await cc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [{ id: "00000000-0000-0000-0000-0000000000b1", handle: "giulia", display_name: "Giulia", bio: null, city: null, visitati: 0, da_provare: 0, seguaci: 1, seguiti: 0 }], salvati: [], seguo: ["00000000-0000-0000-0000-0000000000b1"], amici: [], mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
   await cp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
@@ -15425,6 +15435,68 @@ if (fakeUser) {
     await ga.close(); await fs.close(); }
   ok(cerr.length === 0, `chiedi agli amici: nessun errore nella pagina (${cerr.join(" | ").slice(0, 200)})`);
   await cc.close(); await an.close(); await ac2.close();
+}
+// «Li hai guardati» (proposta 127, 8/12): in home i posti aperti e non salvati negli ultimi 7 giorni, dal telefono.
+{ const vctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const verr = [];
+  await vctx.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  const adesso = Date.now();
+  const vp = (id, name, ore, extra = {}) => ({ id, name, category: "restaurant", address: "Via della Scala 5, 00153 Roma RM, Italia", lat: 41.8899, lng: 12.4692, rating: 4.5, priceLevel: 2, verdict: null, t: adesso - ore * 3600e3, ...extra });
+  const memoria = [
+    vp("ChIJvistoUno", "Osteria del Vicolo", 1, { verdict: "Cucina romana senza fronzoli, si va per la carbonara.", phone: "+39 06 123 4567" }),
+    vp("ChIJvistoDue", "Enoteca Piccola", 50, { category: "wine_bar" }),
+    vp("ChIJvistoSalvato", "Già Salvato", 2),
+    vp("ChIJvistoVecchio", "Troppo Vecchio", 8 * 24),
+    vp("00000000-0000-4000-8000-00000000abcd", "Con UUID", 3),
+  ];
+  await vctx.addInitScript((m) => { try { localStorage.setItem("mapetite.intro", "visto"); if (!sessionStorage.getItem("visti-seminati")) { localStorage.setItem("mapetite.visti", JSON.stringify(m)); sessionStorage.setItem("visti-seminati", "1"); } } catch {} }, memoria);
+  await vctx.addCookies([
+    { name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "tester@example.com", saved: [{ tags: ["Da provare"], places: { category: "restaurant", name: "Già Salvato", google_place_id: "ChIJvistoSalvato" } }], reviews: [] })), url: BASE },
+    { name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Giulia", city: "Roma" })), url: BASE },
+  ]);
+  const hp = await vctx.newPage(); hp.on("pageerror", (e) => verr.push(e.message));
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  const card = hp.getByTestId("home-visto");
+  await card.first().waitFor({ timeout: 5000 }).catch(() => {});
+  const nomi = await card.evaluateAll((els) => els.map((e) => e.querySelector("[class*=line-clamp-2]")?.textContent ?? ""));
+  ok(nomi.length === 2 && nomi[0] === "Osteria del Vicolo" && nomi[1] === "Enoteca Piccola", `li hai guardati: in home i 2 posti giusti, il più recente prima (niente salvati, scaduti o UUID) (${nomi.join(", ")})`);
+  { const t = (await card.first().textContent()) ?? "";
+    ok(t.includes("si va per la carbonara") && t.includes("Visto oggi") && t.includes("Trastevere") && ((await card.nth(1).textContent()) ?? "").includes("Visto 2 giorni fa"), `li hai guardati: verdetto, zona e «Visto oggi / 2 giorni fa» (${t.slice(0, 90)})`); }
+  { const per = await hp.locator('[data-testid="home-per-te"], section:has(h2:text-is("Per te"))').first().boundingBox().catch(() => null);
+    const vis = await hp.getByTestId("home-visti").boundingBox();
+    ok(!!vis && (!per || vis.y > per.y), "li hai guardati: sotto «Per te» (arriva dopo il caricamento, non sposta la parte alta)"); }
+  { const b = await card.first().getByTestId("home-visto-salva").boundingBox(); const c = await card.first().boundingBox();
+    ok(!!b && !!c && b.width >= 44 && b.height >= 44 && b.x + b.width <= c.x + c.width && b.y >= c.y, "li hai guardati: «＋» di 44 px dentro la card"); }
+  { const w = await hp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `li hai guardati: home senza scorrimento orizzontale (${w}px)`); }
+  await hp.getByTestId("home-visti").scrollIntoViewIfNeeded();
+  await hp.screenshot({ path: `${OUT}/home-li-hai-guardati.png`, caret: "initial" });
+  // «＋»: il posto va tra i Da provare (catalogo + salvati), la card dice «✓» e la memoria lo dimentica.
+  const aggiunti = [], inseriti = [];
+  let primo = true;
+  await vctx.route("**/api/places/add", (r) => { if (primo) { primo = false; return r.fulfill({ status: 500, json: {} }); } aggiunti.push(r.request().postDataJSON()); r.fulfill({ json: { place: { id: "00000000-0000-4000-8000-0000000000f1" } } }); });
+  await vctx.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { inseriti.push(r.request().postDataJSON()); return r.fulfill({ status: 201, json: [] }); } return r.fulfill({ json: [] }); });
+  // Revisore 8/12: dopo un errore il secondo tocco deve riprovare davvero.
+  await card.first().getByTestId("home-visto-salva").click();
+  await hp.waitForFunction(() => (document.querySelector('[data-testid="home-visto-salva"]')?.getAttribute("aria-label") ?? "").startsWith("Riprova"), null, { timeout: 4000 }).catch(() => {});
+  ok(((await card.first().getByTestId("home-visto-salva").getAttribute("aria-label")) ?? "").startsWith("Riprova"), "li hai guardati: se il salvataggio fallisce il «＋» diventa «Riprova»");
+  await card.first().getByTestId("home-visto-salva").click();
+  await card.first().getByTestId("home-visto-salvato").waitFor({ timeout: 5000 }).catch(() => {});
+  const mem = await hp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.visti") ?? "[]").map((x) => x.id));
+  ok(await card.first().getByTestId("home-visto-salvato").isVisible() && aggiunti[0]?.googlePlaceId === "ChIJvistoUno" && aggiunti[0]?.name === "Osteria del Vicolo" && JSON.stringify(inseriti[0] ?? {}).includes("Da provare") && !mem.includes("ChIJvistoUno"), `li hai guardati: «＋» salva tra i Da provare, «✓» sulla card, esce dalla memoria (${aggiunti.length} ${inseriti.length} ${mem.join(",")})`);
+  await hp.screenshot({ path: `${OUT}/home-li-hai-guardati-salvato.png`, caret: "initial" });
+  // Tocco sulla card: la scheda si riapre dalla memoria (nessuna ricerca), con verdetto e Prenota.
+  let ricerche = 0; hp.on("request", (r) => { if (r.url().includes("/api/search")) ricerche++; });
+  await card.nth(1).getByTestId("home-visto-apri").click();
+  await hp.waitForURL(/\/mappa/, { timeout: 8000 }).catch(() => {});
+  await hp.getByText("Enoteca Piccola").first().waitFor({ timeout: 8000 }).catch(() => {});
+  ok(await hp.getByText("Enoteca Piccola").first().isVisible() && !hp.url().includes("visto=") && ricerche === 0, `li hai guardati: il tocco riapre la scheda dalla memoria, senza ricerca (${hp.url()}, ${ricerche})`);
+  await hp.screenshot({ path: `${OUT}/home-li-hai-guardati-scheda.png`, caret: "initial" });
+  // Memoria vuota: la sezione non c'è.
+  await hp.evaluate(() => localStorage.setItem("mapetite.visti", "[]"));
+  await hp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok((await hp.getByTestId("home-visti").count()) === 0, "li hai guardati: senza posti guardati la sezione non c'è");
+  ok(verr.length === 0, `li hai guardati: nessun errore nella pagina (${verr.join(" | ").slice(0, 200)})`);
+  await vctx.close();
 }
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);

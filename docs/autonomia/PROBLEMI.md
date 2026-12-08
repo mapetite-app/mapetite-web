@@ -421,3 +421,10 @@ Ultimo aggiornamento: 7/12/2026.
 - **DAVVERO, in futuro:** "Fate votare" sulla pagina delle risposte (proposta 125): un tocco e i posti consigliati diventano il voto del gruppo, con lo stesso link senza account; il vincitore porta a Prenota.
 - **Primo passo:** team proposta 125 dopo l'accensione della 122.
 
+## 49. "L'avevo visto ieri sera nella ricerca, non l'ho salvato e adesso non lo ritrovo più" — 8/12 sera (CEO che chiude)
+- **Chi lo ha:** chi cerca e confronta qualche posto senza decidere subito (la maggior parte delle ricerche). Di riflesso il locale, che era già stato scelto a metà e viene dimenticato.
+- **Quanto pesa:** in produzione (lettura del database, nessun nome) 198 schede aperte (124 posti diversi) e 36 salvati in tutto: la gran parte di ciò che si guarda non viene salvata (gli eventi «salva» sono solo 3, quindi non contano tutti i salvataggi: il confronto vero è con i 36). Fuori: dato non trovato in numeri; Google Maps ha una pagina "Visti di recente" proprio per questo.
+- **OGGI nell'app:** proposta 127 «Li hai guardati» in home (questa sessione): i posti aperti e non salvati, 7 giorni, «＋» in un tocco, scheda che si riapre senza rifare la ricerca. Zero Google.
+- **DAVVERO, in futuro:** con l'account, la stessa memoria su tutti i telefoni (oggi resta nel telefono, per non tenere dati Google sui nostri server) e un avviso leggero ("Ieri hai guardato X: lo salvi?") quando arriveranno gli avvisi push (DA-FARE 8).
+- **Primo passo:** team (fatto il primo passo l'8/12).
+

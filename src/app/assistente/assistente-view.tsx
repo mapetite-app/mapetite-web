@@ -6,6 +6,7 @@ import { ArrowUp, BookmarkCheck, CalendarCheck, ChevronRight, Map as MapIcon, Ro
 import VenueSheet from "@/components/venue-sheet";
 import CommunityLocale from "@/components/community-locale";
 import AssistantPlaceCard, { type Card, type SaveState } from "./assistente-card";
+import { ricordaVisto, togliVisto } from "@/lib/visti-recenti";
 import SerataView, { chosenOf, type Serata, type SerataTappa } from "./serata-view";
 import BookingSheet from "@/components/booking-sheet";
 import UtileFeedback from "@/components/utile-feedback";
@@ -134,6 +135,12 @@ function askFor(b: BookingDetails): { question: string; asks: Ask[] } | null {
   if (missing.includes("giorno")) return { question: "Per quando?", asks: [{ label: "Stasera", send: "stasera" }, { label: "Domani", send: "domani" }, { label: "Sabato", send: "sabato" }, { label: "Domenica", send: "domenica" }] };
   if (missing.includes("ora")) return { question: "A che ora?", asks: ["13:00", "20:00", "20:30", "21:00", "21:30"].map((t) => ({ label: t, send: `alle ${t}` })) };
   return null;
+}
+
+// «Li hai guardati» (proposta 127): una scheda aperta dall'assistente e non salvata torna in home per 7 giorni.
+function ricordaDaCard(p: Card, salvati: Set<string>) {
+  if (salvati.has(p.id)) return;
+  ricordaVisto({ id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, rating: p.rating, priceLevel: p.priceLevel, verdict: p.verdict, photoRef: p.photoRef ?? null, photoAuthor: p.photoAuthor ?? null, phone: p.phone, websiteUri: p.websiteUri });
 }
 
 type RawPlace = {
@@ -618,6 +625,7 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
     setSaving((s) => ({ ...s, [p.id]: "saving" }));
     try {
       const { uuid, already } = await quickSavePlace(userId, p, [tag]);
+      togliVisto(p.id);
       setSavedIds((prev) => new Set(prev).add(p.id));
       setUuidDi((m) => ({ ...m, [p.id]: uuid }));
       setSaving((s) => { const next = { ...s }; delete next[p.id]; return next; });
@@ -798,7 +806,7 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
                     savedIds={savedIds}
                     saving={saving}
                     bookingMode={c.bookingMode}
-                    onOpen={(p) => { setOpenRef({ msgId: m.id, placeId: p.id }); track("apri_scheda", { id: p.id, lat: p.lat, lng: p.lng }, { fonte: "assistente" }); }}
+                    onOpen={(p) => { setOpenRef({ msgId: m.id, placeId: p.id }); track("apri_scheda", { id: p.id, lat: p.lat, lng: p.lng }, { fonte: "assistente" }); ricordaDaCard(p, savedIds); }}
                     onBook={(p) => { setBookCard(p); trackFeature("assistente_prenota"); }}
                     onSave={(p) => void save(p)}
                     onChoose={(i, id) => { patchTappa(m.id, i, { chosenId: id }); trackFeature("assistente_serata", { contesto: "alternativa" }); }}
@@ -812,7 +820,7 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
                     bookingMode={c.bookingMode}
                     savedIds={savedIds}
                     saving={saving}
-                    onOpen={(p) => { setOpenRef({ msgId: m.id, placeId: p.id }); track("apri_scheda", { id: p.id, lat: p.lat, lng: p.lng }, { fonte: "assistente" }); }}
+                    onOpen={(p) => { setOpenRef({ msgId: m.id, placeId: p.id }); track("apri_scheda", { id: p.id, lat: p.lat, lng: p.lng }, { fonte: "assistente" }); ricordaDaCard(p, savedIds); }}
                     onBook={(p) => { setBookCard(p); trackFeature("assistente_prenota"); }}
                     onSave={(p) => void save(p)}
                   />

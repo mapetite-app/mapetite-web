@@ -166,14 +166,21 @@ export function primoNome(n: string | null): string | null {
  * si aggiunge al nome, così la ricerca non trova un omonimo dall'altra parte d'Italia. Solo parole intere, prima il
  * quartiere poi la città; se il nome la contiene già, o la domanda non ne nomina, resta il nome da solo.
  */
+// Nomi di zona che, seguiti da queste parole, sono un altro posto (normalizzati come norm()).
+const ALTRI_POSTI: Record<string, string[]> = { isola: ["tiberina", "sacra"] };
+
 export function cercaConZona(nome: string, domanda: string, zone: { nome: string; citta: string }[]): string {
   const d = ` ${norm(domanda)} `;
   const n = ` ${norm(nome)} `;
   const c = (s: string) => d.includes(` ${norm(s)} `);
   // La zona nominata per prima nella domanda, non la prima della lista (revisore 8/12).
   const pos = (x: string) => d.indexOf(` ${norm(x)} `);
-  const z = zone.filter((x) => c(x.nome)).sort((a, b) => pos(a.nome) - pos(b.nome))[0];
-  const luogo = z ? `${z.nome} ${z.citta}` : [...new Set(zone.map((x) => x.citta))].find(c) ?? null;
+  // Minore dell'8/12: «Isola Tiberina» (Roma) non è il quartiere Isola (Milano). Una zona seguita da una parola che ne
+  // fa un altro posto non conta; e se la domanda nomina una città, valgono solo le zone di quella città.
+  const falso = (x: string) => (ALTRI_POSTI[norm(x)] ?? []).some((dopo) => d.includes(` ${norm(x)} ${dopo} `));
+  const citta = [...new Set(zone.map((x) => x.citta))].filter(c);
+  const z = zone.filter((x) => c(x.nome) && !falso(x.nome) && (citta.length === 0 || citta.includes(x.citta))).sort((a, b) => pos(a.nome) - pos(b.nome))[0];
+  const luogo = z ? `${z.nome} ${z.citta}` : citta.sort((a, b) => d.indexOf(` ${norm(a)} `) - d.indexOf(` ${norm(b)} `))[0] ?? null;
   if (!luogo) return nome;
   const parti = luogo.split(" ").filter((p) => !n.includes(` ${norm(p)} `));
   return parti.length ? `${nome} ${parti.join(" ")}` : nome;

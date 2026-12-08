@@ -2,6 +2,7 @@
 
 import { ChevronRight, LogOut, MessageCircle } from "lucide-react";
 import { logout } from "@/lib/supabase/actions";
+import { dimenticaVisti } from "@/lib/visti-recenti";
 import { FEEDBACK_EMAIL, feedbackMailto } from "@/lib/feedback";
 import EliminaAccount from "@/components/elimina-account";
 import AvvisiPush from "@/components/avvisi-push";
@@ -34,7 +35,7 @@ export default function ProfiloAccount({ loggedIn, compatto = false }: { loggedI
         )}
         {loggedIn && <AvvisiPush forma="riga" contesto="profilo" />}
         {loggedIn && (
-          <form action={async () => { await spegniPerUscita(); await logout(); }} className="border-t border-border">
+          <form action={async () => { dimenticaVisti(); await spegniPerUscita(); await logout(); }} className="border-t border-border">
             <button type="submit" className={`${row} text-error`}>
               <LogOut aria-hidden className="h-5 w-5" strokeWidth={1.75} />
               <span className="flex-1">Esci</span>
