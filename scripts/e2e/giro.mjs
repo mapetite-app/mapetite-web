@@ -6088,7 +6088,17 @@ else {
     }
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io" })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
-    ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: senza città nel profilo niente 'Scoperti' (non si indovina Roma)");
+    // 8/12 notte: senza città nel profilo la sceglie il telefono come «Per te» (posizione o ultima mappa, poi Roma).
+    { const sc2 = sp.getByTestId("home-scoperti");
+      await sc2.waitFor({ timeout: 4000 }).catch(() => {});
+      const n2 = await sc2.getByTestId("home-scoperto").count();
+      ok(await sc2.isVisible() && (await sc2.getAttribute("data-citta")) === "Roma" && n2 === 3 && ((await sc2.textContent()) ?? "").includes("a Roma"), `home: senza città nel profilo 'Scoperti' di Roma (la città di «Per te»), detto nel sottotitolo (${n2})`);
+      // Ultima mappa a Milano: niente Roma (a Milano c'è un posto solo, quindi la sezione non c'è).
+      await sp.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 45.4642, lng: 9.19, zoom: 13, t: Date.now() })));
+      await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      await sp.waitForTimeout(400);
+      ok((await sp.getByTestId("home-scoperti").count()) === 0, "home: senza città nel profilo e l'ultima mappa a Milano, niente 'Scoperti' di Roma");
+      await sp.evaluate(() => localStorage.removeItem("mapetite.vista")); }
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma" })), url: BASE }]);
     await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 2), c("E", "Bar Di Uno Solo", "bar", 41.9, 12.47, 4.9, 1)])), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
@@ -15510,6 +15520,34 @@ if (fakeUser) {
   ok((await hp.getByTestId("home-visti").count()) === 0, "li hai guardati: senza posti guardati la sezione non c'è");
   ok(verr.length === 0, `li hai guardati: nessun errore nella pagina (${verr.join(" | ").slice(0, 200)})`);
   await vctx.close();
+}
+// «Scoperti su Mapetite» anche a chi non è entrato (8/12 notte): prima la home per chi arriva non aveva un posto vero.
+{ const actx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const aerr = [];
+  await actx.route("**/api/events", (r) => r.fulfill({ status: 204, body: "" }));
+  await actx.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch {} });
+  const c = (id, name, category, lat, lng, persone) => ({ id: `u-${id}`, google_place_id: `ChIJ${id}`, name, category, lat, lng, rating: 4.4, poco_conosciuto: id === "B", verdict: `Verdetto di ${name}.`, persone });
+  await actx.addCookies([
+    { name: "e2e_anonimo", value: "1", url: BASE },
+    { name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 2), c("B", "Trattoria Uno", "restaurant", 41.9, 12.48, 3), c("D", "Osteria Milano", "restaurant", 45.46, 9.19, 2), c("F", "Bar Brera", "bar", 45.47, 9.19, 2)])), url: BASE },
+  ]);
+  const ap = await actx.newPage(); ap.on("pageerror", (e) => aerr.push(e.message));
+  await ap.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  const sc = ap.getByTestId("home-scoperti");
+  await sc.waitFor({ timeout: 5000 }).catch(() => {});
+  const nomi = await sc.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent));
+  ok(await sc.isVisible() && JSON.stringify(nomi) === '["Trattoria Uno","Pizzeria Zero"]' && !((await sc.textContent()) ?? "").includes("Tu non li hai"), `scoperti senza accesso: i posti veri di Roma, il poco conosciuto prima (${JSON.stringify(nomi)})`);
+  ok((await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/u-B", "scoperti senza accesso: il tocco apre la pagina pubblica del locale");
+  { const w = await ap.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `scoperti senza accesso: home senza scorrimento orizzontale (${w}px)`); }
+  await sc.scrollIntoViewIfNeeded();
+  await ap.screenshot({ path: `${OUT}/home-scoperti-senza-accesso.png`, caret: "initial" });
+  await ap.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 45.4642, lng: 9.19, zoom: 13, t: Date.now() })));
+  await ap.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await ap.getByTestId("home-scoperti").waitFor({ timeout: 4000 }).catch(() => {});
+  { const n = await ap.getByTestId("home-scoperti").getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent));
+    ok((await ap.getByTestId("home-scoperti").getAttribute("data-citta").catch(() => "")) === "Milano" && n.length === 2 && n.every((x) => x !== "Pizzeria Zero"), `scoperti senza accesso: con l'ultima mappa a Milano, i posti di Milano (${JSON.stringify(n)})`); }
+  ok(aerr.length === 0, `scoperti senza accesso: nessun errore nella pagina (${aerr.join(" | ").slice(0, 200)})`);
+  await actx.close();
 }
 await browser.close();
 console.log(failed === 0 ? "\nTUTTO OK" : `\n${failed} CONTROLLI FALLITI`);
