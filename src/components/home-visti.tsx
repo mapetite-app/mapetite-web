@@ -32,12 +32,16 @@ export default function HomeVisti({ userId, salvati }: { userId: string | null; 
   const [adesso] = useState(() => Date.now());
   const [fatti, setFatti] = useState<Record<string, "saving" | "fatto" | "errore">>({});
   const giaSalvati = useMemo(() => new Set(salvati), [salvati]);
+  // Revisore 8/12: i posti salvati da qui restano in vista con «✓» finché si è in home (prima sparivano subito, perché
+  // la memoria da cui nascono le card li dimenticava); un posto già salvato altrove non compare.
+  const [tenuti, setTenuti] = useState<Visto[]>([]);
   const visti = useMemo(() => {
     let raw: unknown = [];
     try { raw = JSON.parse(grezzi); } catch { /* dati rovinati: nessuna card */ }
-    // Un posto salvato altrove (da un altro telefono, dai Salvati) non è più "perso": esce anche se è nella memoria.
-    return pulisciVisti(raw, adesso).filter((v) => !giaSalvati.has(v.id) || fatti[v.id]);
-  }, [grezzi, adesso, giaSalvati, fatti]);
+    const lista = pulisciVisti(raw, adesso).filter((v) => !giaSalvati.has(v.id));
+    for (const t of tenuti) if (!lista.some((v) => v.id === t.id)) lista.push(t);
+    return lista.sort((a, b) => b.t - a.t);
+  }, [grezzi, adesso, giaSalvati, tenuti]);
   if (visti.length === 0) return null;
 
   const salva = async (v: Visto) => {
@@ -48,15 +52,17 @@ export default function HomeVisti({ userId, salvati }: { userId: string | null; 
       window.location.assign(loginToSaveUrl(v.name));
       return;
     }
-    if (fatti[v.id]) return;
+    // «Riprova» dopo un errore deve riprovare (revisore 8/12): si fermano solo il salvataggio in corso e quello fatto.
+    if (fatti[v.id] === "saving" || fatti[v.id] === "fatto") return;
     setFatti((f) => ({ ...f, [v.id]: "saving" }));
     try {
       const { uuid, already } = await quickSavePlace(userId, place, ["Da provare"]);
       setFatti((f) => ({ ...f, [v.id]: "fatto" }));
       trackFeature("home_visti", { stato: "salvato" });
       if (!already) { track("salva", { id: uuid, lat: v.lat, lng: v.lng }, { fonte: "home_visti", stato: "Da provare" }); segnalaSalvato(); }
-      // La card resta qui con «✓ Salvato» finché si è in home; la memoria lo dimentica subito.
-      setTimeout(() => togliVisto(v.id), 0);
+      // La card resta qui con «✓» finché si è in home; la memoria lo dimentica subito.
+      setTenuti((t) => [...t, v]);
+      togliVisto(v.id);
     } catch {
       setFatti((f) => ({ ...f, [v.id]: "errore" }));
     }

@@ -15468,8 +15468,13 @@ if (fakeUser) {
   await hp.screenshot({ path: `${OUT}/home-li-hai-guardati.png`, caret: "initial" });
   // «＋»: il posto va tra i Da provare (catalogo + salvati), la card dice «✓» e la memoria lo dimentica.
   const aggiunti = [], inseriti = [];
-  await vctx.route("**/api/places/add", (r) => { aggiunti.push(r.request().postDataJSON()); r.fulfill({ json: { place: { id: "00000000-0000-4000-8000-0000000000f1" } } }); });
+  let primo = true;
+  await vctx.route("**/api/places/add", (r) => { if (primo) { primo = false; return r.fulfill({ status: 500, json: {} }); } aggiunti.push(r.request().postDataJSON()); r.fulfill({ json: { place: { id: "00000000-0000-4000-8000-0000000000f1" } } }); });
   await vctx.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { inseriti.push(r.request().postDataJSON()); return r.fulfill({ status: 201, json: [] }); } return r.fulfill({ json: [] }); });
+  // Revisore 8/12: dopo un errore il secondo tocco deve riprovare davvero.
+  await card.first().getByTestId("home-visto-salva").click();
+  await hp.waitForFunction(() => (document.querySelector('[data-testid="home-visto-salva"]')?.getAttribute("aria-label") ?? "").startsWith("Riprova"), null, { timeout: 4000 }).catch(() => {});
+  ok(((await card.first().getByTestId("home-visto-salva").getAttribute("aria-label")) ?? "").startsWith("Riprova"), "li hai guardati: se il salvataggio fallisce il «＋» diventa «Riprova»");
   await card.first().getByTestId("home-visto-salva").click();
   await card.first().getByTestId("home-visto-salvato").waitFor({ timeout: 5000 }).catch(() => {});
   const mem = await hp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.visti") ?? "[]").map((x) => x.id));

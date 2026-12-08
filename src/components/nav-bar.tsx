@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Bookmark, Earth, LogIn, Sparkles, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { logout } from "@/lib/supabase/actions";
+import { dimenticaVisti } from "@/lib/visti-recenti";
 import { withNext } from "@/lib/next-path";
 import { eNuova, leggiAmiciVisto, scriviAmiciVisto } from "@/lib/amici-visto";
 
@@ -238,7 +239,7 @@ function NavBarInner({ userId, vista, search }: { userId: string | null; vista: 
         </nav>
 
         {userId ? (
-          <form action={logout}>
+          <form action={logout} onSubmit={() => dimenticaVisti()}>
             <button
               type="submit"
               className="rounded-btn bg-brand text-white px-4 py-2 text-sm font-display font-semibold hover:opacity-90 transition-opacity duration-150"

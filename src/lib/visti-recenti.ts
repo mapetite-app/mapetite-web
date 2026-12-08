@@ -112,6 +112,11 @@ export function togliVisto(id: string): void {
   if (visti.some((v) => v.id === id)) scrivi(visti.filter((v) => v.id !== id));
 }
 
+/** All'uscita dall'account (revisore 8/12): su un telefono condiviso chi entra dopo non vede i posti guardati da altri. */
+export function dimenticaVisti(): void {
+  try { window.localStorage.removeItem(VISTI_KEY); window.dispatchEvent(new Event(EVENTO)); } catch { /* niente da fare */ }
+}
+
 export function vistoDaMemoria(id: string): Visto | null {
   if (typeof window === "undefined") return null;
   return leggiTutti().find((v) => v.id === id) ?? null;
