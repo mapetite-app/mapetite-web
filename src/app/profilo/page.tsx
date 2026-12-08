@@ -1,6 +1,7 @@
 import { createClient, getUser } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { optInServer } from "@/lib/beta-server";
+import { mieDomande } from "@/lib/chiedi-amici-server";
 import Link from "next/link";
 import { BookOpen, CalendarCheck, ChevronDown, EyeOff, ChevronRight, Download, FolderHeart, Globe, History, IdCard, MessageSquareText, Repeat, Send, Settings, SlidersHorizontal, Sparkles, Store, Trophy } from "lucide-react";
 import ProfiloSezione from "@/components/profilo-sezione";
@@ -329,6 +330,10 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   // «La mia mappa» a puntini (5/12): da 2 posti con le coordinate.
   // Bocciata due volte il 5/12 mattina (7,5 e 8,0, poi corretta); terzo revisore 8,5 il 5/12 pomeriggio: accesa per tutti.
   // ?beta=-mappa-puntini la spegne.
+  // «Chiedi agli amici» anche dal profilo (8/12): tessera con quante domande e risposte.
+  const chiediOn = optInServer("chiedi", (await searchParams).beta, (await cookies()).get("mapetite.beta")?.value, true);
+  const domandeAmici = chiediOn ? await mieDomande(user.id).catch(() => []) : [];
+  const risposteAmici = domandeAmici.reduce((n, d) => n + d.risposte, 0);
   const puntiniAccesi = optInServer("mappa-puntini", (await searchParams).beta, (await cookies()).get("mapetite.beta")?.value, true);
   const laMiaMappa = puntiniAccesi ? mappaMia(mieiPosti.map((p) => ({ lat: p.lat, lng: p.lng, address: p.address, visitato: p.tags.includes(STATE_DONE) }))) : null;
   const conMappa = laMiaMappa != null;
@@ -533,6 +538,11 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
             <a href="#ricerche" data-testid="tessera-ricerche" className={TILE_CLASS}>
               <TileBody icon={<History {...icon} />} label="Ricerche" sub="Da rifare" />
             </a>
+          )}
+          {chiediOn && (
+            <Link href="/chiedi" data-testid="profilo-chiedi" className={TILE_CLASS}>
+              <TileBody icon={<MessageSquareText {...icon} />} label="Chiedi" count={domandeAmici.length} sub={risposteAmici === 1 ? "1 risposta" : `${risposteAmici} risposte`} invito="Un consiglio agli amici" />
+            </Link>
           )}
           {/* "Importa" non è più nella barra in basso: si raggiunge da qui. */}
           <Link href="/importa" data-testid="profilo-importa" className={TILE_CLASS}>

@@ -12,7 +12,7 @@ import type { Novita } from "@/lib/amici-novita";
 
 /** Le righe del feed già dette in «Novità» (amico + posto): il feed Attività sotto le salta (revisore: doppione). */
 export function righeInNovita(novita: Novita[]): Set<string> {
-  return new Set(novita.flatMap((n) => (n.tipo === "seguace" ? [] : [`${n.riga.user_id}|${n.riga.place_id}`])));
+  return new Set(novita.flatMap((n) => (n.tipo === "seguace" || n.tipo === "risposta" ? [] : [`${n.riga.user_id}|${n.riga.place_id}`])));
 }
 
 export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; viewer: string }) {
@@ -24,6 +24,26 @@ export default function NovitaAmici({ novita, viewer }: { novita: Novita[]; view
       <h2 id="novita-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">Novità per te</h2>
       <ul className="mt-2 overflow-hidden rounded-card border border-[#e3e7e7] bg-white shadow-card">
         {novita.map((n) => {
+          if (n.tipo === "risposta") {
+            // «Ti hanno risposto» (8/12): chi ha risposto alla mia domanda di «Chiedi agli amici»; il tocco apre le risposte.
+            const d = n.domanda;
+            const [primo] = d.nomi;
+            const altri = d.nomi.length - 1; // persone, non risposte (una persona può consigliare 3 posti)
+            return (
+              <li key={`r-${d.codice}`} data-testid="novita" data-tipo="risposta" className="border-b border-[#eef0f0] last:border-b-0">
+                <Link href={`/chiedi/${d.codice}`} className="flex items-center gap-3 px-3.5 py-3 active:bg-[#f6f7f7]">
+                  <span aria-hidden className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-[18px]">💬<NovitaPallino quando={n.quando} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] leading-snug text-text">
+                      {primo ? <b className="font-semibold">{primo}</b> : "Un amico"}
+                      {altri > 0 ? ` e ${altri === 1 ? "un altro" : `altri ${altri}`} ti hanno risposto` : " ti ha risposto"}
+                    </span>
+                    <span className="block truncate text-[12px] text-text-muted">«{d.testo}»</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          }
           if (n.tipo === "seguace") {
             const p = n.persona;
             const testo = (

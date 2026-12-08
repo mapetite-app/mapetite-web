@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { zonaDi } from "@/lib/voto-gruppo-server";
-import { DURATA_MS, MAX_AL_GIORNO, MAX_RISPOSTE, PER_TELEFONO, norm, type DomandaStato, type Risposta } from "@/lib/chiedi-amici";
+import { DURATA_MS, MAX_AL_GIORNO, MAX_RISPOSTE, PER_TELEFONO, norm, primoNome, type DomandaStato, type Risposta } from "@/lib/chiedi-amici";
 
 // "Chiedi agli amici" (proposta 122), lato server. Tabelle domande_amici e domande_risposte (migrazione
 // 20261207_chiedi_amici): RLS senza policy, si leggono e si scrivono solo qui con la chiave di servizio.
@@ -60,12 +60,20 @@ export async function creaDomanda(utente: string, testo: string, nomeFinto?: str
   return data ? codice : "troppe";
 }
 
-/** Le domande che ho fatto (ultimi 30 giorni), con quante risposte. */
-export async function mieDomande(utente: string, now = new Date()): Promise<{ codice: string; testo: string; creata: string; risposte: number }[]> {
+export type MiaDomanda = { codice: string; testo: string; creata: string; risposte: number; ultima: string | null; nomi: string[] };
+
+/** Le domande che ho fatto (ultimi 30 giorni), con quante risposte, l'ora dell'ultima e i nomi di chi ha risposto
+ *  (dal più recente, senza doppioni): servono a «Novità per te» in Amici (8/12). */
+export async function mieDomande(utente: string, now = new Date()): Promise<MiaDomanda[]> {
+  const riassunto = (righe: { nome: string; creata: string }[]) => {
+    const ord = [...righe].sort((a, b) => b.creata.localeCompare(a.creata));
+    const nomi = [...new Set(ord.map((r) => primoNome(r.nome)).filter((x): x is string => !!x))];
+    return { risposte: righe.length, ultima: ord[0]?.creata ?? null, nomi };
+  };
   if (dev()) {
     return [...finte().values()].filter((d) => d.creatoDa === utente && !scaduta(d.creata, now))
       .sort((a, b) => b.creata.localeCompare(a.creata)).slice(0, 10)
-      .map((d) => ({ codice: d.codice, testo: d.testo, creata: d.creata, risposte: d.risposte.length }));
+      .map((d) => ({ codice: d.codice, testo: d.testo, creata: d.creata, ...riassunto(d.risposte) }));
   }
   const admin = createAdminClient();
   const { data, error } = await admin.from("domande_amici").select("id, codice, testo, created_at")
@@ -74,10 +82,14 @@ export async function mieDomande(utente: string, now = new Date()): Promise<{ co
   if (error) { console.error(`[chiedi] mie domande ${error.code ?? ""} ${error.message}`); return []; }
   const righe = (data ?? []) as { id: string; codice: string; testo: string; created_at: string }[];
   if (righe.length === 0) return [];
-  const { data: r } = await admin.from("domande_risposte").select("domanda_id").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
-  const conta = new Map<string, number>();
-  for (const x of (r ?? []) as { domanda_id: string }[]) conta.set(x.domanda_id, (conta.get(x.domanda_id) ?? 0) + 1);
-  return righe.map((x) => ({ codice: x.codice, testo: x.testo, creata: x.created_at, risposte: conta.get(x.id) ?? 0 }));
+  const { data: r } = await admin.from("domande_risposte").select("domanda_id, nome, created_at").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
+  const per = new Map<string, { nome: string; creata: string }[]>();
+  for (const x of (r ?? []) as { domanda_id: string; nome: string; created_at: string }[]) {
+    const l = per.get(x.domanda_id) ?? [];
+    l.push({ nome: x.nome, creata: x.created_at });
+    per.set(x.domanda_id, l);
+  }
+  return righe.map((x) => ({ codice: x.codice, testo: x.testo, creata: x.created_at, ...riassunto(per.get(x.id) ?? []) }));
 }
 
 /** Lo stato della domanda per chi guarda. null = non esiste (o scaduta). */
@@ -86,7 +98,7 @@ export async function leggiDomanda(codice: string, viewer: string | null, rispon
     const d = finte().get(codice);
     if (!d || scaduta(d.creata, now)) return null;
     const risposte = d.risposte.map((r) => ({ id: r.id, nome: r.nome, posto: r.posto, link: r.link, nota: r.nota, creata: r.creata, mia: !!rispondente && r.rispondente === rispondente }));
-    return { codice, testo: d.testo, chi: d.nome, sonoIo: viewer === d.creatoDa, creata: d.creata, risposte, piena: risposte.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length };
+    return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creatoDa, creata: d.creata, risposte, piena: risposte.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length };
   }
   const admin = createAdminClient();
   const { data: d, error } = await admin.from("domande_amici").select("id, creato_da, nome, testo, created_at").eq("codice", codice).maybeSingle<{ id: string; creato_da: string; nome: string | null; testo: string; created_at: string }>();
@@ -118,7 +130,7 @@ export async function leggiDomanda(codice: string, viewer: string | null, rispon
       : r.posto_nome ? { id: null, gid: null, nome: r.posto_nome, categoria: null, zona: null, verdetto: null } : null;
     return posto ? [{ id: r.id, nome: r.nome, posto, link: r.link, nota: r.nota, creata: r.created_at, mia: !!rispondente && r.rispondente === rispondente }] : [];
   });
-  return { codice, testo: d.testo, chi: d.nome, sonoIo: viewer === d.creato_da, creata: d.created_at, risposte, piena: rr.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length };
+  return { codice, testo: d.testo, chi: primoNome(d.nome), sonoIo: viewer === d.creato_da, creata: d.created_at, risposte, piena: rr.length >= MAX_RISPOSTE, mieRisposte: risposte.filter((r) => r.mia).length };
 }
 
 export type EsitoRisposta = "ok" | "nessuno" | "piena" | "troppe" | "doppia" | "posto" | "errore";
