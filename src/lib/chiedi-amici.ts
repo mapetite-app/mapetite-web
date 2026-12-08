@@ -160,3 +160,19 @@ export function primoNome(n: string | null): string | null {
   const t = n?.trim().split(/\s+/)[0];
   return t ? t.slice(0, 20) : null;
 }
+
+/**
+ * «Cerca» su un posto scritto a mano (8/12): la zona o la città nominata nella domanda («una pizzeria a Trastevere»)
+ * si aggiunge al nome, così la ricerca non trova un omonimo dall'altra parte d'Italia. Solo parole intere, prima il
+ * quartiere poi la città; se il nome la contiene già, o la domanda non ne nomina, resta il nome da solo.
+ */
+export function cercaConZona(nome: string, domanda: string, zone: { nome: string; citta: string }[]): string {
+  const d = ` ${norm(domanda)} `;
+  const n = ` ${norm(nome)} `;
+  const c = (s: string) => d.includes(` ${norm(s)} `);
+  const z = zone.find((x) => c(x.nome));
+  const luogo = z ? `${z.nome} ${z.citta}` : [...new Set(zone.map((x) => x.citta))].find(c) ?? null;
+  if (!luogo) return nome;
+  const parti = luogo.split(" ").filter((p) => !n.includes(` ${norm(p)} `));
+  return parti.length ? `${nome} ${parti.join(" ")}` : nome;
+}

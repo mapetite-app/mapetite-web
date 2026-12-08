@@ -8,7 +8,8 @@ import MandaAlGruppo, { type PostoDaMandare } from "@/components/manda-al-gruppo
 import { salvaPostoAmico } from "@/lib/salva-da-amico";
 import { trackFeature } from "@/lib/track";
 import { segnaDomandaVista } from "@/lib/chiedi-visto";
-import { messaggioDomanda, NOME_MAX, NOTA_MAX, PER_TELEFONO, POSTO_NOME_MAX, chiLoDice, fonteLink, primoNome, raggruppa, type DomandaStato, type GruppoRisposte } from "@/lib/chiedi-amici";
+import { ZONE } from "@/lib/gusti";
+import { cercaConZona, messaggioDomanda, NOME_MAX, NOTA_MAX, PER_TELEFONO, POSTO_NOME_MAX, chiLoDice, fonteLink, primoNome, raggruppa, type DomandaStato, type GruppoRisposte } from "@/lib/chiedi-amici";
 
 // Pagina di una domanda (proposta 122). Per chi risponde la cosa principale è "Consiglia": nome, posto (dai suoi
 // salvati se ha Mapetite, altrimenti scritto a mano con un link facoltativo) e una riga. Per chi ha chiesto: le
@@ -149,7 +150,7 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
             )}
           </div>
           <ul className="mt-2 flex flex-col gap-2.5">
-            {gruppi.map((g) => <CardConsiglio key={g.chiave} g={g} viewer={viewer} giaMio={!!g.posto.id && giaMiei.includes(g.posto.id)} onTogli={togli} puoiTogliere={stato.sonoIo} />)}
+            {gruppi.map((g) => <CardConsiglio key={g.chiave} g={g} domanda={stato.testo} viewer={viewer} giaMio={!!g.posto.id && giaMiei.includes(g.posto.id)} onTogli={togli} puoiTogliere={stato.sonoIo} />)}
           </ul>
         </section>
       )}
@@ -166,7 +167,7 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
   );
 }
 
-function CardConsiglio({ g, viewer, giaMio, onTogli, puoiTogliere }: { g: GruppoRisposte; viewer: string | null; giaMio: boolean; onTogli: (id: string) => void; puoiTogliere: boolean }) {
+function CardConsiglio({ g, domanda, viewer, giaMio, onTogli, puoiTogliere }: { g: GruppoRisposte; domanda: string; viewer: string | null; giaMio: boolean; onTogli: (id: string) => void; puoiTogliere: boolean }) {
   const [salva, setSalva] = useState<"idle" | "saving" | "fatto" | "errore">(giaMio ? "fatto" : "idle");
   const nomi = g.voci.map((v) => v.nome);
   const note = g.voci.filter((v) => v.nota);
@@ -219,7 +220,7 @@ function CardConsiglio({ g, viewer, giaMio, onTogli, puoiTogliere }: { g: Gruppo
         ) : (
           <>
             {viewer && (
-              <Link href={`/mappa?q=${encodeURIComponent(g.posto.nome)}`} data-testid="consiglio-cerca" className={`${azione} bg-brand text-white`}>
+              <Link href={`/mappa?q=${encodeURIComponent(cercaConZona(g.posto.nome, domanda, ZONE))}`} data-testid="consiglio-cerca" className={`${azione} bg-brand text-white`}>
                 <Search size={14} aria-hidden /> Cerca
               </Link>
             )}

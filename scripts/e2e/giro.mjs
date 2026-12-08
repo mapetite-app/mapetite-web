@@ -15251,7 +15251,7 @@ if (fakeUser) {
   // Chi ha chiesto: una card per posto, con chi l'ha detto, la riga e i tasti Cerca / Google Maps.
   await cp.goto(link, { waitUntil: "networkidle" });
   { const card = cp.getByTestId("consiglio").first(); const t = (await card.textContent()) ?? "";
-    ok((await cp.getByTestId("domanda-conta").textContent()) === "1 risposta" && t.includes("Giulia consiglia") && t.includes("Trattoria Da Cesare") && t.includes("Carbonara top") && (await card.getByTestId("consiglio-cerca").getAttribute("href")) === "/mappa?q=Trattoria%20Da%20Cesare" && (await card.getByTestId("consiglio-link").getAttribute("href")) === "https://maps.app.goo.gl/abc123", `chiedi agli amici: chi ha chiesto vede la card con chi, riga, Cerca e il link (${t.slice(0, 90)})`); }
+    ok((await cp.getByTestId("domanda-conta").textContent()) === "1 risposta" && t.includes("Giulia consiglia") && t.includes("Trattoria Da Cesare") && t.includes("Carbonara top") && (await card.getByTestId("consiglio-cerca").getAttribute("href")) === "/mappa?q=Trattoria%20Da%20Cesare%20Prati%20Roma" && (await card.getByTestId("consiglio-link").getAttribute("href")) === "https://maps.app.goo.gl/abc123", `chiedi agli amici: chi ha chiesto vede la card con chi, riga, Cerca con la zona della domanda (8/12) e il link (${t.slice(0, 90)})`); }
   await cp.screenshot({ path: `${OUT}/chiedi-risposte.png`, caret: "initial" });
   ok((await cp.getByTestId("consiglio-nascondi").count()) === 1, "chiedi agli amici (revisore 7/12): chi ha chiesto può togliere una risposta");
   await cp.reload({ waitUntil: "networkidle" });
