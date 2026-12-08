@@ -15360,7 +15360,7 @@ if (fakeUser) {
       const r = q.locator('[data-testid="chiedi-mia"]', { hasText: "Brunch domenica a Monti?" }).first();
       const out = { righe: await r.count(), segno: ((await r.getByTestId("chiedi-mia-seguaci").textContent().catch(() => "")) ?? "") };
       await q.close(); return out; };
-    { const m = await mieRiga(); ok(m.righe === 1 && m.segno.includes("la vedono i tuoi seguaci"), `giulia chiede: in «Le tue domande» il segno «👥 la vedono i tuoi seguaci» (${JSON.stringify(m)})`); }
+    { const m = await mieRiga(); ok(m.righe === 1 && m.segno.includes("👥 seguaci"), `giulia chiede: in «Le tue domande» il segno «👥 seguaci» (${JSON.stringify(m)})`); }
     await gp.getByTestId("chiedi-seguaci-annulla").click().catch(() => {});
     await gp.getByTestId("chiedi-seguaci").waitFor({ timeout: 4000 }).catch(() => {});
     ok(await gp.getByTestId("chiedi-seguaci").isVisible().catch(() => false), "giulia chiede (revisore 8/12): «Smetti» ritira il consenso");

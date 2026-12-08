@@ -31,10 +31,15 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
   const origine = useSyncExternalStore(subscribeNothing, () => window.location.origin, () => "");
 
   // «Ti hanno risposto» in home (8/12): chi ha chiesto ha visto le risposte fin qui → la card in home sparisce.
-  const quante = stato.risposte.length;
+  // Revisore 8/12: «visto» = il più tardi tra adesso e l'ultima risposta (ora del server), così un telefono con
+  // l'orologio indietro non tiene la card accesa per sempre.
+  const ultimaRisposta = stato.risposte.reduce((m, r) => (r.creata > m ? r.creata : m), "");
   useEffect(() => {
-    if (stato.sonoIo) segnaDomandaVista(stato.codice);
-  }, [stato.sonoIo, stato.codice, quante]);
+    if (!stato.sonoIo) return;
+    const ora = Date.now();
+    const ultima = Date.parse(ultimaRisposta);
+    segnaDomandaVista(stato.codice, new Date(Number.isNaN(ultima) ? ora : Math.max(ora, ultima)).toISOString());
+  }, [stato.sonoIo, stato.codice, ultimaRisposta]);
 
   useEffect(() => {
     const ogni = window.setInterval(async () => {

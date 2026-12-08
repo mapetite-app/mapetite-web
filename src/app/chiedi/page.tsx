@@ -41,7 +41,7 @@ export default async function ChiediPage() {
                       <span className="mt-0.5 block text-xs font-sans text-text-muted">
                         <span suppressHydrationWarning>{whenLabel(d.creata)}</span>
                         {/* Minore dell'8/12: si vede quali domande sono anche nel feed di chi ti segue. */}
-                        {d.seguaci && <span data-testid="chiedi-mia-seguaci"> · 👥 la vedono i tuoi seguaci</span>}
+                        {d.seguaci && <span data-testid="chiedi-mia-seguaci" aria-label="la vedono anche i tuoi seguaci"> · 👥 seguaci</span>}
                       </span>
                     </span>
                     <span data-testid="chiedi-mia-conta" className={`shrink-0 rounded-pill px-2.5 py-1 text-xs font-display font-semibold ${d.risposte > 0 ? "bg-accent/10 text-accent" : "bg-[#f0f2f2] text-text-muted"}`}>

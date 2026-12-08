@@ -164,7 +164,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         </div>
 
         {/* «Ti hanno risposto» (8/12): le risposte a «Chiedi agli amici» arrivano anche qui, dove si decide. */}
-        {risposte && <HomeRisposte d={risposte} />}
+        {risposte && risposte.length > 0 && <HomeRisposte domande={risposte} />}
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
 
@@ -222,10 +222,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
 // La domanda di «Chiedi agli amici» con l'ultima risposta più recente, negli ultimi 7 giorni. Nessuna chiamata a
 // Google: legge domande_amici e domande_risposte. Se qualcosa non va, la card semplicemente non c'è.
 const RISPOSTE_GIORNI = 7;
-async function risposteRecenti(utente: string, now: Date): Promise<RisposteHome | null> {
+// Tutte le candidate (max 10, la più recente prima): il telefono mostra la prima con risposte non ancora viste
+// (revisore 8/12: con una sola candidata, una domanda già vista nascondeva quella con risposte nuove).
+async function risposteRecenti(utente: string, now: Date): Promise<RisposteHome[]> {
   const dal = now.getTime() - RISPOSTE_GIORNI * 86_400_000;
   const domande = await mieDomande(utente, now).catch(() => []);
-  const d = domande.filter((x) => x.risposte > 0 && x.ultima && Date.parse(x.ultima) >= dal)
-    .sort((a, b) => Date.parse(b.ultima!) - Date.parse(a.ultima!))[0];
-  return d ? { codice: d.codice, testo: d.testo, ultima: d.ultima!, nomi: d.nomi, persone: d.persone, risposte: d.risposte } : null;
+  return domande.filter((x) => x.risposte > 0 && x.ultima && Date.parse(x.ultima) >= dal)
+    .sort((a, b) => Date.parse(b.ultima!) - Date.parse(a.ultima!)).slice(0, 10)
+    .map((d) => ({ codice: d.codice, testo: d.testo, ultima: d.ultima!, nomi: d.nomi, persone: d.persone, risposte: d.risposte }));
 }

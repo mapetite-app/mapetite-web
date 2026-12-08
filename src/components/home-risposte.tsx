@@ -11,9 +11,11 @@ export type RisposteHome = { codice: string; testo: string; ultima: string; nomi
 // «Ti hanno risposto» in home (8/12): la domanda di «Chiedi agli amici» con risposte arrivate dopo l'ultima volta
 // che le hai aperte (su questo telefono). Una card sola, la più recente; il tocco apre le risposte. Zero Google.
 // Sul server non si mostra (il «già visto» sta nel telefono): compare subito dopo il caricamento.
-export default function HomeRisposte({ d }: { d: RisposteHome }) {
-  const nuove = useSyncExternalStore(ascoltaVisto, () => risposteNuove(d.codice, d.ultima), () => false);
-  if (!nuove) return null;
+export default function HomeRisposte({ domande }: { domande: RisposteHome[] }) {
+  // Il codice (una stringa) come istantanea: stabile tra una lettura e l'altra, come vuole useSyncExternalStore.
+  const codice = useSyncExternalStore(ascoltaVisto, () => domande.find((x) => risposteNuove(x.codice, x.ultima))?.codice ?? null, () => null);
+  const d = domande.find((x) => x.codice === codice);
+  if (!d) return null;
   const [primo] = d.nomi;
   const altri = d.persone - 1; // persone (per telefono), non risposte: una persona può consigliare 3 posti
   return (
@@ -32,7 +34,7 @@ export default function HomeRisposte({ d }: { d: RisposteHome }) {
             {primo ?? "Un amico"}
             {altri > 0 ? ` e ${altri === 1 ? "un altro" : `altri ${altri}`} ti hanno risposto` : " ti ha risposto"}
           </span>
-          <span data-testid="home-risposte-domanda" className="mt-0.5 block truncate text-[13px] font-sans text-text-muted">
+          <span data-testid="home-risposte-domanda" className="mt-0.5 line-clamp-2 text-[13px] font-sans leading-snug text-text-muted">
             {d.risposte === 1 ? "1 consiglio" : `${d.risposte} consigli`} per «{d.testo}»
           </span>
         </span>
