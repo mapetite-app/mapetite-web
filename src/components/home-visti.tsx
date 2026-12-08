@@ -106,9 +106,10 @@ export default function HomeVisti({ userId, salvati }: { userId: string | null; 
                   onClick={() => void salva(v)}
                   disabled={stato === "saving"}
                   aria-label={stato === "errore" ? `Riprova a salvare ${v.name}` : `Salva ${v.name} tra i Da provare`}
-                  className={`${TONDO} ${stato === "errore" ? "bg-accent text-white" : "bg-surface text-brand"} disabled:opacity-60`}
+                  className={`${TONDO} ${stato === "errore" ? "w-auto! px-3 bg-accent text-white" : "bg-surface text-brand"} disabled:opacity-60`}
                 >
-                  <Plus size={20} aria-hidden />
+                  {/* Revisore 8/12: dopo un errore lo dice a parole, non solo col colore. */}
+                  {stato === "errore" ? <span className="font-display text-xs font-semibold">Riprova</span> : <Plus size={20} aria-hidden />}
                 </button>
               )}
             </div>
