@@ -23,6 +23,7 @@ import HomeMappaPubblica from "@/components/home-mappa-pubblica";
 import HomeScoperti from "@/components/home-scoperti";
 import HomeRisposte, { type RisposteHome } from "@/components/home-risposte";
 import { mieDomande } from "@/lib/chiedi-amici-server";
+import { VISTO_COOKIE, primaConRisposteNuove, vistiDaCookie } from "@/lib/chiedi-amici";
 
 type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null } | null };
 
@@ -164,7 +165,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         </div>
 
         {/* «Ti hanno risposto» (8/12): le risposte a «Chiedi agli amici» arrivano anche qui, dove si decide. */}
-        {risposte && risposte.length > 0 && <HomeRisposte domande={risposte} />}
+        {risposte && risposte.length > 0 && <HomeRisposte domande={risposte} iniziale={primaConRisposteNuove(risposte, vistiDaCookie((await cookies()).get(VISTO_COOKIE)?.value))?.codice ?? null} />}
 
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
 

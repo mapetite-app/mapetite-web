@@ -145,8 +145,9 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
 
           {/* Ingressi compatti: le altre cose della pagina, a un tocco. */}
           <nav aria-label="Scorciatoie" data-testid="amici-ingressi" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
-            {/* «Chiedi agli amici» (proposta 122, 7/12): la domanda con un link, le risposte in una pagina sola. */}
-            {chiedi && (
+            {/* «Chiedi agli amici» (proposta 122, 7/12): la domanda con un link, le risposte in una pagina sola.
+                Con la pagina vuota sta dentro l'invito, a tutta larghezza (8/12): niente doppione. */}
+            {chiedi && !vuota && (
               <Link href="/chiedi" data-testid="amici-chiedi" className={chip}>
                 <span aria-hidden>💬</span> Chiedi agli amici
               </Link>
@@ -210,7 +211,7 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
             {vuota ? (
               <SenzaInvitoSospeso>
                 <div data-testid="amici-vuoto" className="mt-2">
-                  <InvitaAmico userId={viewer} handle={feed.mio?.handle ?? null} codice={codiceInvito} senzaNome={senzaNome} vuoto />
+                  <InvitaAmico userId={viewer} handle={feed.mio?.handle ?? null} codice={codiceInvito} senzaNome={senzaNome} vuoto chiedi={chiedi} />
                 </div>
                 {scopertiVuota && <HomeScoperti userId={viewer} citta={scopertiVuota.citta} gusto={scopertiVuota.gusto} inAmici />}
               </SenzaInvitoSospeso>

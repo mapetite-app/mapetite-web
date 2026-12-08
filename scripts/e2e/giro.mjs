@@ -15192,9 +15192,18 @@ if (fakeUser) {
   const cp = await cc.newPage();
   cp.on("pageerror", (e) => cerr.push(e.message));
   await cp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
-  ok((await cp.getByTestId("amici-ingressi").getByTestId("amici-chiedi").getAttribute("href")) === "/chiedi", "chiedi agli amici: accesa per tutti (8/12), ingresso in Amici");
+  // Amici vuota (8/12): «Chiedi agli amici» è la seconda strada dentro l'invito, non più una pillola in alto.
+  { const b = cp.getByTestId("amici-vuoto").getByTestId("invita-amico-chiedi");
+    ok((await b.getAttribute("href")) === "/chiedi" && await b.isVisible() && (await cp.getByTestId("amici-chiedi").count()) === 0, "chiedi agli amici: con Amici vuota dentro l'invito, niente pillola doppione (8/12)");
+    const bb = await b.boundingBox(); const cb = await cp.getByTestId("amici-vuoto").getByTestId("invita-amico").boundingBox();
+    ok(!!bb && !!cb && bb.height >= 44 && bb.x >= cb.x && bb.x + bb.width <= cb.x + cb.width + 0.5, `chiedi agli amici: tasto nell'invito alto almeno 44 e dentro il riquadro (${bb?.height})`);
+    await cp.getByTestId("amici-vuoto").screenshot({ path: `${OUT}/amici-vuota-chiedi.png`, caret: "initial" }); }
+  await cc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [{ id: "00000000-0000-0000-0000-0000000000b1", handle: "giulia", display_name: "Giulia", bio: null, city: null, visitati: 0, da_provare: 0, seguaci: 1, seguiti: 0 }], salvati: [], seguo: ["00000000-0000-0000-0000-0000000000b1"], amici: [], mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
+  await cp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+  ok((await cp.getByTestId("amici-ingressi").getByTestId("amici-chiedi").getAttribute("href")) === "/chiedi" && (await cp.getByTestId("invita-amico-chiedi").count()) === 0, "chiedi agli amici: con chi segui torna la pillola in alto");
+  await cc.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
   await cp.goto(`${BASE}/amici?beta=-chiedi`, { waitUntil: "networkidle" });
-  ok((await cp.getByTestId("amici-chiedi").count()) === 0, "chiedi agli amici: si spegne con ?beta=-chiedi");
+  ok((await cp.getByTestId("amici-chiedi").count()) === 0 && (await cp.getByTestId("invita-amico-chiedi").count()) === 0, "chiedi agli amici: si spegne con ?beta=-chiedi (anche nell'invito)");
   await cp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
   await cp.getByTestId("chiedi-crea").click();
   ok(((await cp.getByTestId("chiedi-errore").textContent().catch(() => "")) ?? "").includes("Scrivi"), "chiedi agli amici: domanda vuota → errore, niente link");
@@ -15242,7 +15251,7 @@ if (fakeUser) {
   // Chi ha chiesto: una card per posto, con chi l'ha detto, la riga e i tasti Cerca / Google Maps.
   await cp.goto(link, { waitUntil: "networkidle" });
   { const card = cp.getByTestId("consiglio").first(); const t = (await card.textContent()) ?? "";
-    ok((await cp.getByTestId("domanda-conta").textContent()) === "1 risposta" && t.includes("Giulia consiglia") && t.includes("Trattoria Da Cesare") && t.includes("Carbonara top") && (await card.getByTestId("consiglio-cerca").getAttribute("href")) === "/mappa?q=Trattoria%20Da%20Cesare" && (await card.getByTestId("consiglio-link").getAttribute("href")) === "https://maps.app.goo.gl/abc123", `chiedi agli amici: chi ha chiesto vede la card con chi, riga, Cerca e il link (${t.slice(0, 90)})`); }
+    ok((await cp.getByTestId("domanda-conta").textContent()) === "1 risposta" && t.includes("Giulia consiglia") && t.includes("Trattoria Da Cesare") && t.includes("Carbonara top") && (await card.getByTestId("consiglio-cerca").getAttribute("href")) === "/mappa?q=Trattoria%20Da%20Cesare%20Prati%20Roma" && (await card.getByTestId("consiglio-link").getAttribute("href")) === "https://maps.app.goo.gl/abc123", `chiedi agli amici: chi ha chiesto vede la card con chi, riga, Cerca con la zona della domanda (8/12) e il link (${t.slice(0, 90)})`); }
   await cp.screenshot({ path: `${OUT}/chiedi-risposte.png`, caret: "initial" });
   ok((await cp.getByTestId("consiglio-nascondi").count()) === 1, "chiedi agli amici (revisore 7/12): chi ha chiesto può togliere una risposta");
   await cp.reload({ waitUntil: "networkidle" });
@@ -15306,6 +15315,9 @@ if (fakeUser) {
     ok(t.includes("Luca ti ha risposto") && t.includes("2 consigli per") && t.includes("zona Prati") && (await cp.getByTestId("home-risposte").locator("a").getAttribute("href").catch(() => "")) === new URL(link).pathname, `home: «Luca ti ha risposto · 2 consigli per «…»» apre la domanda (${t.slice(0, 120)})`); }
   { const pt = await cp.locator('[data-testid="home-risposte"], [data-testid="home-per-te"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
     ok(pt[0] === "home-risposte", `home: «Ti hanno risposto» sta sopra «Per te» (${pt.join(",")})`); }
+  // Minori del revisore (8/12, 14:05): la card arriva già dal server (niente salto della home dopo il caricamento).
+  { const html = await cc.request.get(`${BASE}/`).then((r) => r.text()).catch(() => "");
+    ok(html.includes('data-testid="home-risposte"'), "home: «Ti hanno risposto» già nella pagina del server, la home non salta"); }
   { const w = await cp.evaluate(() => document.scrollingElement.scrollWidth); ok(w <= 390, `home: con «Ti hanno risposto» niente scorrimento orizzontale (${w}px)`); }
   await cp.getByTestId("home-risposte").scrollIntoViewIfNeeded().catch(() => {});
   await cp.screenshot({ path: `${OUT}/home-ti-hanno-risposto.png`, caret: "initial" });
@@ -15316,6 +15328,12 @@ if (fakeUser) {
   await cp.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await cp.waitForTimeout(500);
   ok((await cp.getByTestId("home-risposte").count()) === 0, "home: aperte le risposte, la card sparisce");
+  { const html = await cc.request.get(`${BASE}/`).then((r) => r.text()).catch(() => "");
+    const ck = (await cc.cookies(BASE)).find((c) => c.name === "mapetite.chiedi.visto");
+    ok(!!ck && !html.includes('data-testid="home-risposte"'), `home: aperte le risposte, il server non la manda più (cookie del già visto: ${ck?.value?.slice(0, 40)})`);
+    await cp.evaluate(() => localStorage.removeItem("mapetite.chiedi.visto"));
+    await cp.reload({ waitUntil: "networkidle" }); await cp.waitForTimeout(400);
+    ok((await cp.getByTestId("home-risposte").count()) === 0, "home: senza localStorage la card resta sparita (vale il cookie)"); }
   { const anM = await browser.newContext(); await anM.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
     const r = await anM.request.post(`${BASE}/api/chiedi/${link.split("/").pop()}`, { data: { nome: "Marta", postoNome: "Osteria Nuova", nota: "Ottimo vino" } });
     const idM = await r.json().then((j) => j.risposte?.find((x) => x.mia)?.id).catch(() => null);

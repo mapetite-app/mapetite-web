@@ -160,3 +160,55 @@ export function primoNome(n: string | null): string | null {
   const t = n?.trim().split(/\s+/)[0];
   return t ? t.slice(0, 20) : null;
 }
+
+/**
+ * «Cerca» su un posto scritto a mano (8/12): la zona o la città nominata nella domanda («una pizzeria a Trastevere»)
+ * si aggiunge al nome, così la ricerca non trova un omonimo dall'altra parte d'Italia. Solo parole intere, prima il
+ * quartiere poi la città; se il nome la contiene già, o la domanda non ne nomina, resta il nome da solo.
+ */
+export function cercaConZona(nome: string, domanda: string, zone: { nome: string; citta: string }[]): string {
+  const d = ` ${norm(domanda)} `;
+  const n = ` ${norm(nome)} `;
+  const c = (s: string) => d.includes(` ${norm(s)} `);
+  // La zona nominata per prima nella domanda, non la prima della lista (revisore 8/12).
+  const pos = (x: string) => d.indexOf(` ${norm(x)} `);
+  const z = zone.filter((x) => c(x.nome)).sort((a, b) => pos(a.nome) - pos(b.nome))[0];
+  const luogo = z ? `${z.nome} ${z.citta}` : [...new Set(zone.map((x) => x.citta))].find(c) ?? null;
+  if (!luogo) return nome;
+  const parti = luogo.split(" ").filter((p) => !n.includes(` ${norm(p)} `));
+  return parti.length ? `${nome} ${parti.join(" ")}` : nome;
+}
+
+// «Ti hanno risposto» in home (8/12, minori del revisore): il «già visto» delle domande anche in un cookie corto, così
+// il server disegna subito la card giusta (prima compariva dopo il caricamento e spostava la home di ~70 px) e la card
+// sparisce anche dove il telefono non ha localStorage. Formato: «codice:millisecondi in base 36», separati da «.».
+export const VISTO_COOKIE = "mapetite.chiedi.visto";
+export const VISTO_COOKIE_MAX = 20; // come il localStorage (revisore 8/12): oltre la decima la card non salta più
+
+export function vistiDaCookie(v: string | undefined | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const pezzo of (v ?? "").split(".").slice(0, VISTO_COOKIE_MAX * 2)) {
+    const [codice, t] = pezzo.split(":");
+    const ms = t && /^[0-9a-z]{1,10}$/.test(t) ? parseInt(t, 36) : NaN;
+    if (codice && CODICE_RE.test(codice) && Number.isFinite(ms)) out[codice] = new Date(ms).toISOString();
+  }
+  return out;
+}
+
+/** Le ultime VISTO_COOKIE_MAX domande viste, al millisecondo (al secondo una risposta arrivata subito dopo l'apertura
+ * risultava già vista: visto nel giro del 8/12). */
+export function vistiACookie(visti: Record<string, string>): string {
+  return Object.entries(visti)
+    .filter(([c, q]) => CODICE_RE.test(c) && !Number.isNaN(Date.parse(q)))
+    .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).slice(0, VISTO_COOKIE_MAX)
+    .map(([c, q]) => `${c}:${Date.parse(q).toString(36)}`).join(".");
+}
+
+/** La prima domanda (già in ordine, la più recente prima) con una risposta arrivata dopo l'ultima apertura. */
+export function primaConRisposteNuove<T extends { codice: string; ultima: string | null }>(domande: T[], visti: Record<string, string>): T | null {
+  return domande.find((d) => {
+    const q = d.ultima ? Date.parse(d.ultima) : NaN;
+    const v = visti[d.codice] ? Date.parse(visti[d.codice]) : NaN;
+    return !Number.isNaN(q) && (Number.isNaN(v) || q > v);
+  }) ?? null;
+}
