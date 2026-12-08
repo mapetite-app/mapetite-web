@@ -6078,7 +6078,11 @@ else {
     if (await sp.getByTestId("home-classifiche").count()) {
       const segni = await sp.getByTestId("home-classifica").evaluateAll((els) => els.map((e) => e.getAttribute("data-gusto") === "1"));
       const ordinati = segni.every((x, i) => i === 0 || x <= segni[i - 1]);
-      ok(segni.some(Boolean) && ordinati && /per i tuoi gusti/i.test(await sp.getByTestId("home-classifiche").innerText()), `home: classifiche della città, prima quelle dei tuoi gusti con «✦ Per i tuoi gusti» (${JSON.stringify(segni)})`);
+      // All'ora dell'aperitivo le classifiche dei gusti (birra, cocktail) sono già in alto come pillole e qui non si
+      // ripetono (giro dell'8/12 alle 18:40): allora la sezione non deve dire «per i tuoi gusti». Alle altre ore sì.
+      const testoCl = await sp.getByTestId("home-classifiche").innerText();
+      const aperitivo = /aperitivo/i.test((await sp.locator("h1").first().textContent()) ?? "");
+      ok(ordinati && (segni.some(Boolean) ? /per i tuoi gusti/i.test(testoCl) : aperitivo && !/tuoi gusti/i.test(testoCl)), `home: classifiche della città, prima quelle dei tuoi gusti con «✦ Per i tuoi gusti» (${JSON.stringify(segni)}${aperitivo ? ", ora dell'aperitivo" : ""})`);
       await sp.getByTestId("home-classifiche").scrollIntoViewIfNeeded();
       await sp.screenshot({ path: `${OUT}/home-classifiche-gusti.png`, caret: "initial" });
     }
