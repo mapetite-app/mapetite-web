@@ -7,6 +7,7 @@ import CondividiLink from "@/components/condividi-link";
 import MandaAlGruppo, { type PostoDaMandare } from "@/components/manda-al-gruppo";
 import { salvaPostoAmico } from "@/lib/salva-da-amico";
 import { trackFeature } from "@/lib/track";
+import { segnaDomandaVista } from "@/lib/chiedi-visto";
 import { messaggioDomanda, NOME_MAX, NOTA_MAX, PER_TELEFONO, POSTO_NOME_MAX, chiLoDice, fonteLink, primoNome, raggruppa, type DomandaStato, type GruppoRisposte } from "@/lib/chiedi-amici";
 
 // Pagina di una domanda (proposta 122). Per chi risponde la cosa principale è "Consiglia": nome, posto (dai suoi
@@ -28,6 +29,17 @@ export default function DomandaAmici({ iniziale, viewer, miei, giaMiei }: { iniz
   const chi = primoNome(stato.chi);
   // Revisore 8/12: l'indirizzo intero già dopo il caricamento (anche per «copia link» o pressione lunga).
   const origine = useSyncExternalStore(subscribeNothing, () => window.location.origin, () => "");
+
+  // «Ti hanno risposto» in home (8/12): chi ha chiesto ha visto le risposte fin qui → la card in home sparisce.
+  // Revisore 8/12: «visto» = il più tardi tra adesso e l'ultima risposta (ora del server), così un telefono con
+  // l'orologio indietro non tiene la card accesa per sempre.
+  const ultimaRisposta = stato.risposte.reduce((m, r) => (r.creata > m ? r.creata : m), "");
+  useEffect(() => {
+    if (!stato.sonoIo) return;
+    const ora = Date.now();
+    const ultima = Date.parse(ultimaRisposta);
+    segnaDomandaVista(stato.codice, new Date(Number.isNaN(ultima) ? ora : Math.max(ora, ultima)).toISOString());
+  }, [stato.sonoIo, stato.codice, ultimaRisposta]);
 
   useEffect(() => {
     const ogni = window.setInterval(async () => {

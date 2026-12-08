@@ -10,7 +10,8 @@ import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
 import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mieiTagPerPosto, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
 import NovitaAmici, { righeInNovita, trovaNovita } from "./novita";
-import { domandeDeiSeguiti, mieDomande } from "@/lib/chiedi-amici-server";
+import { RISPONDENTE_COOKIE, domandeDeiSeguiti, mieDomande } from "@/lib/chiedi-amici-server";
+import { RISPONDENTE_RE } from "@/lib/chiedi-amici";
 import DomandeSeguiti from "./domande-seguiti";
 import PersoneSuggerite from "@/components/persone-suggerite";
 import SalvaDaAmico from "@/components/salva-da-amico";
@@ -90,7 +91,7 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
       loadAmici(), loadMiePersone().then((x) => x ?? []),
       feed.attivita.length > 0 ? mieiTagPerPosto(viewer) : Promise.resolve({} as Record<string, string[]>),
       chiedi ? mieDomande(viewer).catch(() => []) : Promise.resolve([]),
-      chiedi ? domandeDeiSeguiti(seguo).catch(() => []) : Promise.resolve([]),
+      chiedi ? domandeDeiSeguiti(seguo, rispondenteValido((await cookies()).get(RISPONDENTE_COOKIE)?.value)).catch(() => []) : Promise.resolve([]),
     ]);
   const novita = feed.stato === "in-arrivo" ? [] : trovaNovita(persone, feed.attivita, mieiTag, new Date(), mieDomandeAmici);
   const giaInNovita = righeInNovita(novita);
@@ -280,4 +281,9 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
     </div>
     </div>
   );
+}
+
+// Il telefono che ha già risposto a una domanda (cookie casuale di «Chiedi agli amici», mai legato a una persona).
+function rispondenteValido(v: string | undefined): string | null {
+  return v && RISPONDENTE_RE.test(v) ? v : null;
 }

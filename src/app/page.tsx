@@ -21,6 +21,8 @@ import HomeAmici from "@/components/home-amici";
 import BetaRicorda from "@/components/beta-ricorda";
 import HomeMappaPubblica from "@/components/home-mappa-pubblica";
 import HomeScoperti from "@/components/home-scoperti";
+import HomeRisposte, { type RisposteHome } from "@/components/home-risposte";
+import { mieDomande } from "@/lib/chiedi-amici-server";
 
 type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null } | null };
 
@@ -83,7 +85,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
   const userId = data?.user?.id ?? null;
   // Solo in sviluppo (giro automatico): l'utente finto conta come entrato, con salvati e gusti dai cookie.
   const utenteFinto = process.env.NODE_ENV === "development" && !!process.env.E2E_FAKE_USER && !(await cookies()).get("e2e_anonimo");
-  const [saved, prof] = await Promise.all([savedSummary(supabase, userId), profilo(supabase, userId)]);
+  // «Ti hanno risposto» (8/12): segue «Chiedi agli amici» (?beta=-chiedi la spegne anche qui).
+  const chiedi = optInServer("chiedi", sp.beta, (await cookies()).get("mapetite.beta")?.value, true);
+  // Nel giro le domande finte restano nella memoria del server tra un giro e l'altro: in sviluppo la card si legge
+  // solo col cookie «e2e_home_risposte», così i controlli della home scritti prima non cambiano.
+  const io = userId ?? (utenteFinto && (await cookies()).get("e2e_home_risposte") ? process.env.E2E_FAKE_USER! : null);
+  const [saved, prof, risposte] = await Promise.all([savedSummary(supabase, userId), profilo(supabase, userId), chiedi && io ? risposteRecenti(io, new Date()) : Promise.resolve(null)]);
   const now = new Date();
   const ora = momentoDi(now);
   // Città: quella scelta al primo accesso, o quella della prima zona; Roma e Milano hanno le classifiche.
@@ -156,6 +163,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
           <DomandaSettimanale />
         </div>
 
+        {/* «Ti hanno risposto» (8/12): le risposte a «Chiedi agli amici» arrivano anche qui, dove si decide. */}
+        {risposte && risposte.length > 0 && <HomeRisposte domande={risposte} />}
+
         <HomePerTe gusto={prof.gusto} cittaProfilo={cittaProfilo} momento={ora.momento} weekend={ora.weekend} loggedIn={loggedIn} />
 
         {/* Blocco 2 "Scoperta" (Lorenzo 2/12): posti veri salvati da chi usa Mapetite, che tu non hai. Zero Google. */}
@@ -207,4 +217,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
       </div>
     </div>
   );
+}
+
+// La domanda di «Chiedi agli amici» con l'ultima risposta più recente, negli ultimi 7 giorni. Nessuna chiamata a
+// Google: legge domande_amici e domande_risposte. Se qualcosa non va, la card semplicemente non c'è.
+const RISPOSTE_GIORNI = 7;
+// Tutte le candidate (max 10, la più recente prima): il telefono mostra la prima con risposte non ancora viste
+// (revisore 8/12: con una sola candidata, una domanda già vista nascondeva quella con risposte nuove).
+async function risposteRecenti(utente: string, now: Date): Promise<RisposteHome[]> {
+  const dal = now.getTime() - RISPOSTE_GIORNI * 86_400_000;
+  const domande = await mieDomande(utente, now).catch(() => []);
+  return domande.filter((x) => x.risposte > 0 && x.ultima && Date.parse(x.ultima) >= dal)
+    .sort((a, b) => Date.parse(b.ultima!) - Date.parse(a.ultima!)).slice(0, 10)
+    .map((d) => ({ codice: d.codice, testo: d.testo, ultima: d.ultima!, nomi: d.nomi, persone: d.persone, risposte: d.risposte }));
 }

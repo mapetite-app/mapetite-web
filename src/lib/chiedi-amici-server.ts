@@ -60,7 +60,7 @@ export async function creaDomanda(utente: string, testo: string, nomeFinto?: str
   return data ? codice : "troppe";
 }
 
-export type MiaDomanda = { codice: string; testo: string; creata: string; risposte: number; ultima: string | null; nomi: string[]; persone: number };
+export type MiaDomanda = { codice: string; testo: string; creata: string; risposte: number; ultima: string | null; nomi: string[]; persone: number; seguaci: boolean };
 
 /** Le domande che ho fatto (ultimi 30 giorni), con quante risposte, l'ora dell'ultima e i nomi di chi ha risposto
  *  (dal più recente, senza doppioni): servono a «Novità per te» in Amici (8/12). */
@@ -74,14 +74,14 @@ export async function mieDomande(utente: string, now = new Date()): Promise<MiaD
   if (dev()) {
     return [...finte().values()].filter((d) => d.creatoDa === utente && !scaduta(d.creata, now))
       .sort((a, b) => b.creata.localeCompare(a.creata)).slice(0, 10)
-      .map((d) => ({ codice: d.codice, testo: d.testo, creata: d.creata, ...riassunto(d.risposte.map((r) => ({ nome: r.nome, creata: r.creata, chi: r.rispondente }))) }));
+      .map((d) => ({ codice: d.codice, testo: d.testo, creata: d.creata, seguaci: !!d.seguaci, ...riassunto(d.risposte.map((r) => ({ nome: r.nome, creata: r.creata, chi: r.rispondente }))) }));
   }
   const admin = createAdminClient();
-  const { data, error } = await admin.from("domande_amici").select("id, codice, testo, created_at")
+  const { data, error } = await admin.from("domande_amici").select("id, codice, testo, created_at, visibile_seguaci")
     .eq("creato_da", utente).gte("created_at", new Date(now.getTime() - DURATA_MS).toISOString())
     .order("created_at", { ascending: false }).limit(10);
   if (error) { console.error(`[chiedi] mie domande ${error.code ?? ""} ${error.message}`); return []; }
-  const righe = (data ?? []) as { id: string; codice: string; testo: string; created_at: string }[];
+  const righe = (data ?? []) as { id: string; codice: string; testo: string; created_at: string; visibile_seguaci: boolean | null }[];
   if (righe.length === 0) return [];
   const { data: r } = await admin.from("domande_risposte").select("domanda_id, rispondente, nome, created_at").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
   const per = new Map<string, { nome: string; creata: string; chi: string }[]>();
@@ -90,7 +90,7 @@ export async function mieDomande(utente: string, now = new Date()): Promise<MiaD
     l.push({ nome: x.nome, creata: x.created_at, chi: x.rispondente });
     per.set(x.domanda_id, l);
   }
-  return righe.map((x) => ({ codice: x.codice, testo: x.testo, creata: x.created_at, ...riassunto(per.get(x.id) ?? []) }));
+  return righe.map((x) => ({ codice: x.codice, testo: x.testo, creata: x.created_at, seguaci: !!x.visibile_seguaci, ...riassunto(per.get(x.id) ?? []) }));
 }
 
 /** Proposta 126 (8/12): chi ha chiesto fa vedere la domanda anche a chi lo segue (consenso esplicito, solo sue). */
@@ -110,15 +110,16 @@ export async function mostraAiSeguaci(codice: string, utente: string, on: boolea
 export const DOMANDE_SEGUITI_GIORNI = 7;
 // Revisore 8/12: una domanda per persona (la più recente), così una persona sola non riempie la sezione.
 const unaPerPersona = <T,>(chi: (x: T) => string) => { const visti = new Set<string>(); return (x: T) => (visti.has(chi(x)) ? false : (visti.add(chi(x)), true)); };
-export type DomandaSeguito = { codice: string; testo: string; chi: string; creata: string };
-/** Le domande delle persone che seguo, fatte vedere ai seguaci negli ultimi 7 giorni (le più recenti, max 3). */
-export async function domandeDeiSeguiti(seguiti: string[], now = new Date()): Promise<DomandaSeguito[]> {
+export type DomandaSeguito = { codice: string; testo: string; chi: string; creata: string; consigliato: boolean };
+/** Le domande delle persone che seguo, fatte vedere ai seguaci negli ultimi 7 giorni (le più recenti, max 3).
+ *  `consigliato`: questo telefono (cookie del rispondente) ha già risposto → «✓ Consigliato» al posto di «Consiglia». */
+export async function domandeDeiSeguiti(seguiti: string[], rispondente: string | null = null, now = new Date()): Promise<DomandaSeguito[]> {
   if (seguiti.length === 0) return [];
   const dal = new Date(now.getTime() - DOMANDE_SEGUITI_GIORNI * 86_400_000).toISOString();
   if (dev()) {
     return [...finte().values()].filter((d) => d.seguaci && seguiti.includes(d.creatoDa) && d.creata >= dal && d.risposte.length < MAX_RISPOSTE)
       .sort((a, b) => b.creata.localeCompare(a.creata)).filter(unaPerPersona((d) => d.creatoDa)).slice(0, 3)
-      .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creatoDa, creata: d.creata }));
+      .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creatoDa, creata: d.creata, consigliato: !!rispondente && d.risposte.some((r) => r.rispondente === rispondente) }));
   }
   const admin = createAdminClient();
   const { data, error } = await admin.from("domande_amici").select("id, codice, testo, creato_da, created_at")
@@ -128,11 +129,15 @@ export async function domandeDeiSeguiti(seguiti: string[], now = new Date()): Pr
   const righe = (data ?? []) as { id: string; codice: string; testo: string; creato_da: string; created_at: string }[];
   if (righe.length === 0) return [];
   // Revisore 8/12: una domanda piena non si propone più («Consiglia un posto» non funzionerebbe).
-  const { data: r } = await admin.from("domande_risposte").select("domanda_id").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
+  const { data: r } = await admin.from("domande_risposte").select("domanda_id, rispondente").in("domanda_id", righe.map((x) => x.id)).limit(MAX_RISPOSTE * 10);
   const conta = new Map<string, number>();
-  for (const x of (r ?? []) as { domanda_id: string }[]) conta.set(x.domanda_id, (conta.get(x.domanda_id) ?? 0) + 1);
+  const mie = new Set<string>();
+  for (const x of (r ?? []) as { domanda_id: string; rispondente: string }[]) {
+    conta.set(x.domanda_id, (conta.get(x.domanda_id) ?? 0) + 1);
+    if (rispondente && x.rispondente === rispondente) mie.add(x.domanda_id);
+  }
   return righe.filter((d) => (conta.get(d.id) ?? 0) < MAX_RISPOSTE).filter(unaPerPersona((d) => d.creato_da)).slice(0, 3)
-    .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creato_da, creata: d.created_at }));
+    .map((d) => ({ codice: d.codice, testo: d.testo, chi: d.creato_da, creata: d.created_at, consigliato: mie.has(d.id) }));
 }
 
 /** Lo stato della domanda per chi guarda. null = non esiste (o scaduta). */
