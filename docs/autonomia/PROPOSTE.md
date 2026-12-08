@@ -18,14 +18,14 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 8/12/2026 (martedì, Immacolata, sessione delle 03:05 — tema: dai consigli alla scelta)
 
-### 125. "Fate votare": i posti consigliati dagli amici diventano il voto del gruppo
+### 125. "Fate votare": i posti consigliati dagli amici diventano il voto del gruppo — FATTA 8/12 (revisore 8,5 APPROVATA)
 - **Problema:** `PROBLEMI.md`, 48.
 - **Cosa fa:** nella pagina delle risposte di "Chiedi agli amici", con almeno 2 posti consigliati che sono già su Mapetite, il tasto «Fate votare»: si scelgono 2 o 3 posti (già scelti i più consigliati, a parità quelli arrivati prima) e parte il link del voto di gruppo che esiste già (56), senza account.
 - **Da dove nasce:** le app di voto ("Where2Eat", "Dinner Winner") fanno votare posti presi a caso in zona; nessuna parte dai consigli degli amici (COMPETITOR 8/12).
 - **Valore per l'utente:** dalla domanda al tavolo deciso senza riscrivere niente. **Per il ristoratore:** un tavolo di gruppo deciso prima, con il passaparola come origine (conteggio aggregato, mai chi).
 - **Sforzo:** S (componente "Manda al gruppo" e voto già fatti). **Costo:** zero Google, zero AI. **Stato proposto:** PRONTA (dopo l'accensione della 122).
 
-### 126. "Giulia chiede": le domande degli amici anche nel feed di Amici
+### 126. "Giulia chiede": le domande degli amici anche nel feed di Amici — COSTRUITA 8/12 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 45 e 47: il feed di Amici dice solo cosa salvano gli altri; una domanda mandata su WhatsApp la vede solo chi è in quella chat.
 - **Cosa fa:** chi fa una domanda con "Chiedi agli amici" può spuntare «Falla vedere anche a chi mi segue» (spenta di base). Nel feed di chi lo segue compare la card «Giulia chiede: cena con i miei il 26, zona Prati» con «Rispondi», che apre la stessa pagina di risposta, con i propri salvati già pronti.
 - **Da dove nasce:** Beli e Corner mostrano dove vanno gli amici ma non fanno domande; TheFork Feed mescola amici e influencer (COMPETITOR 7/12). Nessuno porta la domanda dentro il feed.
@@ -34,7 +34,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 7/12/2026 (lunedì, sessione delle 03:05 — tema: il passaparola che torna indietro)
 
-### 122. "Chiedi agli amici": una domanda, le risposte in una pagina sola — COSTRUITA 7/12 sera: bocciata due volte (8,5 con un difetto grave, 8,0), tutto corretto, SPENTA (`?beta=chiedi`) in attesa di un revisore nuovo
+### 122. "Chiedi agli amici": una domanda, le risposte in una pagina sola — FATTA: bocciata due volte il 7/12, terzo revisore 8,5 APPROVATA → ACCESA per tutti l'8/12 alle 03:05 (si spegne con `?beta=-chiedi`)
 - **Problema:** `PROBLEMI.md`, 47: "dove vado?" si chiede su WhatsApp e le risposte si perdono nella chat.
 - **Cosa fa:** in Amici (e dal profilo) «Chiedi agli amici»: scrivi la domanda ("Cena con i miei il 26, zona Prati, niente di caro") e la mandi con un link su WhatsApp. Chi apre il link risponde con un tocco: sceglie un posto dalla sua mappa (se ha Mapetite) o incolla un link di Google Maps o Instagram, più una riga sua; serve solo un nome, niente account. Tu vedi tutte le risposte in una pagina, una card per posto col verdetto, il nome di chi l'ha detto e «＋ Salva» (Da provare, "consigliato da").
 - **Da dove nasce:** Beli e Corner fanno vedere dove vanno gli amici, ma non fanno domande; TheFork Feed mette amici e influencer nello stesso elenco ([Il Sole 24 Ore](https://en.ilsole24ore.com/art/thefork-also-becomes-social-network-and-introduces-voice-assistant-AHxYKAjB)). Nessuno raccoglie le risposte della chat. Riusiamo il link senza account di "Manda al gruppo" (56) e "consigliato da" (58).
