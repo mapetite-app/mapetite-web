@@ -48,7 +48,8 @@ export default function HomeVisti({ userId, salvati }: { userId: string | null; 
     const place = { id: v.id, name: v.name, category: v.category, address: v.address, lat: v.lat, lng: v.lng, rating: v.rating, priceLevel: v.priceLevel };
     if (!userId) {
       // Senza accesso (proposta 129): resta su questo telefono e passa nei salvati dopo l'accesso; la card mostra «✓».
-      if (!rememberPendingSave({ ...place, tags: null, note: null }, ["Da provare"])) { window.location.assign(loginToSaveUrl(v.name)); return; }
+      // Senza avviso (revisore 9/12): in home l'invito a entrare è il riepilogo qui sotto, non un doppione.
+      if (!rememberPendingSave({ ...place, tags: null, note: null }, ["Da provare"], false)) { window.location.assign(loginToSaveUrl(v.name)); return; }
       setFatti((f) => ({ ...f, [v.id]: "fatto" }));
       setTenuti((t) => [...t, v]);
       togliVisto(v.id);

@@ -5,8 +5,8 @@ import type { Place } from "@/app/mappa/map-view";
 import { postiDaParte, tieniDaParte } from "@/lib/da-parte";
 
 // false se il telefono non lascia tenerlo (dati dei siti bloccati): chi chiama manda al login come prima.
-export function rememberPendingSave(place: Place, tags: string[]): boolean {
-  return tieniDaParte({ id: place.id, name: place.name, category: place.category, address: place.address, lat: place.lat, lng: place.lng, rating: place.rating, priceLevel: place.priceLevel }, tags) > 0;
+export function rememberPendingSave(place: Place, tags: string[], avviso = true): boolean {
+  return tieniDaParte({ id: place.id, name: place.name, category: place.category, address: place.address, lat: place.lat, lng: place.lng, rating: place.rating, priceLevel: place.priceLevel }, tags, avviso) > 0;
 }
 
 // Solo lettura (per dirlo nella pagina di accesso e registrazione), senza cancellarli.

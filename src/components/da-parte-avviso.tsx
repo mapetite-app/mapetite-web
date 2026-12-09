@@ -114,14 +114,14 @@ export default function DaParteAvviso({ userId }: { userId: string | null }) {
         <span aria-hidden className="text-xl">📌</span>
         {avviso.tipo === "tenuto" ? (
           <>
-            <span className="min-w-0 flex-1 text-[15px] font-display font-semibold leading-snug">
+            <span className="min-w-0 flex-1 whitespace-nowrap text-[15px] font-display font-semibold leading-snug">
               {avviso.n === 1 ? "Tenuto da parte" : `${avviso.n} posti tenuti da parte`}
             </span>
             <Link
               href={loginDaParteUrl(avviso.n, avviso.nome)}
               data-testid="da-parte-entra"
               onClick={() => trackFeature("da_parte", { stato: "entra" })}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-pill bg-accent px-4 text-sm font-display font-semibold text-white active:scale-95"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-pill bg-accent px-3 text-sm font-display font-semibold text-white active:scale-95"
             >
               {avviso.n === 1 ? "Non perderlo" : "Non perderli"}
             </Link>

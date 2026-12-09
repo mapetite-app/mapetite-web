@@ -132,11 +132,6 @@ export function rimettiDaParte(falliti: DaParte[]) {
   window.dispatchEvent(new CustomEvent(DA_PARTE_EVENTO, { detail: null }));
 }
 
-export function togliDaParte(id: string) {
-  scrivi(postiDaParte().filter((v) => v.place.id !== id));
-  window.dispatchEvent(new CustomEvent(DA_PARTE_EVENTO, { detail: null }));
-}
-
 /** Li legge e li cancella: dopo l'accesso si salvano una volta sola. Ripassa le firme del server ai dati Google. */
 export function prendiDaParte(): DaParte[] {
   const lista = postiDaParte();

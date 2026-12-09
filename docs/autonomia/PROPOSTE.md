@@ -18,7 +18,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 9/12/2026 (mercoledì, sessione delle 03:05 — tema: chi arriva per la prima volta trova subito posti veri e li salva)
 
-### 129. "Tienilo da parte": salvare senza account, e i posti passano nella mappa quando ti registri
+### 129. "Tienilo da parte": salvare senza account, e i posti passano nella mappa quando ti registri — COSTRUITA 9/12 alle 03:05 (7 giorni invece di 30; esito dei revisori nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 50: chi è nuovo vede un posto vero (Scoperti, pagina pubblica del locale, risposta a "Chiedi agli amici") ma per tenerlo deve prima registrarsi e fare la mappa del gusto; molti chiudono lì.
 - **Cosa fa:** senza account, «📌 Salva in Mapetite» tiene il posto sul telefono in un tocco («✓ Tenuto da parte»). In home, sopra «Scoperti», una riga sola: «3 posti tenuti da parte · Crea la tua mappa per non perderli ›». Alla registrazione (anche dopo la mappa del gusto) passano tutti tra i «Da provare», con «consigliato da» se c'era; poi la memoria sul telefono si cancella. Massimo 20 posti, 30 giorni.
 - **Da dove nasce:** Beli, Corner e Mapstr chiedono l'iscrizione prima di tenere qualunque posto; Google Maps chiede l'accesso (COMPETITOR 9/12). Noi facciamo il gesto che conta, "non perderlo quando lo incontri" (VISIONE), prima di chiedere qualcosa in cambio.
