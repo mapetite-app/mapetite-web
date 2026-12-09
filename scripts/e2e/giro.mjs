@@ -5571,8 +5571,9 @@ else {
   await pctx.addCookies([{ name: "e2e_collegato", value: "1", url: BASE }]);
   pubInsert = null;
   await pp.goto(`${BASE}/locali/${LOC_ID}`, { waitUntil: "networkidle" });
-  await pp.getByTestId("da-parte-avviso").waitFor({ timeout: 5000 }).catch(() => {});
-  ok(pubInsert?.place_id === LOC_ID && JSON.stringify(pubInsert?.tags) === '["Da provare"]' && ((await pp.getByTestId("da-parte-avviso").textContent().catch(() => "")) ?? "").includes("nei tuoi salvati"), "dopo l'accesso: il posto tenuto da parte dalla pagina del locale passa nei salvati e lo dice");
+  await pp.getByTestId("salvato-pubblico").waitFor({ timeout: 5000 }).catch(() => {});
+  // Sulla pagina del locale lo dice la barra («✓ È già tra i tuoi salvati»), senza l'avviso doppione (revisore 9/12).
+  ok(pubInsert?.place_id === LOC_ID && JSON.stringify(pubInsert?.tags) === '["Da provare"]' && ((await pp.getByTestId("salvato-pubblico").textContent().catch(() => "")) ?? "").includes("È già tra i tuoi salvati") && (await pp.getByTestId("da-parte-avviso").count()) === 0, "dopo l'accesso: il posto tenuto da parte dalla pagina del locale passa nei salvati e la barra lo dice");
   ok(await pp.evaluate(() => localStorage.getItem("mapetite.da-parte") === null), "dopo l'accesso: il telefono non tiene più i posti passati");
   await pctx.clearCookies({ name: "e2e_collegato" });
   await pctx.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
@@ -5673,7 +5674,8 @@ else {
   await dp.screenshot({ path: `${OUT}/52-consigliato-invito.png`, caret: "initial" });
   for (const sporco of ["%3Cscript%3Ealert(1)%3C%2Fscript%3E", "http%3A%2F%2Fevil.it", "Giulia2", "a".repeat(50)]) {
     await dp.goto(`${BASE}/locali/${LOC_CD}?da=${sporco}`, { waitUntil: "networkidle" });
-    ok(((await dp.getByTestId("invito-titolo").textContent().catch(() => "")) ?? "").trim() === "Ti hanno consigliato Trattoria del Vicolo?" && !((await dp.getByRole("link", { name: "📌 Salva in Mapetite" }).getAttribute("href")) ?? "").includes("da%3D"), `consigliato da: parametro sporco ignorato (${sporco.slice(0, 24)})`);
+    // Senza un nome valido niente «consigliato da»: c'è «Tienilo da parte» (proposta 129), nessun link con il nome.
+    ok(((await dp.getByTestId("invito-titolo").textContent().catch(() => "")) ?? "").trim() === "Ti hanno consigliato Trattoria del Vicolo?" && await dp.getByTestId("locale-da-parte").isVisible() && (await dp.locator('a[href*="da%3D"]').count()) === 0, `consigliato da: parametro sporco ignorato (${sporco.slice(0, 24)})`);
   }
   // Da collegati: la riga "Te l'ha consigliato Giulia" sopra Salva; salvando il nome va sul salvato.
   await dctx.clearCookies({ name: "e2e_anonimo" });
