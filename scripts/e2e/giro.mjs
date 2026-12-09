@@ -5676,7 +5676,7 @@ else {
   for (const sporco of ["%3Cscript%3Ealert(1)%3C%2Fscript%3E", "http%3A%2F%2Fevil.it", "Giulia2", "a".repeat(50)]) {
     await dp.goto(`${BASE}/locali/${LOC_CD}?da=${sporco}`, { waitUntil: "networkidle" });
     // Senza un nome valido niente «consigliato da»: c'è «Tienilo da parte» (proposta 129), nessun link con il nome.
-    ok(((await dp.getByTestId("invito-titolo").textContent().catch(() => "")) ?? "").trim() === "Ti hanno consigliato Trattoria del Vicolo?" && await dp.getByTestId("locale-da-parte").isVisible() && (await dp.locator('a[href*="da%3D"]').count()) === 0, `consigliato da: parametro sporco ignorato (${sporco.slice(0, 24)})`);
+    ok(((await dp.getByTestId("invito-titolo").textContent().catch(() => "")) ?? "").trim() === "Ti hanno consigliato Trattoria del Vicolo?" && await dp.getByTestId("locale-da-parte").isVisible() && (await dp.getByRole("link", { name: "📌 Salva in Mapetite" }).count()) === 0, `consigliato da: parametro sporco ignorato (${sporco.slice(0, 24)})`);
   }
   // Da collegati: la riga "Te l'ha consigliato Giulia" sopra Salva; salvando il nome va sul salvato.
   await dctx.clearCookies({ name: "e2e_anonimo" });
