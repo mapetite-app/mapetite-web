@@ -115,24 +115,32 @@ async function carica(id: string, giorni: number): Promise<Dati | null> {
   // "solo_per_me" (20261115f): senza la colonna si rilegge senza (nessun posto ha il lucchetto).
   const salvatiGrezzi: RigaLucchetto[] = [];
   const ids = simili.map((p) => p.id);
-  let colsSalvati = "place_id,user_id,created_at,tags,solo_per_me";
+  // Proposta 130 (revisore 9/12): i posti tenuti dal primo accesso («suggerito») li abbiamo spinti noi: non sono
+  // domanda vera e non contano nel pannello. Senza la colonna si rilegge senza.
+  let colsSalvati = "place_id,user_id,created_at,tags,solo_per_me,suggerito";
   for (let i = 0; i < ids.length; i += 200) {
     let { data, error: sErr } = await db.from("saved_places").select(colsSalvati).in("place_id", ids.slice(i, i + 200)).gte("created_at", since).returns<RigaLucchetto[]>();
+    if (sErr?.code === "42703" && colsSalvati.includes("suggerito")) {
+      colsSalvati = "place_id,user_id,created_at,tags,solo_per_me";
+      ({ data, error: sErr } = await db.from("saved_places").select(colsSalvati).in("place_id", ids.slice(i, i + 200)).gte("created_at", since).returns<RigaLucchetto[]>());
+    }
     if (sErr?.code === "42703" && colsSalvati.includes("solo_per_me")) {
       colsSalvati = "place_id,user_id,created_at,tags";
       ({ data, error: sErr } = await db.from("saved_places").select(colsSalvati).in("place_id", ids.slice(i, i + 200)).gte("created_at", since).returns<RigaLucchetto[]>());
     }
     if (sErr) console.error("[ristoratore] lettura salvataggi dei locali simili:", sErr.message);
-    salvatiGrezzi.push(...(data ?? []));
+    salvatiGrezzi.push(...(data ?? []).filter((r) => !(r as { suggerito?: boolean | null }).suggerito));
   }
   // Tutti i salvataggi del locale, anche vecchi (non solo del periodo): chi lo vuole ancora provare.
   // "visite" (posti fissi, 20261020b_visite.sql): senza la colonna si rilegge senza.
   const leggiTutti = (cols: string) => db.from("saved_places").select(cols).eq("place_id", id).limit(5000).returns<RistSalvataggio[]>();
   // "solo_per_me" (20261115f): senza la colonna si rilegge senza (nessun posto ha il lucchetto).
-  let { data: tutti, error: aErr } = await leggiTutti("place_id,user_id,created_at,tags,visited_at,visite,solo_per_me");
+  let { data: tutti, error: aErr } = await leggiTutti("place_id,user_id,created_at,tags,visited_at,visite,solo_per_me,suggerito");
+  if (aErr?.code === "42703") ({ data: tutti, error: aErr } = await leggiTutti("place_id,user_id,created_at,tags,visited_at,visite,solo_per_me"));
   if (aErr?.code === "42703") ({ data: tutti, error: aErr } = await leggiTutti("place_id,user_id,created_at,tags,visited_at,visite"));
   if (aErr?.code === "42703") ({ data: tutti, error: aErr } = await leggiTutti("place_id,user_id,created_at,tags,visited_at"));
   if (aErr) console.error("[ristoratore] lettura salvataggi del locale:", aErr.message);
+  if (tutti) tutti = tutti.filter((r) => !(r as { suggerito?: boolean | null }).suggerito);
   // Revisore 16/11: "Ti vogliono provare" non conta le righe col lucchetto, come le viste pubbliche: "Solo per me"
   // sul posto o il posto in una raccolta col lucchetto (profiles.raccolte_private, 20261116). Se l'elenco delle
   // raccolte private non si legge (errore diverso da colonna mancante), nel dubbio la riga è privata.

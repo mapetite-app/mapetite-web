@@ -961,7 +961,6 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
                       type="button"
                       data-testid="tre-posto"
                       aria-pressed={on}
-                      aria-label={p.name}
                       onClick={() => setTreTolti((t) => (on ? [...t, p.id] : t.filter((x) => x !== p.id)))}
                       className={`flex w-full flex-col gap-1.5 rounded-card border-2 bg-white p-3 text-left [@media(max-height:760px)]:gap-1 [@media(max-height:760px)]:py-2 shadow-sm transition-colors active:scale-[0.99] ${on ? "border-brand" : "border-[#e3e7e7]"}`}
                     >
@@ -976,10 +975,10 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
                           {on ? <Check size={18} strokeWidth={3} /> : <span className="text-[18px] leading-none">+</span>}
                         </span>
                       </span>
-                      <span data-testid="tre-verdetto" className={`${SERIF} line-clamp-2 text-[15px] [@media(max-height:760px)]:line-clamp-1 italic leading-snug text-[#4a4f55]`}>{p.verdict}</span>
+                      <span data-testid="tre-verdetto" className={`${SERIF} line-clamp-2 text-[15px] italic leading-snug text-[#4a4f55]`}>{p.verdict}</span>
                       {/* Revisore 9/12: «Salvato da N persone» qui sa di popolarità: solo i perché di gusto. */}
                       {p.perche && !p.perche.startsWith("Salvato da") && (
-                        <span data-testid="tre-perche" className="flex items-start gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
+                        <span data-testid="tre-perche" className="flex items-start gap-1 text-xs [@media(max-height:700px)]:hidden font-sans font-medium leading-snug text-[#c2410c]">
                           <span aria-hidden>✦</span>
                           <span className="line-clamp-1">{p.perche}</span>
                         </span>
