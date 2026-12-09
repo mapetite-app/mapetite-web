@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
-import { accettaInvito, chiInvita, completeOnboarding, skipOnboarding } from "./actions";
+import { accettaInvito, chiInvita, completeOnboarding, skipOnboarding, tieniTre, trePerTe, type PostoTre } from "./actions";
+import { getCategoryEmoji } from "@/lib/emoji";
+import { categoryLabel } from "@/lib/category-label";
+import { quartiereDi } from "@/lib/scaffali-salvati";
 import { CUISINES, OCCASIONS, ATMOSPHERES, PRICE_RANGES } from "@/lib/preferences";
 import { DIETE, SCOPERTE, TIPI, capito, fraseCapito, dieteValide, pulisciMappa, scopertaDedotta, type Scoperta } from "@/lib/mappa-gusto";
 import { ZONE } from "@/lib/gusti";
@@ -130,6 +133,10 @@ const PASSO_INVITO = TOTAL;
 // "Salva il primo posto" (proposta 52): l'ultimo passo, dopo la frase (e l'invito, se c'è). Non per chi rifà
 // il profilo né per chi deve tornare a una pagina precisa (next): loro finiscono come prima.
 const PASSO_GESTO = TOTAL + 1;
+// Proposta 130 "Comincia da questi 3" (9/12): tra la frase (o l'invito) e "Salva il primo posto", tre posti veri di
+// «Scoperti su Mapetite» della sua città scelti per i suoi gusti, da tenere in un tocco. Solo se ce ne sono 3 adatti
+// (Roma o Milano), solo per chi fa il primo accesso (come il gesto). Facoltativo come il gesto.
+const PASSO_TRE = TOTAL + 2;
 
 const CITIES = [
   { value: "Roma", emoji: "🏛️" },
@@ -246,6 +253,11 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
   // "Salva il primo posto": incollata una lista di Maps, si accende "Porta qui tutti i tuoi salvati".
   const [listaIncollata, setListaIncollata] = useState(false);
   const [submitting, setSubmitting] = useState<"importa" | "mappa" | "condividi" | null>(null);
+  // Proposta 130: i tre posti (con la chiave dei gusti da cui vengono), quelli segnati e quanti sono stati tenuti.
+  const [tre, setTre] = useState<{ chiave: string; posti: PostoTre[] } | null>(null);
+  const [treTolti, setTreTolti] = useState<string[]>([]);
+  const [tenuti, setTenuti] = useState(0);
+  const [tenendo, setTenendo] = useState(false);
   // Invito che collega da solo e "Fatti trovare dagli amici" (Lorenzo 14/11: "non riesco a trovare nessuno").
   // Invito di un amico: chi invita (codice + nome) e a che punto è la risposta.
   // "no": la persona ha detto "Non ora"; "scaduto": il database ha detto di no (motivo: link scaduto, già usato, troppi).
@@ -349,7 +361,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
   // Con un invito c'è un passo in più (l'ultimo). "Salva il primo posto" non conta: è facoltativo, la barra è piena
   // e al posto del numero c'è "Facoltativo" (il profilo è già finito con la frase).
   const totale = invito ? TOTAL : TOTAL - 1;
-  const passoMostrato = step === PASSO_GESTO ? totale : step <= PASSO_AMATI ? step + 1 : step;
+  const passoMostrato = step === PASSO_GESTO || step === PASSO_TRE ? totale : step <= PASSO_AMATI ? step + 1 : step;
   // Revisore 7/11 (8,3): da "Cosa ti piace?" a "Ci andresti?" il numero resta "2 di 7" e la barra sembrava ferma:
   // la barra avanza di mezzo passo, così il tocco si vede.
   const progress = ((step === PASSO_TIPI ? passoMostrato + 0.5 : passoMostrato) / totale) * 100;
@@ -374,6 +386,30 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
   // e la frase diceva "giri alla larga dai posti turistici" senza che la persona l'avesse mai vista (collaudo 26/10).
   // v: 2: "Famosi o chicche?" qui è una domanda vista; senza risposta il server non deduce niente (B1).
   const gusto = { v: 2 as const, zone, su, giu, scoperta, amati };
+
+  // Proposta 130: i tre posti si chiedono arrivati alla frase (una lettura del database, zero Google) e di nuovo
+  // se dalla frase si cambia un gusto. Già tenuti: non si richiedono (il passo resta com'era).
+  const chiaveTre = conGesto && (chosenCity === "Roma" || chosenCity === "Milano") ? JSON.stringify([chosenCity, gusto]) : null;
+  useEffect(() => {
+    if (step !== PASSO_CAPITO || !chiaveTre || tenuti > 0) return;
+    let vivo = true;
+    const [c, g] = JSON.parse(chiaveTre) as [string, unknown];
+    trePerTe(c, g).then((posti) => { if (vivo) { setTre({ chiave: chiaveTre, posti }); setTreTolti([]); } }).catch(() => {});
+    return () => { vivo = false; };
+  }, [step, chiaveTre, tenuti]);
+  const treOk = tenuti > 0 || (!!tre && tre.chiave === chiaveTre && tre.posti.length === 3);
+  const treScelti = (tre?.posti ?? []).filter((p) => !treTolti.includes(p.id));
+  const tieni = async () => {
+    if (treScelti.length === 0) { trackFeature("benvenuto_tre", { contesto: "salta" }); setStep(PASSO_GESTO); return; }
+    setTenendo(true);
+    setError(null);
+    const r = await tieniTre(treScelti.map((p) => p.id)).catch(() => ({ error: "Non sono riuscito a salvarli: controlla la connessione e riprova." }));
+    setTenendo(false);
+    if ("error" in r) { setError(r.error); return; }
+    trackFeature("benvenuto_tre", { contesto: "tenuti", tenuti: r.salvati });
+    setTenuti(r.salvati);
+    setStep(PASSO_GESTO);
+  };
 
   // Arrivati a correggere dalla frase: ogni passo ha "Torna alla frase" (collaudo 23/10: "Continua" portava avanti).
   const [tornaFrase, setTornaFrase] = useState(false);
@@ -406,14 +442,22 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
   // "Salva il primo posto": entrando, i gusti si salvano subito sul server (senza uscire dal primo accesso),
   // così chi va su Instagram a condividere un reel non li perde. Se non va (rete, accesso scaduto) restano
   // nella bozza e li salva la fine, come prima.
+  // Proposta 130: stessa cosa entrando in "Comincia da questi 3" (i gusti salvati subito, poi i posti).
+  const entraNeiTre = () => {
+    setListaIncollata(false);
+    setError(null);
+    setStep(PASSO_TRE);
+    trackFeature("benvenuto_tre", { contesto: "visto" });
+    void completeOnboarding({ cuisines, occasions, atmospheres, priceRange, city: chosenCity, dest: "gesto", next, gusto, diete: maxVisto >= PASSO_DIETE ? diete : undefined }).catch(() => {});
+  };
   const entraNelGesto = () => {
     setListaIncollata(false);
     setStep(PASSO_GESTO);
     void completeOnboarding({ cuisines, occasions, atmospheres, priceRange, city: chosenCity, dest: "gesto", next, gusto, diete: maxVisto >= PASSO_DIETE ? diete : undefined }).catch(() => {});
   };
 
-  const finish = async (dest: "importa" | "condividi" | null, link: string | null = null) => {
-    setSubmitting(dest ?? "mappa");
+  const finish = async (dest: "importa" | "condividi" | "salvati" | null, link: string | null = null) => {
+    setSubmitting(dest === "salvati" ? "mappa" : dest ?? "mappa");
     setError(null);
     // "condividi" si conta a parte (benvenuto_primo_posto): qui gonfiava le fini.
     if (dest !== "condividi") trackFeature(dest === "importa" ? "benvenuto_importa" : "benvenuto_fine", { contesto: `passo_${step + 1}`, tipi: visti.length, chicche: scopertaOra ?? "nessuna" });
@@ -498,7 +542,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
         <div className="mx-auto flex max-w-lg items-center gap-3">
           <button
             type="button"
-            onClick={() => { fissaScoperta(); if (tornaFrase) tornaAllaFrase(); else setStep((s) => (s === PASSO_GESTO ? (setListaIncollata(false), invito ? PASSO_INVITO : PASSO_CAPITO) : s === PASSO_SCOPERTA && saltaTipi ? PASSO_AMATI : s - 1)); }}
+            onClick={() => { fissaScoperta(); if (tornaFrase) tornaAllaFrase(); else setStep((s) => (s === PASSO_GESTO && treOk && tenuti === 0 ? (setListaIncollata(false), setError(null), PASSO_TRE) : s === PASSO_GESTO || s === PASSO_TRE ? (setListaIncollata(false), setError(null), invito ? PASSO_INVITO : PASSO_CAPITO) : s === PASSO_SCOPERTA && saltaTipi ? PASSO_AMATI : s - 1)); }}
             disabled={step === 0}
             aria-label={tornaFrase ? "Torna alla frase" : "Indietro"}
             className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center text-[#141414] disabled:opacity-0"
@@ -517,7 +561,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
           </div>
           <span className="shrink-0 text-[13px] font-sans tabular-nums text-text-muted" data-testid="benvenuto-passo">
             {/* Revisore 5/11: non salta da 2 a 4; collaudo 7/11: nemmeno da "di 8" a "di 7". */}
-            {step === PASSO_GESTO ? "Facoltativo" : `${passoMostrato} di ${totale}`}
+            {step === PASSO_GESTO || step === PASSO_TRE ? "Facoltativo" : `${passoMostrato} di ${totale}`}
           </span>
           {/* Solo nella prima schermata e solo prima di aver risposto: "Salta" salta tutto (i gusti si danno
               dopo in "I tuoi gusti"). Tornando qui dalla frase o con la freccia cancellava tutte le risposte
@@ -535,7 +579,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
 
       {/* Contenuto */}
       {/* Revisore 7/11: nella frase, con le righe aperte, l'ultima nota finiva sotto i due tasti fissi. */}
-      <div className={`mx-auto w-full max-w-lg flex-1 px-6 pt-3 ${step === PASSO_GESTO ? "pb-[calc(9rem+env(safe-area-inset-bottom))]" : step >= PASSO_CAPITO ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-32"}`}>
+      <div className={`mx-auto w-full max-w-lg flex-1 px-6 pt-3 ${step === PASSO_GESTO || step === PASSO_TRE ? "pb-[calc(9rem+env(safe-area-inset-bottom))]" : step >= PASSO_CAPITO ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-32"}`}>
         {/* Il passo dell'invito: in alto chi invita, come nella pagina d'invito (revisore 15/11: era mezzo vuoto). */}
         {step === PASSO_INVITO && invito && (
           <div data-testid="invito-avatar" className="mb-4">
@@ -548,9 +592,9 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
         )}
         {/* Un solo titolo per tutti i passi (mockup A): serif grande e una riga sotto. */}
         <h1 className={`${SERIF} mb-1.5 text-balance text-[34px] font-medium leading-[1.06] tracking-[-0.02em] text-[#141414] min-[380px]:text-[38px]`}>
-          {step === PASSO_GESTO ? "Salva il primo posto" : step === PASSO_INVITO ? `${invito?.nome ?? "Un amico"} ti ha invitato` : step === PASSO_CAPITO && frase.length === 0 ? "Partiamo da zero" : config.title}
+          {step === PASSO_GESTO ? (tenuti > 0 ? "E i prossimi?" : "Salva il primo posto") : step === PASSO_TRE ? "Comincia da questi 3" : step === PASSO_INVITO ? `${invito?.nome ?? "Un amico"} ti ha invitato` : step === PASSO_CAPITO && frase.length === 0 ? "Partiamo da zero" : config.title}
         </h1>
-        {config.subtitle && step !== PASSO_INVITO && step !== PASSO_GESTO && (
+        {config.subtitle && step !== PASSO_INVITO && step !== PASSO_GESTO && step !== PASSO_TRE && (
           <p className="mb-5 text-[15px] font-sans text-text-muted [@media(max-height:700px)]:mb-3">
             {step === PASSO_SCOPERTA && !scoperta && dedotta ? "L'ho scelto dai tuoi 👍: cambialo se non è così." : config.subtitle}
           </p>
@@ -901,6 +945,52 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
             )}
           </section>
         )}
+        {step === PASSO_TRE && tre && (
+          <section data-testid="benvenuto-tre" className="flex flex-col">
+            <p className="text-[15px] font-sans leading-snug text-text-muted">Scoperti a {chosenCity} da chi usa Mapetite, scelti per i tuoi gusti.</p>
+            <ul className="mt-4 flex flex-col gap-3">
+              {tre.posti.map((p) => {
+                const on = !treTolti.includes(p.id);
+                const meta = [categoryLabel(p.category), quartiereDi(p)].filter(Boolean).join(" · ");
+                return (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      data-testid="tre-posto"
+                      aria-pressed={on}
+                      onClick={() => setTreTolti((t) => (on ? [...t, p.id] : t.filter((x) => x !== p.id)))}
+                      className={`flex w-full flex-col gap-1.5 rounded-card border-2 bg-white p-3 text-left shadow-sm transition-colors active:scale-[0.99] ${on ? "border-brand" : "border-[#e3e7e7]"}`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl">{getCategoryEmoji(p.category, p.name)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span data-testid="tre-nome" className={`${SERIF} line-clamp-1 text-[18px] font-medium leading-[1.15] text-text`}>{p.name}</span>
+                          {meta && <span className="mt-0.5 block truncate text-xs font-sans text-text-muted">{meta}</span>}
+                        </span>
+                        {/* Segnato: cerchio teal pieno con la spunta (come le scelte dei passi prima); tolto: "＋". */}
+                        <span aria-hidden data-testid="tre-segno" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${on ? "bg-brand text-white" : "border-2 border-brand text-brand"}`}>
+                          {on ? <Check size={18} strokeWidth={3} /> : <span className="text-[18px] leading-none">+</span>}
+                        </span>
+                      </span>
+                      <span data-testid="tre-verdetto" className={`${SERIF} line-clamp-2 text-[15px] italic leading-snug text-[#4a4f55]`}>{p.verdict}</span>
+                      {p.perche && (
+                        <span data-testid="tre-perche" className="flex items-start gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
+                          <span aria-hidden>✦</span>
+                          <span className="line-clamp-1">{p.perche}</span>
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+        {step === PASSO_GESTO && tenuti > 0 && (
+          <p data-testid="tre-tenuti" role="status" className="mb-3 flex items-center gap-2 rounded-card bg-brand/10 px-3 py-2.5 text-[15px] font-sans font-semibold text-brand">
+            <Check size={18} strokeWidth={3} aria-hidden /> {tenuti === 1 ? "1 posto già nella tua mappa" : `${tenuti} posti già nella tua mappa`}
+          </p>
+        )}
         {step === PASSO_GESTO && <PrimoPosto busy={!!submitting} salvo={submitting === "condividi"} onSalva={(link) => void finish("condividi", link)} onLista={setListaIncollata} />}
       </div>
 
@@ -962,16 +1052,27 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
                 Non ora
               </button>
             </>
-          ) : conGesto && step !== PASSO_GESTO ? (
+          ) : conGesto && step !== PASSO_GESTO && step !== PASSO_TRE ? (
             // Dopo la frase (o la risposta all'invito) viene "Salva il primo posto".
-            <button type="button" data-testid="capito-gesto" onClick={entraNelGesto} className={TASTO_PIENO}>
+            <button type="button" data-testid="capito-gesto" onClick={() => (treOk && tenuti === 0 ? entraNeiTre() : entraNelGesto())} className={TASTO_PIENO}>
               Continua <ArrowRight size={18} aria-hidden />
             </button>
+          ) : step === PASSO_TRE ? (
+            <>
+              <button type="button" data-testid="tre-tieni" onClick={() => void tieni()} disabled={tenendo} className={treScelti.length > 0 ? `${TASTO} bg-accent text-white shadow-float` : TASTO_PIENO}>
+                {tenendo ? "Li metto nella tua mappa…" : treScelti.length === 3 ? "Tienili tutti e 3" : treScelti.length === 2 ? "Tieni questi 2" : treScelti.length === 1 ? "Tieni questo" : <>Continua <ArrowRight size={18} aria-hidden /></>}
+              </button>
+              {treScelti.length > 0 && (
+                <button type="button" data-testid="tre-salta" onClick={() => { trackFeature("benvenuto_tre", { contesto: "salta" }); setError(null); setStep(PASSO_GESTO); }} disabled={tenendo} className="mt-1 flex min-h-11 w-full items-center justify-center font-display text-[15px] font-semibold text-text-muted">
+                  Non ora
+                </button>
+              )}
+            </>
           ) : step === PASSO_GESTO ? (
             <>
               {/* Facoltativo: finisce come prima, con la mappa sui posti per te (revisore 22/11: non "Più tardi", che sembrava una rinuncia). */}
-              <button type="button" data-testid="benvenuto-fine" onClick={() => finish(null)} disabled={!!submitting} className={TASTO_VUOTO}>
-                {submitting === "mappa" ? "Cerco i posti per te…" : <>Mostrami i posti per me <ArrowRight size={18} aria-hidden /></>}
+              <button type="button" data-testid="benvenuto-fine" onClick={() => finish(tenuti > 0 ? "salvati" : null)} disabled={!!submitting} className={TASTO_VUOTO}>
+                {submitting === "mappa" ? (tenuti > 0 ? "Apro la tua mappa…" : "Cerco i posti per te…") : tenuti > 0 ? <>Apri la mia mappa <ArrowRight size={18} aria-hidden /></> : <>Mostrami i posti per me <ArrowRight size={18} aria-hidden /></>}
               </button>
               <button
                 type="button"

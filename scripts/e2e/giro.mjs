@@ -11154,6 +11154,82 @@ else {
     ok(u.pathname === "/importa/condividi" && (u.searchParams.get("text") ?? "").startsWith("https://www.tiktok.com/@roma.mangia/video/7300000000000000001") && !(u.searchParams.get("text") ?? "").includes("Guarda"), `primo posto: il link del reel apre 'Salva dal reel' con il solo link (${u.pathname}${u.search.slice(0, 90)})`);
     ok(ievents.some((e) => e?.props?.nome === "benvenuto_primo_posto" && e.props?.contesto === "reel"), "primo posto: il salvataggio dal primo accesso è contato"); }
 
+  // Proposta 130 "Comincia da questi 3" (9/12): alla fine della mappa del gusto, tre posti veri di «Scoperti» della
+  // città scelta (mai di un'altra città, mai salvati da una persona sola), da tenere in un tocco; poi la mappa si apre
+  // sui salvati, senza ricerca Google. Con meno di 3 posti adatti il passo non c'è.
+  { const c = (id, name, category, lat, lng, persone) => ({ id: `0000000${id}-0000-4000-8000-000000000000`, google_place_id: `ChIJtre${id}`, name, category, lat, lng, rating: 4.4, poco_conosciuto: id === "2", verdict: `Verdetto di ${name}.`, persone });
+    const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const tev = [];
+    await tctx.route("**/api/events", (r) => { tev.push(r.request().postDataJSON()); return r.fulfill({ status: 204, body: "" }); });
+    const tutti = [c("1", "Osteria del Rione", "restaurant", 41.89, 12.47, 2), c("2", "Pizzeria al Taglio Sotto Casa", "pizza_restaurant", 41.9, 12.48, 3), c("3", "Vineria Piccola", "wine_bar", 41.9, 12.49, 2), c("4", "Bar di Uno Solo", "bar", 41.9, 12.47, 1), c("5", "Trattoria di Brera", "restaurant", 45.47, 9.19, 4), c("6", "Caffè Quattro", "cafe", 41.91, 12.48, 2)];
+    await tctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify(tutti)), url: BASE }]);
+    const tp = await tctx.newPage();
+    tp.on("pageerror", (e) => errors.push(e.message));
+    const finoAllaFrase = async () => {
+      await tp.goto(`${BASE}/onboarding?primo=a`, { waitUntil: "networkidle" });
+      await tp.evaluate(() => localStorage.clear());
+      await tp.goto(`${BASE}/onboarding?primo=a`, { waitUntil: "networkidle" });
+      await tp.getByRole("button", { name: "Roma", exact: true }).click();
+      await tp.getByRole("button", { name: "Continua" }).click();
+      await tp.getByTestId("benvenuto-amati").locator('[data-id="pizzeria"]').click();
+      await tp.getByTestId("benvenuto-avanti").click();
+      for (let k = 0; k < 4; k++) await tp.getByTestId("benvenuto-avanti").click();
+      await tp.getByTestId("capito-frase").waitFor({ timeout: 5000 });
+      await tp.waitForTimeout(800);
+    };
+    await finoAllaFrase();
+    await tp.getByTestId("capito-gesto").click();
+    const tre = tp.getByTestId("benvenuto-tre");
+    await tre.waitFor({ timeout: 5000 }).catch(() => {});
+    const nomi = (await tre.getByTestId("tre-nome").allTextContents()).map((t) => t.trim());
+    ok(await tre.isVisible() && (await tp.getByTestId("tre-posto").count()) === 3 && (await tp.locator("h1").textContent())?.includes("Comincia da questi 3") && (await tp.getByTestId("benvenuto-passo").textContent()) === "Facoltativo",
+      `comincia da 3: dopo la frase tre posti veri di Roma, titolo e 'Facoltativo' (${JSON.stringify(nomi)})`);
+    ok(nomi[0] === "Pizzeria al Taglio Sotto Casa" && !nomi.includes("Trattoria di Brera") && !nomi.includes("Bar di Uno Solo"), `comincia da 3: prima il posto dei miei gusti; niente Milano né posti salvati da una persona sola (${JSON.stringify(nomi)})`);
+    ok((await tp.getByTestId("tre-verdetto").count()) === 3 && ((await tp.getByTestId("tre-perche").first().textContent()) ?? "").includes("Tra i tuoi gusti: pizzeria"), "comincia da 3: ogni card ha il verdetto e il perché per te");
+    ok(((await tp.getByTestId("tre-tieni").textContent()) ?? "").includes("Tienili tutti e 3") && (await tp.getByTestId("tre-posto").first().getAttribute("aria-pressed")) === "true", "comincia da 3: tutti e 3 già segnati, 'Tienili tutti e 3'");
+    { const b = await tp.getByTestId("tre-posto").nth(2).boundingBox(); const t = await tp.getByTestId("tre-tieni").evaluate((x) => x.closest(".fixed").getBoundingClientRect().top);
+      ok(!!b && b.y + b.height <= t + 1, `comincia da 3: a 390×844 le tre card stanno sopra i tasti, senza scorrere (${Math.round((b?.y ?? 0) + (b?.height ?? 0))} ≤ ${Math.round(t)})`); }
+    await tp.screenshot({ path: `${OUT}/benvenuto-comincia-da-3.png`, caret: "initial" });
+    await tp.getByTestId("tre-posto").nth(1).click();
+    ok(((await tp.getByTestId("tre-tieni").textContent()) ?? "").includes("Tieni questi 2") && (await tp.getByTestId("tre-posto").nth(1).getAttribute("aria-pressed")) === "false", "comincia da 3: tolto uno, 'Tieni questi 2'");
+    await tp.getByRole("button", { name: "Indietro" }).click();
+    ok(await tp.getByTestId("capito-frase").isVisible(), "comincia da 3: la freccia torna alla frase");
+    await tp.getByTestId("capito-gesto").click();
+    await tre.waitFor({ timeout: 5000 });
+    await tp.getByTestId("tre-posto").nth(1).click();
+    await tp.getByTestId("tre-tieni").click();
+    await tp.getByTestId("primo-posto").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(((await tp.getByTestId("tre-tenuti").textContent()) ?? "").includes("2 posti già nella tua mappa") && (await tp.locator("h1").textContent())?.includes("E i prossimi?"), `comincia da 3: tenuti, il passo dopo dice che 2 posti sono nella mappa (${await tp.getByTestId("tre-tenuti").textContent().catch(() => "")})`);
+    ok(((await tp.getByTestId("benvenuto-fine").textContent()) ?? "").includes("Apri la mia mappa"), "comincia da 3: in basso 'Apri la mia mappa' invece di 'Mostrami i posti per me'");
+    await tp.screenshot({ path: `${OUT}/benvenuto-comincia-da-3-tenuti.png`, caret: "initial" });
+    await tp.getByRole("button", { name: "Indietro" }).click();
+    ok(await tp.getByTestId("capito-frase").isVisible() && (await tp.getByTestId("benvenuto-tre").count()) === 0, "comincia da 3: già tenuti, la freccia non ripropone i 3 (torna alla frase)");
+    await tp.getByTestId("capito-gesto").click();
+    await tp.getByTestId("primo-posto").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(await tp.getByTestId("primo-posto").isVisible() && (await tp.getByTestId("benvenuto-tre").count()) === 0, "comincia da 3: dalla frase 'Continua' va dritto al primo posto");
+    await tp.getByTestId("benvenuto-fine").click();
+    await tp.waitForURL(/\/mappa/, { timeout: 8000 }).catch(() => {});
+    { const u = new URL(tp.url()); ok(u.pathname === "/mappa" && u.searchParams.get("vista") === "salvati" && !u.searchParams.get("q"), `comincia da 3: si apre la mappa dei salvati, nessuna ricerca Google (${u.pathname}${u.search})`); }
+    ok(tev.some((e) => e?.props?.nome === "benvenuto_tre" && e.props?.contesto === "tenuti" && Number(e.props?.tenuti) === 2), "comincia da 3: i posti tenuti sono contati");
+    // Errore nel salvataggio: si resta, con il messaggio; "Non ora" passa oltre senza salvare.
+    await tctx.addCookies([{ name: "e2e_tre_errore", value: "1", url: BASE }]);
+    await finoAllaFrase();
+    await tp.getByTestId("capito-gesto").click();
+    await tre.waitFor({ timeout: 5000 });
+    await tp.getByTestId("tre-tieni").click();
+    await tp.waitForTimeout(800);
+    ok(await tre.isVisible() && ((await tp.locator("p.text-error").textContent().catch(() => "")) ?? "").includes("Non sono riuscito"), "comincia da 3: se il salvataggio non va si resta qui, con l'errore");
+    await tp.getByTestId("tre-salta").click();
+    ok(await tp.getByTestId("primo-posto").isVisible() && (await tp.getByTestId("tre-tenuti").count()) === 0 && ((await tp.getByTestId("benvenuto-fine").textContent()) ?? "").includes("Mostrami i posti per me"), "comincia da 3: 'Non ora' porta al primo posto senza salvare niente");
+    await tctx.clearCookies({ name: "e2e_tre_errore" });
+    // Meno di 3 posti adatti (o Milano con un posto solo): niente passo.
+    await tctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify(tutti.filter((p) => p.id.startsWith("00000001") || p.id.startsWith("00000004") || p.id.startsWith("00000005")))), url: BASE }]);
+    await finoAllaFrase();
+    await tp.getByTestId("capito-gesto").click();
+    await tp.getByTestId("primo-posto").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(await tp.getByTestId("primo-posto").isVisible() && (await tp.getByTestId("benvenuto-tre").count()) === 0, "comincia da 3: con meno di 3 posti adatti il passo non c'è");
+    await tctx.close(); }
+
   // "I miei gusti" nel profilo: i tipi scelti e lo stesso selettore per cambiarli, salvato sul server.
   { const gctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await gctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "lorenzo@example.com", saved: [], reviews: [], gusto: { gusto: { v: 2, zone: [], su: [], giu: [], scoperta: null, amati: ["pizzeria", "sushi", "vegano", "inventato"] } } })), url: BASE }]);
