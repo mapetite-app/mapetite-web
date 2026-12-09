@@ -122,7 +122,9 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
 
 // Il calcolo di prima (fino al 6/12), se la funzione SQL non c'è: legge i salvati senza lucchetto e conta in Node.
 async function contaInNode(db: ReturnType<typeof createAdminClient>, userId: string | null): Promise<Map<string, number> | null> {
-  const { data: salvati, error } = await db.from("saved_places").select("user_id, place_id, tags").eq("solo_per_me", false).limit(50000);
+  // Senza i salvati «suggerito» del primo accesso (proposta 130): non sono scoperte delle persone.
+  let { data: salvati, error } = await db.from("saved_places").select("user_id, place_id, tags").eq("solo_per_me", false).eq("suggerito", false).limit(50000);
+  if (error?.code === "42703" || error?.code === "PGRST204") ({ data: salvati, error } = await db.from("saved_places").select("user_id, place_id, tags").eq("solo_per_me", false).limit(50000));
   if (error || !salvati) {
     if (error) console.error(`[scoperti] ${error.message}`);
     return null;
