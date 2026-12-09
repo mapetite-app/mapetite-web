@@ -22,7 +22,7 @@ import { track, trackFeature } from "@/lib/track";
 import { prefetchIntent, intentFor } from "@/lib/intent-prefetch";
 import { quickSavePlace, savedGoogleIds } from "@/lib/quick-save";
 import { segnalaSalvato } from "@/lib/invito-mappa";
-import { rememberPendingSave } from "@/lib/pending-save";
+import { loginToSaveUrl, rememberPendingSave } from "@/lib/pending-save";
 import { rememberFirme } from "@/lib/catalog-firme";
 import { aggiungiGusti, fraseConZona, gustiDichiarati, gustiPerRicerca, gustoDa, inFondoPerGusti, metri, type Zona } from "@/lib/gusti";
 import { caricaGusti, caricaZonaAbituale, gustiRicordati, ricordaGusti } from "@/lib/gusti-store";
@@ -617,7 +617,7 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
   // (src/lib/da-parte.ts, completato dal layout o da /mappa).
   const save = async (p: Card, tag: "Da provare" | "Già visitato" = WANT) => {
     if (!userId) {
-      rememberPendingSave({ id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: null, note: null, rating: p.rating, priceLevel: p.priceLevel }, [tag]);
+      if (!rememberPendingSave({ id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: null, note: null, rating: p.rating, priceLevel: p.priceLevel }, [tag])) { window.location.href = loginToSaveUrl(p.name); return; }
       // Proposta 129: resta su questo telefono (avviso in alto con «Non perderlo»), niente salto al login.
       setSavedIds((prev) => new Set(prev).add(p.id));
       return;

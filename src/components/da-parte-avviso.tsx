@@ -8,18 +8,22 @@ import { browserClient } from "@/lib/supabase/client-lazy";
 import { quickSavePlace } from "@/lib/quick-save";
 import { segnalaSalvato } from "@/lib/invito-mappa";
 import { track, trackFeature } from "@/lib/track";
-import { DA_PARTE_EVENTO, DA_PARTE_GIORNI, UUID, loginDaParteUrl, postiDaParte, prendiDaParte, type DaParte } from "@/lib/da-parte";
+import { DA_PARTE_EVENTO, UUID, loginDaParteUrl, postiDaParte, prendiDaParte, rimettiDaParte, type DaParte } from "@/lib/da-parte";
 
 // «Tienilo da parte» (proposta 129, 9/12). Un solo componente per tutta l'app (layout):
 // - senza accesso: dopo un Salva, una card in alto «📌 Tenuto da parte» con «Entra e tienilo» (mai un salto al login
 //   in mezzo a una ricerca); sparisce da sola.
 // - con l'accesso: se su questo telefono ci sono posti tenuti da parte, li salva una volta sola e lo dice.
 //   Sulla mappa lo fa map-view (deve anche aggiornare segnalini e Salvati), quindi qui si salta /mappa.
-const DURATA_MS = 7_000;
+// Revisore 9/12: in basso sopra la barra (come «Salvato» della mappa), per non coprire ricerca e indietro; 5 secondi.
+const DURATA_MS = 5_000;
+export const DA_PARTE_PASSATI = "mapetite:da-parte-passati";
 
 /** Salva i posti tenuti da parte nel conto: dati Google dal catalogo (/api/places/add), UUID diretti. */
-export async function salvaDaParte(userId: string, lista: DaParte[]): Promise<number> {
+export async function salvaDaParte(userId: string, lista: DaParte[]): Promise<{ fatti: number; falliti: DaParte[] }> {
   let fatti = 0;
+  const falliti: DaParte[] = [];
+  const passati: string[] = [];
   for (const v of lista) {
     try {
       if (UUID.test(v.place.id)) {
@@ -31,13 +35,21 @@ export async function salvaDaParte(userId: string, lista: DaParte[]): Promise<nu
         if (!already) track("salva", { id: uuid, lat: v.place.lat, lng: v.place.lng }, { fonte: "da_parte", stato: v.tags[0] });
       }
       fatti++;
-    } catch { /* quello non riuscito si perde come prima: gli altri passano lo stesso */ }
+      passati.push(v.place.id);
+    } catch {
+      falliti.push(v); // revisore 9/12: chi chiama lo rimette sul telefono, mai perso in silenzio
+    }
   }
-  if (fatti > 0) { trackFeature("da_parte", { stato: "salvati", n: fatti }); segnalaSalvato(); }
-  return fatti;
+  if (fatti > 0) {
+    trackFeature("da_parte", { stato: "salvati", n: fatti });
+    segnalaSalvato();
+    // La pagina del locale (salva-locale.tsx) passa a «Già salvato» invece di dire ancora «Salva».
+    window.dispatchEvent(new CustomEvent(DA_PARTE_PASSATI, { detail: { ids: passati } }));
+  }
+  return { fatti, falliti };
 }
 
-type Avviso = { tipo: "tenuto"; nome: string; n: number } | { tipo: "passati"; n: number };
+type Avviso = { tipo: "tenuto"; nome: string; n: number } | { tipo: "passati"; n: number; falliti: number };
 
 export default function DaParteAvviso({ userId }: { userId: string | null }) {
   const pathname = usePathname();
@@ -59,28 +71,30 @@ export default function DaParteAvviso({ userId }: { userId: string | null }) {
     return () => window.removeEventListener(DA_PARTE_EVENTO, su);
   }, [userId]);
 
-  const fatto = useRef(false);
+  // Una volta per pagina; quelli non passati tornano sul telefono e si riprovano alla pagina dopo.
+  const inCorso = useRef(false);
   useEffect(() => {
-    if (!userId || fatto.current || pathname.startsWith("/mappa")) return;
+    if (!userId || inCorso.current || pathname.startsWith("/mappa")) return;
     if (postiDaParte().length === 0) return;
-    fatto.current = true;
-    void salvaDaParte(userId, prendiDaParte()).then((n) => { if (n > 0) mostra({ tipo: "passati", n }); });
+    inCorso.current = true;
+    void salvaDaParte(userId, prendiDaParte()).then(({ fatti, falliti }) => {
+      rimettiDaParte(falliti);
+      if (fatti > 0 || falliti.length > 0) mostra({ tipo: "passati", n: fatti, falliti: falliti.length });
+      inCorso.current = false;
+    });
   }, [userId, pathname]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   if (!avviso) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[56] flex justify-center px-4 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] md:top-14">
+    <div className="pointer-events-none fixed inset-x-0 z-[56] flex justify-center px-3" style={{ bottom: "calc(var(--nav-height-mobile) + var(--nav-sporgenza) + 0.5rem)" }}>
       <div role="status" data-testid="da-parte-avviso" className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-card bg-brand p-3 pl-4 text-white shadow-float">
         <span aria-hidden className="text-xl">📌</span>
         {avviso.tipo === "tenuto" ? (
           <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-display font-semibold leading-snug">
-                {avviso.n === 1 ? "Tenuto da parte" : `${avviso.n} posti tenuti da parte`}
-              </span>
-              <span className="block text-xs font-sans text-white/75">Su questo telefono per {DA_PARTE_GIORNI} giorni.</span>
+            <span className="min-w-0 flex-1 text-[15px] font-display font-semibold leading-snug">
+              {avviso.n === 1 ? "Tenuto da parte" : `${avviso.n} posti tenuti da parte`}
             </span>
             <Link
               href={loginDaParteUrl(avviso.n, avviso.nome)}
@@ -88,13 +102,16 @@ export default function DaParteAvviso({ userId }: { userId: string | null }) {
               onClick={() => trackFeature("da_parte", { stato: "entra" })}
               className="inline-flex min-h-11 shrink-0 items-center rounded-pill bg-accent px-4 text-sm font-display font-semibold text-white active:scale-95"
             >
-              Non perderlo
+              {avviso.n === 1 ? "Non perderlo" : "Non perderli"}
             </Link>
           </>
         ) : (
           <>
             <span className="min-w-0 flex-1 text-[15px] font-display font-semibold leading-snug">
-              {avviso.n === 1 ? "Il posto tenuto da parte è nei tuoi salvati" : `I ${avviso.n} posti tenuti da parte sono nei tuoi salvati`}
+              {avviso.n === 0
+                ? "Non sono riuscito a salvare i posti tenuti da parte: riprovo"
+                : avviso.n === 1 ? "Il posto tenuto da parte è nei tuoi salvati" : `I ${avviso.n} posti tenuti da parte sono nei tuoi salvati`}
+              {avviso.n > 0 && avviso.falliti > 0 && <span className="block text-xs font-sans font-normal text-white/75">{avviso.falliti === 1 ? "Uno non è passato: riprovo." : `${avviso.falliti} non sono passati: riprovo.`}</span>}
             </span>
             <Link href="/mappa?vista=salvati" className="inline-flex min-h-11 shrink-0 items-center rounded-pill bg-white/15 px-4 text-sm font-display font-semibold active:scale-95">
               Vedi

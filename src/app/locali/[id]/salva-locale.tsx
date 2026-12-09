@@ -46,6 +46,12 @@ export default function SalvaLocale({
   const tenuto = !userId && daParteRaw.includes(`"id":${JSON.stringify(placeId)}`);
   // Proposta 61: "✓ Ci sono stato" dalla sezione recensioni salva il posto come visitato: la barra lo dice
   // (revisore 16/11: restava "Salva in Mapetite" dopo un salvataggio già fatto).
+  // Proposta 129 (revisore 9/12): passato nei salvati dal layout dopo l'accesso → «Già salvato», non più «Salva».
+  useEffect(() => {
+    const su = (e: Event) => { if ((e as CustomEvent<{ ids?: string[] }>).detail?.ids?.includes(placeId)) setState((s) => (s === "visitato" ? s : "already")); };
+    window.addEventListener("mapetite:da-parte-passati", su);
+    return () => window.removeEventListener("mapetite:da-parte-passati", su);
+  }, [placeId]);
   useEffect(() => {
     const su = (e: Event) => { if ((e as CustomEvent<{ placeId?: string }>).detail?.placeId === placeId) setState("visitato"); };
     window.addEventListener("mapetite:visitato", su);
@@ -223,10 +229,12 @@ export default function SalvaLocale({
           // Con «consigliato da» resta la registrazione di prima, che porta il nome di chi l'ha consigliato.
           tenuto ? (
             <Link href={loginDaParteUrl(postiDaParte().length || 1, placeName)} data-testid="locale-da-parte-entra" className={PRIMARY}>
-              📌 Tenuto da parte · Entra per non perderlo
+              📌 Tenuto · Entra per non perderlo
             </Link>
           ) : (
-            <button type="button" data-testid="locale-da-parte" onClick={() => tieniDaParte(posto, [WANT_TAG])} className={PRIMARY}>
+            // Senza avviso in basso (revisore 9/12): il pulsante stesso dice «Tenuto» e porta a entrare, niente doppione.
+            // Se il telefono non lascia tenerlo, la registrazione di prima.
+            <button type="button" data-testid="locale-da-parte" onClick={() => { if (!tieniDaParte(posto, [WANT_TAG], false)) window.location.assign(withNext("/signup", returnPath)); }} className={PRIMARY}>
               📌 Tienilo da parte
             </button>
           )

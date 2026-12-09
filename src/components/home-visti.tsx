@@ -8,7 +8,7 @@ import { categoryLabel } from "@/lib/category-label";
 import { cityFromAddress } from "@/lib/city";
 import { quartiereDi } from "@/lib/scaffali-salvati";
 import { quickSavePlace } from "@/lib/quick-save";
-import { rememberPendingSave } from "@/lib/pending-save";
+import { loginToSaveUrl, rememberPendingSave } from "@/lib/pending-save";
 import { segnalaSalvato } from "@/lib/invito-mappa";
 import { track, trackFeature } from "@/lib/track";
 import { iscrivitiVisti, pulisciVisti, togliVisto, vistiGrezzi, VISTI_GIORNI, type Visto } from "@/lib/visti-recenti";
@@ -48,7 +48,7 @@ export default function HomeVisti({ userId, salvati }: { userId: string | null; 
     const place = { id: v.id, name: v.name, category: v.category, address: v.address, lat: v.lat, lng: v.lng, rating: v.rating, priceLevel: v.priceLevel };
     if (!userId) {
       // Senza accesso (proposta 129): resta su questo telefono e passa nei salvati dopo l'accesso; la card mostra «✓».
-      rememberPendingSave({ ...place, tags: null, note: null }, ["Da provare"]);
+      if (!rememberPendingSave({ ...place, tags: null, note: null }, ["Da provare"])) { window.location.assign(loginToSaveUrl(v.name)); return; }
       setFatti((f) => ({ ...f, [v.id]: "fatto" }));
       setTenuti((t) => [...t, v]);
       togliVisto(v.id);

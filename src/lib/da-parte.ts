@@ -75,6 +75,8 @@ function leggiGrezzo(): unknown[] {
       localStorage.removeItem(VECCHIA_KEY);
       const v = JSON.parse(vecchio) as { at?: number };
       if (v && typeof v.at === "number" && Date.now() - v.at <= 2 * 60 * 60 * 1000) out.push({ ...v, t: v.at });
+      // Revisore 9/12: si riscrive subito la lista unita, se no la prima lettura lo consumerebbe.
+      localStorage.setItem(DA_PARTE_KEY, JSON.stringify(out));
     }
     return out;
   } catch {
@@ -82,11 +84,15 @@ function leggiGrezzo(): unknown[] {
   }
 }
 
-function scrivi(lista: DaParte[]) {
+// false se il telefono non lascia scrivere (Safari con i dati dei siti bloccati): chi chiama torna al login.
+function scrivi(lista: DaParte[]): boolean {
   try {
     if (lista.length === 0) localStorage.removeItem(DA_PARTE_KEY);
     else localStorage.setItem(DA_PARTE_KEY, JSON.stringify(lista));
-  } catch { /* navigazione privata: resta solo in questa pagina */ }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Per useSyncExternalStore: la stringa salvata (stabile finché non cambia). */
@@ -105,7 +111,8 @@ export function postiDaParte(): DaParte[] {
   return pulisciDaParte(leggiGrezzo(), Date.now());
 }
 
-/** Tiene da parte un posto (o ne aggiorna lo stato) e avvisa l'app (avviso in alto, home, Salvati). */
+/** Tiene da parte un posto (o ne aggiorna lo stato) e avvisa l'app (avviso, home, Salvati).
+ *  Restituisce quanti sono da parte, o 0 se il telefono non lascia scrivere (allora si va al login come prima). */
 export function tieniDaParte(place: PostoDaParte, tags: string[], avviso = true): number {
   const adesso = Date.now();
   const nuovo: DaParte = {
@@ -113,9 +120,16 @@ export function tieniDaParte(place: PostoDaParte, tags: string[], avviso = true)
     tags, firma: UUID.test(place.id) ? undefined : firmaPer(place.id), t: adesso,
   };
   const lista = pulisciDaParte([nuovo, ...leggiGrezzo().filter((v) => (v as DaParte)?.place?.id !== place.id)], adesso);
-  scrivi(lista);
+  if (!scrivi(lista) || !lista.some((v) => v.place.id === place.id)) return 0;
   window.dispatchEvent(new CustomEvent(DA_PARTE_EVENTO, { detail: avviso ? { nome: place.name, n: lista.length } : null }));
   return lista.length;
+}
+
+/** Rimette sul telefono, senza avviso, i posti che dopo l'accesso non sono passati (rete, errore): si riprova dopo. */
+export function rimettiDaParte(falliti: DaParte[]) {
+  if (falliti.length === 0) return;
+  scrivi(pulisciDaParte([...falliti, ...leggiGrezzo()], Date.now()));
+  window.dispatchEvent(new CustomEvent(DA_PARTE_EVENTO, { detail: null }));
 }
 
 export function togliDaParte(id: string) {

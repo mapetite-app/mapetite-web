@@ -4532,9 +4532,10 @@ else {
   { const dp = await p.evaluate(() => JSON.parse(localStorage.getItem("mapetite.da-parte") ?? "[]"));
     ok(dp.length === 1 && dp[0].place?.name === "Terrazza Uno" && JSON.stringify(dp[0].tags) === '["Da provare"]', "tienilo da parte: sul telefono il posto con 'Da provare'"); }
   await p.screenshot({ path: `${OUT}/14c-salva-senza-accesso.png`, caret: "initial" });
-  // Un secondo posto: l'avviso li conta, i Salvati vuoti li mostrano.
+  // Un secondo posto: l'avviso li conta, i Salvati vuoti li mostrano. (L'avviso sta in basso: prima lo si chiude.)
+  await p.getByTestId("da-parte-avviso").getByRole("button", { name: "Chiudi" }).click().catch(() => {});
   await p.getByRole("button", { name: "Salva Rooftop Tre" }).click().catch(() => {});
-  ok(((await p.getByTestId("da-parte-avviso").textContent().catch(() => "")) ?? "").includes("2 posti tenuti da parte"), "tienilo da parte: il secondo posto, '2 posti tenuti da parte'");
+  ok(((await p.getByTestId("da-parte-avviso").textContent().catch(() => "")) ?? "").includes("2 posti tenuti da parte") && ((await p.getByTestId("da-parte-entra").textContent().catch(() => "")) ?? "").includes("Non perderli"), "tienilo da parte: il secondo posto, '2 posti tenuti da parte' e 'Non perderli'");
   await p.goto(`${BASE}/mappa?vista=salvati`, { waitUntil: "networkidle" });
   await p.getByTestId("da-parte-salvati").waitFor({ timeout: 4000 }).catch(() => {});
   ok(await p.getByTestId("da-parte-salvati").isVisible() && (await p.getByTestId("da-parte-posto").count()) === 2 && (await p.getByTestId("salvati-senza-account").count()) === 0, "tienilo da parte: nei Salvati senza account i 2 posti, con 'Entra e tienili'");

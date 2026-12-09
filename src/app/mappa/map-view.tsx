@@ -50,8 +50,8 @@ import { track, trackFeature } from "@/lib/track";
 import { labelRect, latoPrincipale, posizionaEtichette, pinName, project as projectMercator, puntiDaInquadrare, separaSegnalini, type LabelSide, type MapItem, type Rect } from "@/lib/pin-labels";
 import { cityNear } from "@/lib/named-city";
 import { prefetchIntent, intentFor } from "@/lib/intent-prefetch";
-import { rememberPendingSave } from "@/lib/pending-save";
-import { UUID as UUID_DA_PARTE, daParteGrezzi, iscrivitiDaParte, prendiDaParte, pulisciDaParte } from "@/lib/da-parte";
+import { loginToSaveUrl, rememberPendingSave } from "@/lib/pending-save";
+import { UUID as UUID_DA_PARTE, daParteGrezzi, iscrivitiDaParte, loginDaParteUrl, prendiDaParte, pulisciDaParte, rimettiDaParte } from "@/lib/da-parte";
 import { salvaDaParte } from "@/components/da-parte-avviso";
 import DaParteRiepilogo from "@/components/da-parte-riepilogo";
 import ClassificaScheda from "@/components/classifica-scheda";
@@ -1835,7 +1835,9 @@ export default function MapView({
   // Senza accesso (proposta 129, «Tienilo da parte»): il locale resta su questo telefono e passa da solo nei salvati
   // dopo l'accesso (src/lib/da-parte.ts); l'avviso in alto con «Non perderlo» lo mostra il layout. Niente salto al login.
   const askLoginToSave = (place: Place, tags: string[] = [VISIT_WANT]) => {
-    rememberPendingSave(place, tags);
+    // Ritoccare un posto già tenuto da parte non lo ritiene di nuovo (revisore 9/12): si va a entrare.
+    if (daParteIds.has(place.id) && !tags.includes(VISIT_DONE)) { window.location.href = loginDaParteUrl(daParteIds.size, place.name); return; }
+    if (!rememberPendingSave(place, tags)) window.location.href = loginToSaveUrl(place.name);
   };
   // Proposta 61 (revisore 16/11 sera): posto già nel database ma non salvato (id UUID, niente salvataggio rapido):
   // "✓ Ci sono stato" dalla sezione recensioni lo salva da lì; la mappa lo sa subito (barra, segnalino, scheda).
@@ -1902,12 +1904,15 @@ export default function MapView({
       const place = { ...primo.place, tags: null, note: null } as Place;
       // In fila (prima quello in vista, poi gli altri, poi la rilettura): una rilettura a metà toglierebbe il primo.
       let rileggi = false;
-      if (UUID_DA_PARTE.test(place.id)) rileggi = (await salvaDaParte(userId, [primo])) > 0;
+      const falliti = [];
+      if (UUID_DA_PARTE.test(place.id)) { const r = await salvaDaParte(userId, [primo]); rileggi = r.fatti > 0; falliti.push(...r.falliti); }
       else {
         setViewState((v) => ({ ...v, latitude: place.lat, longitude: place.lng, zoom: Math.max(v.zoom, 15) }));
         await quickSave(place, primo.tags);
       }
-      if (altri.length > 0) rileggi = (await salvaDaParte(userId, altri)) > 0 || rileggi;
+      if (altri.length > 0) { const r = await salvaDaParte(userId, altri); rileggi = r.fatti > 0 || rileggi; falliti.push(...r.falliti); }
+      // Revisore 9/12: quelli non passati (rete, errore) tornano sul telefono e si riprovano dopo, mai persi in silenzio.
+      rimettiDaParte(falliti);
       if (rileggi) setSavedReload((x) => x + 1);
     }, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- una volta, quando utente e salvati sono pronti
