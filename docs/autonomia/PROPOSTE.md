@@ -16,6 +16,22 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 9/12/2026 (mercoledì, sessione delle 03:05 — tema: chi arriva per la prima volta trova subito posti veri e li salva)
+
+### 129. "Tienilo da parte": salvare senza account, e i posti passano nella mappa quando ti registri
+- **Problema:** `PROBLEMI.md`, 50: chi è nuovo vede un posto vero (Scoperti, pagina pubblica del locale, risposta a "Chiedi agli amici") ma per tenerlo deve prima registrarsi e fare la mappa del gusto; molti chiudono lì.
+- **Cosa fa:** senza account, «📌 Salva in Mapetite» tiene il posto sul telefono in un tocco («✓ Tenuto da parte»). In home, sopra «Scoperti», una riga sola: «3 posti tenuti da parte · Crea la tua mappa per non perderli ›». Alla registrazione (anche dopo la mappa del gusto) passano tutti tra i «Da provare», con «consigliato da» se c'era; poi la memoria sul telefono si cancella. Massimo 20 posti, 30 giorni.
+- **Da dove nasce:** Beli, Corner e Mapstr chiedono l'iscrizione prima di tenere qualunque posto; Google Maps chiede l'accesso (COMPETITOR 9/12). Noi facciamo il gesto che conta, "non perderlo quando lo incontri" (VISIONE), prima di chiedere qualcosa in cambio.
+- **Valore per l'utente:** il primo posto tenuto in un secondo; l'account arriva quando ha già un motivo. **Per il ristoratore:** chi l'ha appena scoperto non lo perde; il salvataggio conta nel pannello solo dopo la registrazione.
+- **Sforzo:** S/M (memoria sul telefono come «Li hai guardati», un passaggio al primo accesso che riusa il salvataggio esistente, la riga in home). **Costo Google/Haiku:** zero; sul telefono solo l'ID del posto (consentito da Google), niente dati Google sui nostri server prima della registrazione. Ordine dei posti tenuti: quello in cui li hai tenuti, mai la fama. **Stato proposto:** PRONTA.
+
+### 130. "Comincia con questi 3": alla fine della mappa del gusto, tre posti veri da tenere in un tocco
+- **Problema:** `PROBLEMI.md`, 50: chi finisce la mappa del gusto arriva su una mappa vuota; «Mostrami i posti per me» lancia una ricerca Google (quota 50/giorno) e i posti si salvano uno per uno.
+- **Cosa fa:** dopo «Ecco cosa ho capito di te», tre card di posti veri presi da «Scoperti su Mapetite» della sua città (salvati da almeno 2 persone), scelti per i suoi 👍 e per "famosi o chicche", con il verdetto e la riga «Perché per te» già esistente. Ognuna con «＋», più «Tienili tutti e 3». Poi la mappa si apre con quei posti già sopra. Con meno di 3 posti adatti, il passo non c'è e resta quello di oggi.
+- **Da dove nasce:** Beli e Corner partono dagli amici (vuoto per chi non ne ha); Mapstr e Places partono da una mappa vuota. Noi partiamo da posti veri scelti da persone, ordinati dai gusti: "Poco conosciuto" prima, mai i più recensiti.
+- **Valore per l'utente:** in dieci secondi la sua mappa ha già tre posti giusti per lui. **Per il ristoratore:** i posti scoperti dalla community arrivano a chi è appena entrato e ha quei gusti (domanda qualificata).
+- **Sforzo:** S (riusa `loadScoperti`, «Perché per te» e il salvataggio; un passo in più, saltabile, nel primo accesso). **Costo Google/Haiku:** zero, e meno ricerche Google per chi sceglie i 3 posti invece di «Mostrami i posti per me». **Stato proposto:** PRONTA (dopo la 129, con cui condivide il passaggio dei posti nella mappa).
+
 ## 8/12/2026 (martedì, Immacolata, sessione delle 22:05 — tema: la home di chi arriva)
 
 ### 128. "Scoperti su Mapetite" anche a chi non è entrato — COSTRUITA 8/12 notte (esito del revisore nel BACKLOG)

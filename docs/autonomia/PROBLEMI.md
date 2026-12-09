@@ -7,7 +7,7 @@ Continua `RICERCA-RISTORATORI.md` (base di Lorenzo del 17/10). Qui ogni problema
 - **DAVVERO, in futuro:** cosa serve (partner, integrazioni, pagamenti, accordi, norme).
 - **Primo passo** e **chi lo fa**: "team" (sessioni di sviluppo) oppure "Lorenzo/Roberto" (contatti, contratti, soldi).
 
-Ultimo aggiornamento: 7/12/2026.
+Ultimo aggiornamento: 9/12/2026.
 
 ---
 
@@ -428,3 +428,9 @@ Ultimo aggiornamento: 7/12/2026.
 - **DAVVERO, in futuro:** con l'account, la stessa memoria su tutti i telefoni (oggi resta nel telefono, per non tenere dati Google sui nostri server) e un avviso leggero ("Ieri hai guardato X: lo salvi?") quando arriveranno gli avvisi push (DA-FARE 8).
 - **Primo passo:** team (fatto il primo passo l'8/12).
 
+## 50. "Apro Mapetite la prima volta, vedo un posto che mi piace, ma per tenerlo devo registrarmi: chiudo e non torno" — 9/12 (CEO che chiude)
+- **Chi lo ha:** chi arriva da un link (un amico, un reel, la pagina pubblica di un locale) o dalla home senza account. Oggi «Scoperti su Mapetite» (128) gli mostra posti veri, ma ogni «📌 Salva in Mapetite» porta subito a registrazione e mappa del gusto, prima ancora di aver tenuto un solo posto. Di riflesso il locale: chi l'aveva appena scoperto lo perde.
+- **Quanto pesa:** le app di cibo e bevande trattengono il 13% delle persone dopo il primo giorno, il dato più basso tra i settori ([Adjust](https://www.adjust.com/blog/what-makes-a-good-retention-rate/)); circa 14% nel primo trimestre 2023 ([Statista](https://statista.com/statistics/1441124/app-retention-day-one-global)). Quante persone in produzione toccano Salva senza account e poi non si registrano: dato non trovato (oggi non lo contiamo).
+- **OGGI nell'app:** proposta 129 «Tienilo da parte»: senza account il posto si tiene sul telefono in un tocco, con un contatore discreto; alla registrazione passano tutti nella mappa. Proposta 130: alla fine della mappa del gusto, 3 posti veri dai «Scoperti» già scelti per i suoi gusti, da tenere con un tocco, così la mappa non parte vuota. Zero Google.
+- **DAVVERO, in futuro:** accesso con Apple e Google in un tocco anche nell'app iPhone (proposta 79), e un promemoria leggero il giorno dopo («Hai tenuto 3 posti: li ritrovi qui») quando ci saranno gli avvisi push (DA-FARE 8). Contare in produzione Salva senza account → registrazione, per sapere se funziona.
+- **Primo passo:** team, proposta 129 (poi 130).
