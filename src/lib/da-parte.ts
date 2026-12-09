@@ -146,9 +146,10 @@ export function prendiDaParte(): DaParte[] {
 }
 
 /** Il login, chiamato da chi ha già dei posti da parte. */
-export function loginDaParteUrl(n: number, nome?: string): string {
+export function loginDaParteUrl(n: number, nome?: string, next?: string): string {
   const testo = n <= 1 && nome
     ? `Entra o registrati: “${nome}” passa nei tuoi salvati e non lo perdi più.`
     : `Entra o registrati: i ${n} posti che hai tenuto da parte passano nei tuoi salvati.`;
-  return `/login?message=${encodeURIComponent(testo)}`;
+  // next (pagina del locale): dopo l'accesso si torna lì, come prima (revisore 9/12).
+  return `/login?message=${encodeURIComponent(testo)}${next ? `&next=${encodeURIComponent(next)}` : ""}`;
 }

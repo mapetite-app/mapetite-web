@@ -52,7 +52,7 @@ import { cityNear } from "@/lib/named-city";
 import { prefetchIntent, intentFor } from "@/lib/intent-prefetch";
 import { loginToSaveUrl, rememberPendingSave } from "@/lib/pending-save";
 import { UUID as UUID_DA_PARTE, daParteGrezzi, iscrivitiDaParte, loginDaParteUrl, prendiDaParte, pulisciDaParte, rimettiDaParte } from "@/lib/da-parte";
-import { salvaDaParte } from "@/components/da-parte-avviso";
+import { DA_PARTE_FALLITI, salvaDaParte } from "@/components/da-parte-avviso";
 import DaParteRiepilogo from "@/components/da-parte-riepilogo";
 import ClassificaScheda from "@/components/classifica-scheda";
 import CommunityLocale from "@/components/community-locale";
@@ -1857,9 +1857,10 @@ export default function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
-  const quickSave = async (place: Place, tags: string[] = [VISIT_WANT]) => {
-    if (!userId) { askLoginToSave(place, tags); return; }
-    if (isPlaceSaved(place.id)) { dispatch({ type: "OPEN_VENUE", placeId: place.id }); return; }
+  // true se il posto è (o era già) nei salvati: serve a «Tienilo da parte» per non perdere quelli falliti.
+  const quickSave = async (place: Place, tags: string[] = [VISIT_WANT]): Promise<boolean> => {
+    if (!userId) { askLoginToSave(place, tags); return false; }
+    if (isPlaceSaved(place.id)) { dispatch({ type: "OPEN_VENUE", placeId: place.id }); return true; }
     try {
       const addRes = await fetch("/api/places/add", {
         method: "POST",
@@ -1885,9 +1886,11 @@ export default function MapView({
       track("salva", { id: uuid, lat: place.lat, lng: place.lng }, { fonte: "segnalibro", stato: tags.includes(VISIT_DONE) ? VISIT_DONE : VISIT_WANT });
       if (toastTimer.current) clearTimeout(toastTimer.current);
       toastTimer.current = setTimeout(() => setSavedToast(null), 5000);
+      return true;
     } catch {
       setPendingSaveTags(tags);
       setPendingSavePlaceId(place.id);
+      return false;
     }
   };
 
@@ -1908,11 +1911,13 @@ export default function MapView({
       if (UUID_DA_PARTE.test(place.id)) { const r = await salvaDaParte(userId, [primo]); rileggi = r.fatti > 0; falliti.push(...r.falliti); }
       else {
         setViewState((v) => ({ ...v, latitude: place.lat, longitude: place.lng, zoom: Math.max(v.zoom, 15) }));
-        await quickSave(place, primo.tags);
+        if (!(await quickSave(place, primo.tags))) falliti.push(primo);
       }
       if (altri.length > 0) { const r = await salvaDaParte(userId, altri); rileggi = r.fatti > 0 || rileggi; falliti.push(...r.falliti); }
       // Revisore 9/12: quelli non passati (rete, errore) tornano sul telefono e si riprovano dopo, mai persi in silenzio.
       rimettiDaParte(falliti);
+      // Anche sulla mappa si dice che qualcosa non è passato (l'avviso è quello del layout).
+      if (falliti.length > 0) window.dispatchEvent(new CustomEvent(DA_PARTE_FALLITI, { detail: { n: falliti.length } }));
       if (rileggi) setSavedReload((x) => x + 1);
     }, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- una volta, quando utente e salvati sono pronti

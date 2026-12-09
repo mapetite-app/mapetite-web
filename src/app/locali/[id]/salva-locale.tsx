@@ -8,7 +8,7 @@ import { segnalaSalvato } from "@/lib/invito-mappa";
 import { withNext } from "@/lib/next-path";
 import { CONSIGLIATO_MAX, NOME_NON_VALIDO, leggiCampoNome, stessoNome } from "@/lib/consigliato-da";
 import { mioNome } from "@/lib/share-place";
-import { daParteGrezzi, iscrivitiDaParte, loginDaParteUrl, postiDaParte, tieniDaParte, type PostoDaParte } from "@/lib/da-parte";
+import { daParteGrezzi, iscrivitiDaParte, loginDaParteUrl, pulisciDaParte, tieniDaParte, type PostoDaParte } from "@/lib/da-parte";
 
 // Invito per chi ha ricevuto il link: salvarlo in Mapetite ("📌 Da provare", tag "Da provare",
 // lo stesso dei salvataggi da link e dalla scheda) oppure scoprire l'app.
@@ -43,7 +43,12 @@ export default function SalvaLocale({
   const [state, setState] = useState<"idle" | "saving" | "saved" | "already" | "visitato" | "error">("idle");
   // Proposta 129: già tenuto da parte su questo telefono (senza account)?
   const daParteRaw = useSyncExternalStore(iscrivitiDaParte, daParteGrezzi, () => "[]");
-  const tenuto = !userId && daParteRaw.includes(`"id":${JSON.stringify(placeId)}`);
+  const [adesso] = useState(() => Date.now());
+  const daParte = (() => {
+    if (userId) return [];
+    try { return pulisciDaParte(JSON.parse(daParteRaw), adesso); } catch { return []; }
+  })();
+  const tenuto = daParte.some((v) => v.place.id === placeId);
   // Proposta 61: "✓ Ci sono stato" dalla sezione recensioni salva il posto come visitato: la barra lo dice
   // (revisore 16/11: restava "Salva in Mapetite" dopo un salvataggio già fatto).
   // Proposta 129 (revisore 9/12): passato nei salvati dal layout dopo l'accesso → «Già salvato», non più «Salva».
@@ -228,7 +233,7 @@ export default function SalvaLocale({
           // «Tienilo da parte» (proposta 129): niente registrazione per tenerlo; poi un tocco per non perderlo.
           // Con «consigliato da» resta la registrazione di prima, che porta il nome di chi l'ha consigliato.
           tenuto ? (
-            <Link href={loginDaParteUrl(postiDaParte().length || 1, placeName)} data-testid="locale-da-parte-entra" className={PRIMARY}>
+            <Link href={loginDaParteUrl(daParte.length || 1, placeName, returnPath)} data-testid="locale-da-parte-entra" className={PRIMARY}>
               📌 Tenuto · Entra per non perderlo
             </Link>
           ) : (
