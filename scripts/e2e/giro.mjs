@@ -4557,6 +4557,7 @@ else {
   await p.waitForTimeout(800);
   ok(daParteInserts.length === 2 && daParteInserts.every((x) => JSON.stringify(x.tags) === '["Da provare"]') && new Set(daParteInserts.map((x) => x.place_id)).size === 2, `dopo l'accesso: i 2 posti tenuti da parte salvati come '📌 Da provare' (${daParteInserts.length})`);
   ok((await p.getByTestId("salvato-avviso").textContent()).includes("Rooftop Tre"), "dopo l'accesso: l'avviso dice il nome dell'ultimo posto tenuto da parte");
+  ok(((await p.getByTestId("salvato-avviso").textContent().catch(() => "")) ?? "").includes("e altri 1"), "dopo l'accesso: l'avviso conta anche gli altri posti passati ('e altri 1')");
   quickInsert = null;
   await p.reload({ waitUntil: "networkidle" });
   await p.waitForTimeout(800);

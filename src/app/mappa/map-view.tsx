@@ -1121,6 +1121,7 @@ export default function MapView({
   const [pendingSavePlaceId, setPendingSavePlaceId] = useState<string | null>(null);
   // Proposta 129: rilegge i Salvati dopo aver passato nel conto i posti tenuti da parte.
   const [savedReload, setSavedReload] = useState(0);
+  const [toastAltri, setToastAltri] = useState(0);
   // Stato scelto in scheda prima di aprire Salva ("Da provare" / "Ci sono stato"); vuoto dal segnalibro.
   const [pendingSaveTags, setPendingSaveTags] = useState<string[]>([]);
   // Salvato da aprire appena arrivano i salvati (link dal profilo: /mappa?salvato=UUID).
@@ -1858,7 +1859,7 @@ export default function MapView({
   }, [selected]);
 
   // true se il posto è (o era già) nei salvati: serve a «Tienilo da parte» per non perdere quelli falliti.
-  const quickSave = async (place: Place, tags: string[] = [VISIT_WANT]): Promise<boolean> => {
+  const quickSave = async (place: Place, tags: string[] = [VISIT_WANT], daRecupero = false): Promise<boolean> => {
     if (!userId) { askLoginToSave(place, tags); return false; }
     if (isPlaceSaved(place.id)) { dispatch({ type: "OPEN_VENUE", placeId: place.id }); return true; }
     try {
@@ -1888,8 +1889,9 @@ export default function MapView({
       toastTimer.current = setTimeout(() => setSavedToast(null), 5000);
       return true;
     } catch {
-      setPendingSaveTags(tags);
-      setPendingSavePlaceId(place.id);
+      // Dal recupero dopo l'accesso (proposta 129) il posto torna sul telefono: niente finestra di riprova
+      // che si aprirebbe da sola alla prossima ricerca con quel posto (revisore 9/12).
+      if (!daRecupero) { setPendingSaveTags(tags); setPendingSavePlaceId(place.id); }
       return false;
     }
   };
@@ -1911,9 +1913,14 @@ export default function MapView({
       if (UUID_DA_PARTE.test(place.id)) { const r = await salvaDaParte(userId, [primo]); rileggi = r.fatti > 0; falliti.push(...r.falliti); }
       else {
         setViewState((v) => ({ ...v, latitude: place.lat, longitude: place.lng, zoom: Math.max(v.zoom, 15) }));
-        if (!(await quickSave(place, primo.tags))) falliti.push(primo);
+        if (!(await quickSave(place, primo.tags, true))) falliti.push(primo);
       }
-      if (altri.length > 0) { const r = await salvaDaParte(userId, altri); rileggi = r.fatti > 0 || rileggi; falliti.push(...r.falliti); }
+      if (altri.length > 0) {
+        const r = await salvaDaParte(userId, altri);
+        rileggi = r.fatti > 0 || rileggi; falliti.push(...r.falliti);
+        // Revisore 9/12: «Salvato · Rooftop Tre e altri 2», non solo il primo.
+        if (r.fatti > 0) { setToastAltri(r.fatti); setTimeout(() => setToastAltri(0), 6000); }
+      }
       // Revisore 9/12: quelli non passati (rete, errore) tornano sul telefono e si riprovano dopo, mai persi in silenzio.
       rimettiDaParte(falliti);
       // Anche sulla mappa si dice che qualcosa non è passato (l'avviso è quello del layout).
@@ -4829,7 +4836,7 @@ export default function MapView({
         <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-3 lg:right-[var(--pannello)]" style={{ bottom: selected ? "calc(var(--nav-height-mobile) + 5.75rem)" : "calc(var(--nav-height-mobile) + var(--nav-sporgenza) + 0.5rem)" }}>
           <div role="status" data-testid="salvato-avviso" className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-card bg-brand px-4 py-2.5 text-white shadow-float">
             <span className="min-w-0 flex-1 truncate text-sm font-sans">
-              <span className="font-semibold">📌 Salvato</span> · {savedToast.name}
+              <span className="font-semibold">📌 Salvato</span> · {savedToast.name}{toastAltri > 0 ? ` e altri ${toastAltri}` : ""}
             </span>
             <button
               type="button"
