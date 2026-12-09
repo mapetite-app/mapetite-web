@@ -317,7 +317,11 @@ export async function tieniTre(raw: unknown): Promise<{ ok: true; salvati: numbe
   if (!user) return { error: "Accesso scaduto: entra di nuovo e riprova." };
   let salvati = 0;
   for (const id of ids) {
-    const { error } = await supabase.from("saved_places").insert({ user_id: user.id, place_id: id, tags: ["Da provare"], note: null });
+    // "suggerito": non conta tra le persone che l'hanno salvato in «Scoperti» (revisore 9/12: rinforzava sempre
+    // gli stessi posti). Senza la colonna (migrazione 20261209_salvati_suggeriti) si salva senza.
+    const riga = { user_id: user.id, place_id: id, tags: ["Da provare"], note: null };
+    let { error } = await supabase.from("saved_places").insert({ ...riga, suggerito: true });
+    if (error?.code === "PGRST204" || error?.code === "42703") ({ error } = await supabase.from("saved_places").insert(riga));
     if (error && error.code !== "23505") {
       console.error("[onboarding] comincia da questi 3:", error.message);
       continue;

@@ -258,6 +258,8 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
   const [treTolti, setTreTolti] = useState<string[]>([]);
   const [tenuti, setTenuti] = useState(0);
   const [tenendo, setTenendo] = useState(false);
+  // Revisore 9/12: la freccia dal primo posto torna ai 3 solo se li hai visti (con la rete lenta arrivavano dopo).
+  const [treVisti, setTreVisti] = useState(false);
   // Invito che collega da solo e "Fatti trovare dagli amici" (Lorenzo 14/11: "non riesco a trovare nessuno").
   // Invito di un amico: chi invita (codice + nome) e a che punto è la risposta.
   // "no": la persona ha detto "Non ora"; "scaduto": il database ha detto di no (motivo: link scaduto, già usato, troppi).
@@ -447,6 +449,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
     setListaIncollata(false);
     setError(null);
     setStep(PASSO_TRE);
+    setTreVisti(true);
     trackFeature("benvenuto_tre", { contesto: "visto" });
     void completeOnboarding({ cuisines, occasions, atmospheres, priceRange, city: chosenCity, dest: "gesto", next, gusto, diete: maxVisto >= PASSO_DIETE ? diete : undefined }).catch(() => {});
   };
@@ -542,7 +545,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
         <div className="mx-auto flex max-w-lg items-center gap-3">
           <button
             type="button"
-            onClick={() => { fissaScoperta(); if (tornaFrase) tornaAllaFrase(); else setStep((s) => (s === PASSO_GESTO && treOk && tenuti === 0 ? (setListaIncollata(false), setError(null), PASSO_TRE) : s === PASSO_GESTO || s === PASSO_TRE ? (setListaIncollata(false), setError(null), invito ? PASSO_INVITO : PASSO_CAPITO) : s === PASSO_SCOPERTA && saltaTipi ? PASSO_AMATI : s - 1)); }}
+            onClick={() => { fissaScoperta(); if (tornaFrase) tornaAllaFrase(); else setStep((s) => (s === PASSO_GESTO && treOk && treVisti && tenuti === 0 ? (setListaIncollata(false), setError(null), PASSO_TRE) : s === PASSO_GESTO || s === PASSO_TRE ? (setListaIncollata(false), setError(null), invito ? PASSO_INVITO : PASSO_CAPITO) : s === PASSO_SCOPERTA && saltaTipi ? PASSO_AMATI : s - 1)); }}
             disabled={step === 0}
             aria-label={tornaFrase ? "Torna alla frase" : "Indietro"}
             className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center text-[#141414] disabled:opacity-0"
@@ -591,7 +594,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
           </div>
         )}
         {/* Un solo titolo per tutti i passi (mockup A): serif grande e una riga sotto. */}
-        <h1 className={`${SERIF} mb-1.5 text-balance text-[34px] font-medium leading-[1.06] tracking-[-0.02em] text-[#141414] min-[380px]:text-[38px]`}>
+        <h1 className={`${SERIF} mb-1.5 text-balance text-[34px] font-medium leading-[1.06] tracking-[-0.02em] text-[#141414] min-[380px]:text-[38px] ${step === PASSO_TRE ? "[@media(max-height:760px)]:text-[28px]" : ""}`}>
           {step === PASSO_GESTO ? (tenuti > 0 ? "E i prossimi?" : "Salva il primo posto") : step === PASSO_TRE ? "Comincia da questi 3" : step === PASSO_INVITO ? `${invito?.nome ?? "Un amico"} ti ha invitato` : step === PASSO_CAPITO && frase.length === 0 ? "Partiamo da zero" : config.title}
         </h1>
         {config.subtitle && step !== PASSO_INVITO && step !== PASSO_GESTO && step !== PASSO_TRE && (
@@ -947,8 +950,8 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
         )}
         {step === PASSO_TRE && tre && (
           <section data-testid="benvenuto-tre" className="flex flex-col">
-            <p className="text-[15px] font-sans leading-snug text-text-muted">Scoperti a {chosenCity} da chi usa Mapetite, scelti per i tuoi gusti.</p>
-            <ul className="mt-4 flex flex-col gap-3">
+            <p className="text-[15px] font-sans leading-snug text-text-muted [@media(max-height:760px)]:text-[14px]">Scoperti a {chosenCity} da chi usa Mapetite, scelti per i tuoi gusti.</p>
+            <ul className="mt-4 flex flex-col gap-3 [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:gap-2">
               {tre.posti.map((p) => {
                 const on = !treTolti.includes(p.id);
                 const meta = [categoryLabel(p.category), quartiereDi(p)].filter(Boolean).join(" · ");
@@ -958,11 +961,12 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
                       type="button"
                       data-testid="tre-posto"
                       aria-pressed={on}
+                      aria-label={p.name}
                       onClick={() => setTreTolti((t) => (on ? [...t, p.id] : t.filter((x) => x !== p.id)))}
-                      className={`flex w-full flex-col gap-1.5 rounded-card border-2 bg-white p-3 text-left shadow-sm transition-colors active:scale-[0.99] ${on ? "border-brand" : "border-[#e3e7e7]"}`}
+                      className={`flex w-full flex-col gap-1.5 rounded-card border-2 bg-white p-3 text-left [@media(max-height:760px)]:gap-1 [@media(max-height:760px)]:py-2 shadow-sm transition-colors active:scale-[0.99] ${on ? "border-brand" : "border-[#e3e7e7]"}`}
                     >
                       <span className="flex items-center gap-3">
-                        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl">{getCategoryEmoji(p.category, p.name)}</span>
+                        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl [@media(max-height:760px)]:h-9 [@media(max-height:760px)]:w-9 [@media(max-height:760px)]:text-xl">{getCategoryEmoji(p.category, p.name)}</span>
                         <span className="min-w-0 flex-1">
                           <span data-testid="tre-nome" className={`${SERIF} line-clamp-1 text-[18px] font-medium leading-[1.15] text-text`}>{p.name}</span>
                           {meta && <span className="mt-0.5 block truncate text-xs font-sans text-text-muted">{meta}</span>}
@@ -972,8 +976,9 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
                           {on ? <Check size={18} strokeWidth={3} /> : <span className="text-[18px] leading-none">+</span>}
                         </span>
                       </span>
-                      <span data-testid="tre-verdetto" className={`${SERIF} line-clamp-2 text-[15px] italic leading-snug text-[#4a4f55]`}>{p.verdict}</span>
-                      {p.perche && (
+                      <span data-testid="tre-verdetto" className={`${SERIF} line-clamp-2 text-[15px] [@media(max-height:760px)]:line-clamp-1 italic leading-snug text-[#4a4f55]`}>{p.verdict}</span>
+                      {/* Revisore 9/12: «Salvato da N persone» qui sa di popolarità: solo i perché di gusto. */}
+                      {p.perche && !p.perche.startsWith("Salvato da") && (
                         <span data-testid="tre-perche" className="flex items-start gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
                           <span aria-hidden>✦</span>
                           <span className="line-clamp-1">{p.perche}</span>
