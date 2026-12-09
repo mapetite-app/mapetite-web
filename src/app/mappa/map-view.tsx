@@ -50,7 +50,10 @@ import { track, trackFeature } from "@/lib/track";
 import { labelRect, latoPrincipale, posizionaEtichette, pinName, project as projectMercator, puntiDaInquadrare, separaSegnalini, type LabelSide, type MapItem, type Rect } from "@/lib/pin-labels";
 import { cityNear } from "@/lib/named-city";
 import { prefetchIntent, intentFor } from "@/lib/intent-prefetch";
-import { loginToSaveUrl, rememberPendingSave, takePendingSave } from "@/lib/pending-save";
+import { rememberPendingSave } from "@/lib/pending-save";
+import { UUID as UUID_DA_PARTE, daParteGrezzi, iscrivitiDaParte, prendiDaParte, pulisciDaParte } from "@/lib/da-parte";
+import { salvaDaParte } from "@/components/da-parte-avviso";
+import DaParteRiepilogo from "@/components/da-parte-riepilogo";
 import ClassificaScheda from "@/components/classifica-scheda";
 import CommunityLocale from "@/components/community-locale";
 import { votoOf } from "@/lib/diario";
@@ -1116,6 +1119,8 @@ export default function MapView({
   const [mapBox, setMapBox] = useState<{ w: number; h: number } | null>(null);
   const mapRef = useRef(null);
   const [pendingSavePlaceId, setPendingSavePlaceId] = useState<string | null>(null);
+  // Proposta 129: rilegge i Salvati dopo aver passato nel conto i posti tenuti da parte.
+  const [savedReload, setSavedReload] = useState(0);
   // Stato scelto in scheda prima di aprire Salva ("Da provare" / "Ci sono stato"); vuoto dal segnalibro.
   const [pendingSaveTags, setPendingSaveTags] = useState<string[]>([]);
   // Salvato da aprire appena arrivano i salvati (link dal profilo: /mappa?salvato=UUID).
@@ -1645,7 +1650,16 @@ export default function MapView({
   };
 
   // Un locale e' salvato se il suo UUID canonico e' in savedIds.
+  // Senza accesso, i posti tenuti da parte (proposta 129) si mostrano salvati: segnalibro pieno.
+  const daParteRaw = useSyncExternalStore(iscrivitiDaParte, daParteGrezzi, () => "[]");
+  const daParteIds = useMemo(() => {
+    if (userId) return new Set<string>();
+    let raw: unknown = [];
+    try { raw = JSON.parse(daParteRaw); } catch { /* dati rovinati */ }
+    return new Set(pulisciDaParte(raw, Date.now()).map((v) => v.place.id));
+  }, [daParteRaw, userId]);
   const isPlaceSaved = (id: string): boolean => {
+    if (!userId && daParteIds.has(id)) return true;
     const uuid = resolveUuid(id);
     return uuid != null && savedIds.has(uuid);
   };
@@ -1818,10 +1832,10 @@ export default function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- showNearby cambia a ogni disegno; basta la prima posizione
   }, [userPos, savedPlaces]);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Senza accesso: il locale si ricorda e si salva da solo dopo il login (src/lib/pending-save.ts).
+  // Senza accesso (proposta 129, «Tienilo da parte»): il locale resta su questo telefono e passa da solo nei salvati
+  // dopo l'accesso (src/lib/da-parte.ts); l'avviso in alto con «Non perderlo» lo mostra il layout. Niente salto al login.
   const askLoginToSave = (place: Place, tags: string[] = [VISIT_WANT]) => {
     rememberPendingSave(place, tags);
-    window.location.href = loginToSaveUrl(place.name);
   };
   // Proposta 61 (revisore 16/11 sera): posto già nel database ma non salvato (id UUID, niente salvataggio rapido):
   // "✓ Ci sono stato" dalla sezione recensioni lo salva da lì; la mappa lo sa subito (barra, segnalino, scheda).
@@ -1879,12 +1893,22 @@ export default function MapView({
   // Aspetta i salvati: se il locale c'era già, si apre la sua scheda invece di rifarlo da zero.
   useEffect(() => {
     if (!userId || !savedLoaded || !savedIdsLoaded) return;
-    const pending = takePendingSave();
-    if (!pending) return;
-    const { place, tags } = pending;
-    setTimeout(() => {
-      setViewState((v) => ({ ...v, latitude: place.lat, longitude: place.lng, zoom: Math.max(v.zoom, 15) }));
-      void quickSave(place, tags);
+    // Proposta 129: tutti i posti tenuti da parte (fino a 20). L'ultimo tenuto (il primo della lista) passa dalla mappa,
+    // con segnalino e conferma; gli altri si salvano insieme e la lista dei Salvati si rilegge.
+    const lista = prendiDaParte();
+    if (lista.length === 0) return;
+    const [primo, ...altri] = lista;
+    setTimeout(async () => {
+      const place = { ...primo.place, tags: null, note: null } as Place;
+      // In fila (prima quello in vista, poi gli altri, poi la rilettura): una rilettura a metà toglierebbe il primo.
+      let rileggi = false;
+      if (UUID_DA_PARTE.test(place.id)) rileggi = (await salvaDaParte(userId, [primo])) > 0;
+      else {
+        setViewState((v) => ({ ...v, latitude: place.lat, longitude: place.lng, zoom: Math.max(v.zoom, 15) }));
+        await quickSave(place, primo.tags);
+      }
+      if (altri.length > 0) rileggi = (await salvaDaParte(userId, altri)) > 0 || rileggi;
+      if (rileggi) setSavedReload((x) => x + 1);
     }, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- una volta, quando utente e salvati sono pronti
   }, [userId, savedLoaded, savedIdsLoaded]);
@@ -1905,7 +1929,7 @@ export default function MapView({
         setSavedIds(new Set((data ?? []).map((row) => row.place_id as string)));
         setSavedIdsLoaded(true);
       });
-  }, [userId]);
+  }, [userId, savedReload]);
 
   useEffect(() => {
     if (!userId) return;
@@ -2020,7 +2044,7 @@ export default function MapView({
       setSynthSalvatiLetti(true);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dispatch serve solo al link dal profilo, una volta
-  }, [userId]);
+  }, [userId, savedReload]);
 
   // Salvato senza verdetto (importato da Google Maps, salvato da un link…): lo si chiede aprendo la
   // sua scheda (VISIONE: il verdetto c'è SEMPRE). Arrivano anche foto, recensioni e orari di Google,
@@ -3883,7 +3907,11 @@ export default function MapView({
       {/* Messaggio se non loggato e vista "salvati" */}
       {view === "saved" && !userId && (
         <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none lg:static lg:col-start-2 lg:row-start-2 lg:items-start lg:px-5 lg:pt-2">
-          {/* Chi non ha l'account (prima volta): cosa sono i Salvati, in una frase, e un solo pulsante (Albo). */}
+          {/* Proposta 129: chi ha già tenuto da parte dei posti li ritrova qui, con «Entra e tienili». */}
+          {daParteIds.size > 0 ? (
+            <div className="w-full max-w-sm px-4 pointer-events-auto lg:max-w-none lg:px-0"><DaParteRiepilogo dove="salvati" /></div>
+          ) : (
+          /* Chi non ha l'account (prima volta): cosa sono i Salvati, in una frase, e un solo pulsante (Albo). */
           <div data-testid="salvati-senza-account" className="bg-surface rounded-card shadow-float p-6 text-center max-w-xs pointer-events-auto lg:w-full lg:max-w-none lg:shadow-none">
             <p className="text-3xl mb-2" aria-hidden>📌</p>
             <p className="font-display font-semibold text-text">La tua mappa dei locali</p>
@@ -3900,6 +3928,7 @@ export default function MapView({
               Hai già un account? Accedi
             </a>
           </div>
+          )}
         </div>
       )}
 

@@ -241,7 +241,7 @@ export default async function LocalePubblicoPage({ params, searchParams }: Props
         </a>
       </div>
 
-      <SalvaLocale placeId={place.id} placeName={place.name} userId={userId} returnPath={returnPath} highlight={highlightSave} consigliatoDa={consigliatoDa} />
+      <SalvaLocale placeId={place.id} placeName={place.name} posto={{ id: place.id, name: place.name, category: place.category, address: place.address, lat: Number(place.lat), lng: Number(place.lng), rating: place.rating, priceLevel: place.price_level }} userId={userId} returnPath={returnPath} highlight={highlightSave} consigliatoDa={consigliatoDa} />
 
       {/* Piani 5.6c e 5.6d: recensioni degli utenti e reel collegati al locale, separati dai dati Google. */}
       <section data-testid="community-pubblica" className="mx-5 mt-6 border-t border-border pt-4">
