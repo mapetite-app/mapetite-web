@@ -4540,6 +4540,7 @@ else {
   await p.getByTestId("da-parte-salvati").waitFor({ timeout: 4000 }).catch(() => {});
   ok(await p.getByTestId("da-parte-salvati").isVisible() && (await p.getByTestId("da-parte-posto").count()) === 2 && (await p.getByTestId("salvati-senza-account").count()) === 0, "tienilo da parte: nei Salvati senza account i 2 posti, con 'Entra e tienili'");
   await p.screenshot({ path: `${OUT}/14d-salvati-da-parte.png`, caret: "initial" });
+  ok(((await p.getByTestId("da-parte-posto").first().locator("a").getAttribute("href")) ?? "").startsWith("/mappa?visto="), "tienilo da parte: un tocco sul posto riapre la sua scheda (dal telefono)");
   await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
   ok(await p.getByTestId("da-parte-home").isVisible().catch(() => false), "tienilo da parte: anche in home, senza account");
   await p.goto(`${BASE}/mappa?vista=salvati`, { waitUntil: "networkidle" });

@@ -51,7 +51,7 @@ import { labelRect, latoPrincipale, posizionaEtichette, pinName, project as proj
 import { cityNear } from "@/lib/named-city";
 import { prefetchIntent, intentFor } from "@/lib/intent-prefetch";
 import { loginToSaveUrl, rememberPendingSave } from "@/lib/pending-save";
-import { UUID as UUID_DA_PARTE, daParteGrezzi, iscrivitiDaParte, loginDaParteUrl, prendiDaParte, pulisciDaParte, rimettiDaParte } from "@/lib/da-parte";
+import { UUID as UUID_DA_PARTE, daParteGrezzi, iscrivitiDaParte, loginDaParteUrl, postiDaParte, prendiDaParte, pulisciDaParte, rimettiDaParte } from "@/lib/da-parte";
 import { DA_PARTE_FALLITI, salvaDaParte } from "@/components/da-parte-avviso";
 import DaParteRiepilogo from "@/components/da-parte-riepilogo";
 import ClassificaScheda from "@/components/classifica-scheda";
@@ -3414,7 +3414,9 @@ export default function MapView({
       params.delete("visto");
       const rest = params.toString();
       window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
-      const v = vistoDaMemoria(vistoId.slice(0, 300));
+      // Anche un posto «tenuto da parte» (proposta 129): il riepilogo dei Salvati e della home lo riapre da qui.
+      const dp = postiDaParte().find((x) => x.place.id === vistoId.slice(0, 300));
+      const v = vistoDaMemoria(vistoId.slice(0, 300)) ?? (dp ? { ...dp.place, verdict: null, t: dp.t } : null);
       if (!v) return;
       const place: Place = {
         id: v.id, name: v.name, category: v.category, address: v.address, lat: v.lat, lng: v.lng,

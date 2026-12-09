@@ -45,9 +45,8 @@ export default function DaParteRiepilogo({ dove }: { dove: "home" | "salvati" })
           );
           return (
             <li key={v.place.id} data-testid="da-parte-posto">
-              {UUID.test(v.place.id)
-                ? <Link href={`/locali/${v.place.id}`} className="flex min-h-12 items-center gap-3 py-1.5">{riga}</Link>
-                : <span className="flex min-h-12 items-center gap-3 py-1.5">{riga}</span>}
+              {/* Un tocco riapre il posto: la pagina pubblica (UUID) o la scheda sulla mappa, dal telefono (zero Google). */}
+              <Link href={UUID.test(v.place.id) ? `/locali/${v.place.id}` : `/mappa?visto=${encodeURIComponent(v.place.id)}`} className="flex min-h-12 items-center gap-3 py-1.5">{riga}</Link>
             </li>
           );
         })}
