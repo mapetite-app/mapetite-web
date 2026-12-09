@@ -22,6 +22,7 @@ import BetaRicorda from "@/components/beta-ricorda";
 import HomeMappaPubblica from "@/components/home-mappa-pubblica";
 import HomeScoperti from "@/components/home-scoperti";
 import HomeVisti from "@/components/home-visti";
+import DaParteRiepilogo from "@/components/da-parte-riepilogo";
 import HomeRisposte, { type RisposteHome } from "@/components/home-risposte";
 import { mieDomande } from "@/lib/chiedi-amici-server";
 import { VISTO_COOKIE, primaConRisposteNuove, vistiDaCookie } from "@/lib/chiedi-amici";
@@ -173,6 +174,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         {/* «Li hai guardati» (proposta 127): i posti aperti e non salvati negli ultimi 7 giorni, dal telefono.
             Sotto «Per te»: arriva dopo il caricamento e così non sposta la parte alta della home. */}
         <HomeVisti userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} salvati={saved.gid} />
+        {/* Sotto «Li hai guardati» (revisore 9/12: sopra spostava la card appena toccata). «Tienilo da parte» (proposta 129): senza account, i posti tenuti su questo telefono, con «Entra e tienili». */}
+        {!loggedIn && !utenteFinto && <DaParteRiepilogo dove="home" />}
 
         {/* Blocco 2 "Scoperta" (Lorenzo 2/12): posti veri salvati da chi usa Mapetite, che tu non hai. Zero Google. */}
         <Suspense fallback={null}>

@@ -4517,24 +4517,47 @@ else {
   { const m = p.locator("div.w-80"); await m.getByRole("button", { name: "📌 Da provare" }).click(); await m.getByRole("button", { name: "✓ Ci sono stato" }).click();
     ok((await m.getByRole("button", { name: "📌 Da provare" }).getAttribute("aria-pressed")) === "false" && (await m.getByRole("button", { name: "✓ Ci sono stato" }).getAttribute("aria-pressed")) === "true", "salva: 'Da provare' e 'Ci sono stato' con le parole della scheda, uno esclude l'altro"); }
   await p.screenshot({ path: `${OUT}/14-salva-da-card.png`, caret: "initial" });
-  // Salva senza accesso: si va al login con il nome del locale, e dopo l'accesso si salva da solo.
-  await p.route("**/api/places/add", (r) => r.fulfill({ json: { place: { id: "33333333-0000-4000-8000-000000000003" } } }));
-  await p.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { quickInsert = r.request().postDataJSON(); return r.fulfill({ status: 201, body: "" }); } return r.fallback(); });
+  // Salva senza accesso (proposta 129, «Tienilo da parte»): niente salto al login; il posto resta sul telefono,
+  // l'avviso in alto offre «Non perderlo», e dopo l'accesso tutti i posti tenuti da parte passano nei salvati.
+  const daParteInserts = [];
+  await p.route("**/api/places/add", (r) => { const b = r.request().postDataJSON(); return r.fulfill({ json: { place: { id: b?.googlePlaceId === "P1" ? "33333333-0000-4000-8000-000000000001" : "33333333-0000-4000-8000-000000000003" } } }); });
+  await p.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "POST") { quickInsert = r.request().postDataJSON(); daParteInserts.push(quickInsert); return r.fulfill({ status: 201, body: "" }); } return r.fallback(); });
   await sctx.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
   await p.goto(`${BASE}/mappa`, { waitUntil: "networkidle" });
   await (await esempio(p)).click();
   await p.getByRole("button", { name: "Salva Terrazza Uno" }).click();
-  await p.waitForURL(/\/login\?message=/, { timeout: 5000 });
-  ok(await p.getByText("Accedi o registrati per salvare “Terrazza Uno”: lo aggiungo ai tuoi salvati appena entri.").isVisible(), "salva senza accesso: il login dice quale locale verrà salvato");
+  await p.getByTestId("da-parte-avviso").waitFor({ timeout: 4000 }).then(() => ok(true, "tienilo da parte: Salva senza accesso non porta al login, dice 'Tenuto da parte'"), () => ok(false, `tienilo da parte: Salva senza accesso non porta al login, dice 'Tenuto da parte' (${p.url().replace(BASE, "")})`));
+  ok(new URL(p.url()).pathname === "/mappa" && ((await p.getByTestId("da-parte-avviso").textContent()) ?? "").includes("Tenuto da parte"), "tienilo da parte: si resta sulla ricerca");
+  ok((await p.getByRole("button", { name: "Terrazza Uno è tra i salvati" }).getAttribute("aria-pressed").catch(() => null)) === "true", "tienilo da parte: il segnalibro diventa pieno");
+  { const dp = await p.evaluate(() => JSON.parse(localStorage.getItem("mapetite.da-parte") ?? "[]"));
+    ok(dp.length === 1 && dp[0].place?.name === "Terrazza Uno" && JSON.stringify(dp[0].tags) === '["Da provare"]', "tienilo da parte: sul telefono il posto con 'Da provare'"); }
   await p.screenshot({ path: `${OUT}/14c-salva-senza-accesso.png`, caret: "initial" });
+  // Un secondo posto: l'avviso li conta, i Salvati vuoti li mostrano. (L'avviso sta in basso: prima lo si chiude.)
+  await p.getByTestId("da-parte-avviso").getByRole("button", { name: "Chiudi" }).click().catch(() => {});
+  await p.getByRole("button", { name: "Salva Rooftop Tre" }).click().catch(() => {});
+  ok(((await p.getByTestId("da-parte-avviso").textContent().catch(() => "")) ?? "").includes("2 posti tenuti da parte") && ((await p.getByTestId("da-parte-entra").textContent().catch(() => "")) ?? "").includes("Non perderli"), "tienilo da parte: il secondo posto, '2 posti tenuti da parte' e 'Non perderli'");
+  await p.goto(`${BASE}/mappa?vista=salvati`, { waitUntil: "networkidle" });
+  await p.getByTestId("da-parte-salvati").waitFor({ timeout: 4000 }).catch(() => {});
+  ok(await p.getByTestId("da-parte-salvati").isVisible() && (await p.getByTestId("da-parte-posto").count()) === 2 && (await p.getByTestId("salvati-senza-account").count()) === 0, "tienilo da parte: nei Salvati senza account i 2 posti, con 'Entra e tienili'");
+  await p.screenshot({ path: `${OUT}/14d-salvati-da-parte.png`, caret: "initial" });
+  ok(((await p.getByTestId("da-parte-posto").first().locator("a").getAttribute("href")) ?? "").startsWith("/mappa?visto="), "tienilo da parte: un tocco sul posto riapre la sua scheda (dal telefono)");
+  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  ok(await p.getByTestId("da-parte-home").isVisible().catch(() => false), "tienilo da parte: anche in home, senza account");
+  await p.goto(`${BASE}/mappa?vista=salvati`, { waitUntil: "networkidle" });
+  await p.getByTestId("da-parte-riepilogo-entra").click();
+  await p.waitForURL(/\/login\?message=/, { timeout: 5000 });
+  ok(await p.getByText("i 2 posti che hai tenuto da parte passano nei tuoi salvati").isVisible(), "tienilo da parte: il login dice che i 2 posti passeranno nei salvati");
   await p.getByRole("link", { name: "Registrati" }).click();
-  await p.getByTestId("salva-dopo-accesso").waitFor({ timeout: 4000 }).then(() => ok(true, "salva senza accesso: anche 'Registrati' ricorda quale locale verrà salvato"), () => ok(false, "salva senza accesso: anche 'Registrati' ricorda quale locale verrà salvato"));
+  await p.getByTestId("salva-dopo-accesso").waitFor({ timeout: 4000 }).then(() => ok(true, "tienilo da parte: anche 'Registrati' ricorda i posti tenuti da parte"), () => ok(false, "tienilo da parte: anche 'Registrati' ricorda i posti tenuti da parte"));
   await sctx.clearCookies({ name: "e2e_anonimo" });
   quickInsert = null;
+  daParteInserts.length = 0;
   await p.goto(`${BASE}/mappa`, { waitUntil: "networkidle" });
   await p.getByTestId("salvato-avviso").waitFor({ timeout: 5000 }).then(() => ok(true, "dopo l'accesso: il locale toccato prima si salva da solo ('Salvato')"), () => ok(false, "dopo l'accesso: il locale toccato prima si salva da solo ('Salvato')"));
-  ok(quickInsert?.place_id === "33333333-0000-4000-8000-000000000003" && JSON.stringify(quickInsert?.tags) === '["Da provare"]', "dopo l'accesso: salvato come '📌 Da provare'");
-  ok((await p.getByTestId("salvato-avviso").textContent()).includes("Terrazza Uno"), "dopo l'accesso: l'avviso dice il nome del locale");
+  await p.waitForTimeout(800);
+  ok(daParteInserts.length === 2 && daParteInserts.every((x) => JSON.stringify(x.tags) === '["Da provare"]') && new Set(daParteInserts.map((x) => x.place_id)).size === 2, `dopo l'accesso: i 2 posti tenuti da parte salvati come '📌 Da provare' (${daParteInserts.length})`);
+  ok((await p.getByTestId("salvato-avviso").textContent()).includes("Rooftop Tre"), "dopo l'accesso: l'avviso dice il nome dell'ultimo posto tenuto da parte");
+  ok(((await p.getByTestId("salvato-avviso").textContent().catch(() => "")) ?? "").includes("e altri 1"), "dopo l'accesso: l'avviso conta anche gli altri posti passati ('e altri 1')");
   quickInsert = null;
   await p.reload({ waitUntil: "networkidle" });
   await p.waitForTimeout(800);
@@ -5538,12 +5561,23 @@ else {
   const back = encodeURIComponent(`/locali/${LOC_ID}?salva=1`);
   ok(await pp.getByTestId("invito-accedi").getByRole("link", { name: "Hai già un account? Accedi" }).getAttribute("href") === `/login?next=${back}`, "pagina pubblica da disconnessi: 'Accedi' riporta al locale (next)");
   ok(await pp.getByRole("link", { name: "Entra" }).first().getAttribute("href") === `/login?next=${encodeURIComponent(`/locali/${LOC_ID}`)}`, "pagina pubblica da disconnessi: 'Entra' nella barra riporta al locale");
-  await pp.getByRole("link", { name: "📌 Salva in Mapetite" }).click();
-  await pp.waitForURL((u) => u.pathname === "/signup" && u.searchParams.get("next") === `/locali/${LOC_ID}?salva=1`, { timeout: 5000 }).then(() => ok(true, "pagina pubblica da disconnessi: 'Salva in Mapetite' porta a Crea un account con il ritorno al locale"), () => ok(false, `pagina pubblica da disconnessi: 'Salva in Mapetite' porta a Crea un account con il ritorno al locale (${pp.url()})`));
-  ok(JSON.stringify(await pp.locator("form input[type=hidden][name=next]").evaluateAll((els) => [...new Set(els.map((e) => e.value))])) === JSON.stringify([`/locali/${LOC_ID}?salva=1`]) && await pp.getByTestId("auth-ritorno").isVisible(), "registrazione dal locale: next nel modulo e frase 'poi torni al locale'");
-  // Con la foto nel link condiviso il ritorno la conserva.
-  await pp.goto(`${BASE}/locali/${LOC_ID}?foto=places/GVICOLO/photos/AbC_1`, { waitUntil: "networkidle" });
-  ok(await pp.getByRole("link", { name: "📌 Salva in Mapetite" }).getAttribute("href") === `/signup?next=${encodeURIComponent(`/locali/${LOC_ID}?salva=1&foto=${encodeURIComponent("places/GVICOLO/photos/AbC_1")}`)}`, "pagina pubblica da disconnessi: il ritorno conserva la foto del locale");
+  // Proposta 129: senza account «Tienilo da parte» (niente registrazione per tenerlo), poi «Entra per non perderlo».
+  await pp.getByTestId("locale-da-parte").click();
+  await pp.getByTestId("locale-da-parte-entra").waitFor({ timeout: 4000 }).catch(() => {});
+  { const dp = await pp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.da-parte") ?? "[]"));
+    ok(await pp.getByTestId("locale-da-parte-entra").isVisible() && dp.some((v) => v.place?.id === LOC_ID) && ((await pp.getByTestId("locale-da-parte-entra").getAttribute("href")) ?? "").startsWith("/login?message="), "pagina pubblica da disconnessi: 'Tienilo da parte' lo tiene sul telefono, poi 'Entra per non perderlo'"); }
+  await pp.screenshot({ path: `${OUT}/51a-locale-da-parte.png`, caret: "initial" });
+  // Dopo l'accesso, fuori dalla mappa: il layout lo passa nei salvati da solo, una volta.
+  await pctx.clearCookies({ name: "e2e_anonimo" });
+  await pctx.addCookies([{ name: "e2e_collegato", value: "1", url: BASE }]);
+  pubInsert = null;
+  await pp.goto(`${BASE}/locali/${LOC_ID}`, { waitUntil: "networkidle" });
+  await pp.getByTestId("salvato-pubblico").waitFor({ timeout: 5000 }).catch(() => {});
+  // Sulla pagina del locale lo dice la barra («✓ È già tra i tuoi salvati»), senza l'avviso doppione (revisore 9/12).
+  ok(pubInsert?.place_id === LOC_ID && JSON.stringify(pubInsert?.tags) === '["Da provare"]' && ((await pp.getByTestId("salvato-pubblico").textContent().catch(() => "")) ?? "").includes("È già tra i tuoi salvati") && (await pp.getByTestId("da-parte-avviso").count()) === 0, "dopo l'accesso: il posto tenuto da parte dalla pagina del locale passa nei salvati e la barra lo dice");
+  ok(await pp.evaluate(() => localStorage.getItem("mapetite.da-parte") === null), "dopo l'accesso: il telefono non tiene più i posti passati");
+  await pctx.clearCookies({ name: "e2e_collegato" });
+  await pctx.addCookies([{ name: "e2e_anonimo", value: "1", url: BASE }]);
   // Di ritorno dopo l'accesso (?salva=1): pulsante in evidenza, ma si salva SOLO al tocco.
   await pctx.clearCookies({ name: "e2e_anonimo" });
   pubInsert = null;
@@ -5641,7 +5675,8 @@ else {
   await dp.screenshot({ path: `${OUT}/52-consigliato-invito.png`, caret: "initial" });
   for (const sporco of ["%3Cscript%3Ealert(1)%3C%2Fscript%3E", "http%3A%2F%2Fevil.it", "Giulia2", "a".repeat(50)]) {
     await dp.goto(`${BASE}/locali/${LOC_CD}?da=${sporco}`, { waitUntil: "networkidle" });
-    ok(((await dp.getByTestId("invito-titolo").textContent().catch(() => "")) ?? "").trim() === "Ti hanno consigliato Trattoria del Vicolo?" && !((await dp.getByRole("link", { name: "📌 Salva in Mapetite" }).getAttribute("href")) ?? "").includes("da%3D"), `consigliato da: parametro sporco ignorato (${sporco.slice(0, 24)})`);
+    // Senza un nome valido niente «consigliato da»: c'è «Tienilo da parte» (proposta 129), nessun link con il nome.
+    ok(((await dp.getByTestId("invito-titolo").textContent().catch(() => "")) ?? "").trim() === "Ti hanno consigliato Trattoria del Vicolo?" && await dp.getByTestId("locale-da-parte").isVisible() && (await dp.getByRole("link", { name: "📌 Salva in Mapetite" }).count()) === 0, `consigliato da: parametro sporco ignorato (${sporco.slice(0, 24)})`);
   }
   // Da collegati: la riga "Te l'ha consigliato Giulia" sopra Salva; salvando il nome va sul salvato.
   await dctx.clearCookies({ name: "e2e_anonimo" });
@@ -7961,9 +7996,9 @@ else {
     const [b, s, p] = [await li.boundingBox(), await li.getByTestId("assistente-salva").boundingBox(), await li.getByTestId("assistente-prenota").boundingBox()];
     ok(!!b && !!s && !!p && s.x >= b.x && p.x + p.width <= b.x + b.width + 1 && s.x + s.width <= p.x, `assistente a 360 px: Salva e Prenota affiancati dentro la card (${Math.round(s?.width ?? 0)}+${Math.round(p?.width ?? 0)} px)`); }
   await np.getByTestId("assistente-salva").first().click();
-  await np.waitForURL(/\/login\?message=/, { timeout: 8000 });
-  { const pend = await np.evaluate(() => JSON.parse(localStorage.getItem("mapetite-salva-dopo-accesso") ?? "null"));
-    ok(!!pend && ["P1", "P3"].includes(pend.place?.id) && JSON.stringify(pend.tags) === '["Da provare"]' && decodeURIComponent(np.url()).includes("per salvare"), `assistente senza accesso: Salva porta all'accesso e il locale si salva dopo (${pend?.place?.name})`); }
+  await np.getByTestId("da-parte-avviso").waitFor({ timeout: 4000 }).catch(() => {});
+  { const dp = await np.evaluate(() => JSON.parse(localStorage.getItem("mapetite.da-parte") ?? "[]"));
+    ok(dp.length === 1 && ["P1", "P3"].includes(dp[0].place?.id) && JSON.stringify(dp[0].tags) === '["Da provare"]' && new URL(np.url()).pathname === "/assistente" && await np.getByTestId("da-parte-avviso").isVisible(), `assistente senza accesso: Salva lo tiene da parte e si resta nella chat (${dp[0]?.place?.name})`); }
   await nctx.close();
 
   // Memoria dei gusti (piano 1.4): preferenze dichiarate capite a regole (nessuna AI), ricordate

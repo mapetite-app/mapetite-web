@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/client-lazy";
 import { segnalaSalvato } from "@/lib/invito-mappa";
 import { withNext } from "@/lib/next-path";
 import { CONSIGLIATO_MAX, NOME_NON_VALIDO, leggiCampoNome, stessoNome } from "@/lib/consigliato-da";
 import { mioNome } from "@/lib/share-place";
+import { daParteGrezzi, iscrivitiDaParte, loginDaParteUrl, pulisciDaParte, tieniDaParte, type PostoDaParte } from "@/lib/da-parte";
 
 // Invito per chi ha ricevuto il link: salvarlo in Mapetite ("📌 Da provare", tag "Da provare",
 // lo stesso dei salvataggi da link e dalla scheda) oppure scoprire l'app.
@@ -23,6 +24,7 @@ const PRIMARY =
 export default function SalvaLocale({
   placeId,
   placeName,
+  posto = null,
   userId,
   returnPath,
   highlight = false,
@@ -30,6 +32,8 @@ export default function SalvaLocale({
 }: {
   placeId: string;
   placeName: string;
+  // Proposta 129: senza account il posto si tiene da parte su questo telefono (serve per salvarlo dopo l'accesso).
+  posto?: PostoDaParte | null;
   userId: string | null;
   returnPath: string;
   highlight?: boolean;
@@ -37,8 +41,22 @@ export default function SalvaLocale({
   consigliatoDa?: string | null;
 }) {
   const [state, setState] = useState<"idle" | "saving" | "saved" | "already" | "visitato" | "error">("idle");
+  // Proposta 129: già tenuto da parte su questo telefono (senza account)?
+  const daParteRaw = useSyncExternalStore(iscrivitiDaParte, daParteGrezzi, () => "[]");
+  const [adesso] = useState(() => Date.now());
+  const daParte = (() => {
+    if (userId) return [];
+    try { return pulisciDaParte(JSON.parse(daParteRaw), adesso); } catch { return []; }
+  })();
+  const tenuto = daParte.some((v) => v.place.id === placeId);
   // Proposta 61: "✓ Ci sono stato" dalla sezione recensioni salva il posto come visitato: la barra lo dice
   // (revisore 16/11: restava "Salva in Mapetite" dopo un salvataggio già fatto).
+  // Proposta 129 (revisore 9/12): passato nei salvati dal layout dopo l'accesso → «Già salvato», non più «Salva».
+  useEffect(() => {
+    const su = (e: Event) => { if ((e as CustomEvent<{ ids?: string[] }>).detail?.ids?.includes(placeId)) setState((s) => (s === "visitato" ? s : "already")); };
+    window.addEventListener("mapetite:da-parte-passati", su);
+    return () => window.removeEventListener("mapetite:da-parte-passati", su);
+  }, [placeId]);
   useEffect(() => {
     const su = (e: Event) => { if ((e as CustomEvent<{ placeId?: string }>).detail?.placeId === placeId) setState("visitato"); };
     window.addEventListener("mapetite:visitato", su);
@@ -211,6 +229,20 @@ export default function SalvaLocale({
               {state === "saving" ? "Salvo…" : "📌 Salva in Mapetite"}
             </button>
           </>
+        ) : posto && !consigliatoDa ? (
+          // «Tienilo da parte» (proposta 129): niente registrazione per tenerlo; poi un tocco per non perderlo.
+          // Con «consigliato da» resta la registrazione di prima, che porta il nome di chi l'ha consigliato.
+          tenuto ? (
+            <Link href={loginDaParteUrl(daParte.length || 1, placeName, returnPath)} data-testid="locale-da-parte-entra" className={PRIMARY}>
+              📌 Tenuto · Entra per non perderlo
+            </Link>
+          ) : (
+            // Senza avviso in basso (revisore 9/12): il pulsante stesso dice «Tenuto» e porta a entrare, niente doppione.
+            // Se il telefono non lascia tenerlo, la registrazione di prima.
+            <button type="button" data-testid="locale-da-parte" onClick={() => { if (!tieniDaParte(posto, [WANT_TAG], false)) window.location.assign(withNext("/signup", returnPath)); }} className={PRIMARY}>
+              📌 Tienilo da parte
+            </button>
+          )
         ) : (
           <Link href={withNext("/signup", returnPath)} className={PRIMARY}>
             📌 Salva in Mapetite

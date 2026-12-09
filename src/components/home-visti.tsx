@@ -47,9 +47,12 @@ export default function HomeVisti({ userId, salvati }: { userId: string | null; 
   const salva = async (v: Visto) => {
     const place = { id: v.id, name: v.name, category: v.category, address: v.address, lat: v.lat, lng: v.lng, rating: v.rating, priceLevel: v.priceLevel };
     if (!userId) {
-      // Senza accesso: il salvataggio aspetta il login e si completa in /mappa (come dall'assistente).
-      rememberPendingSave({ ...place, tags: null, note: null }, ["Da provare"]);
-      window.location.assign(loginToSaveUrl(v.name));
+      // Senza accesso (proposta 129): resta su questo telefono e passa nei salvati dopo l'accesso; la card mostra «✓».
+      // Senza avviso (revisore 9/12): in home l'invito a entrare è il riepilogo qui sotto, non un doppione.
+      if (!rememberPendingSave({ ...place, tags: null, note: null }, ["Da provare"], false)) { window.location.assign(loginToSaveUrl(v.name)); return; }
+      setFatti((f) => ({ ...f, [v.id]: "fatto" }));
+      setTenuti((t) => [...t, v]);
+      togliVisto(v.id);
       return;
     }
     // «Riprova» dopo un errore deve riprovare (revisore 8/12): si fermano solo il salvataggio in corso e quello fatto.
@@ -96,7 +99,7 @@ export default function HomeVisti({ userId, salvati }: { userId: string | null; 
                 <span className="mt-auto text-xs font-sans text-text-muted">Visto {quando(v.t, adesso).toLowerCase()}</span>
               </Link>
               {stato === "fatto" ? (
-                <span data-testid="home-visto-salvato" role="status" className={`${TONDO} bg-brand text-white`} aria-label={`${v.name} è tra i tuoi Da provare`}>
+                <span data-testid="home-visto-salvato" role="status" className={`${TONDO} bg-brand text-white`} aria-label={userId ? `${v.name} è tra i tuoi Da provare` : `${v.name} è tenuto da parte su questo telefono`}>
                   <Check size={18} aria-hidden />
                 </span>
               ) : (

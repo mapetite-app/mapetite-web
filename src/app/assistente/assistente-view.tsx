@@ -613,12 +613,13 @@ export default function AssistenteView({ userId }: { userId: string | null }) {
     return () => { alive = false; };
   }, [userId]);
 
-  // Stesso salvataggio della mappa: senza accesso il locale si ricorda e si salva dopo il login
-  // (src/lib/pending-save.ts, completato da /mappa, dove si arriva dopo l'accesso).
+  // Stesso salvataggio della mappa: senza accesso il locale si tiene da parte e si salva dopo l'accesso
+  // (src/lib/da-parte.ts, completato dal layout o da /mappa).
   const save = async (p: Card, tag: "Da provare" | "Già visitato" = WANT) => {
     if (!userId) {
-      rememberPendingSave({ id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: null, note: null, rating: p.rating, priceLevel: p.priceLevel }, [tag]);
-      window.location.href = loginToSaveUrl(p.name);
+      if (!rememberPendingSave({ id: p.id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, tags: null, note: null, rating: p.rating, priceLevel: p.priceLevel }, [tag])) { window.location.href = loginToSaveUrl(p.name); return; }
+      // Proposta 129: resta su questo telefono (avviso in alto con «Non perderlo»), niente salto al login.
+      setSavedIds((prev) => new Set(prev).add(p.id));
       return;
     }
     if (savedIds.has(p.id) || saving[p.id] === "saving") return;
