@@ -57,8 +57,10 @@ export function replaceTag(tags: string[], from: string, to: string): string[] {
 
 // Revisore 2/11: "Salvato" come terzo stato confondeva. Un salvato senza stato è "Da provare" (solo
 // nel mostrarlo e nei conteggi/filtri): nel database i tag restano com'erano, nessuna scrittura.
+// Proposta 133 (10/12): «Non mi va più» (👎 senza «Ci sono stato») lo toglie dai Da provare; resta tra i salvati.
 export function isWanted(tags: readonly string[] | null | undefined): boolean {
-  return !(tags ?? []).includes(STATE_TAGS[1]);
+  const t = tags ?? [];
+  return !t.includes(STATE_TAGS[1]) && !t.includes(OPINION_DISLIKE);
 }
 
 // Il tag di stato vale per un salvato: "Da provare" anche senza tag, gli altri solo se ci sono.

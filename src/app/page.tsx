@@ -27,7 +27,7 @@ import HomeRisposte, { type RisposteHome } from "@/components/home-risposte";
 import { mieDomande } from "@/lib/chiedi-amici-server";
 import { VISTO_COOKIE, primaConRisposteNuove, vistiDaCookie } from "@/lib/chiedi-amici";
 import HomeAspettano from "@/components/home-aspettano";
-import { scegliAspettano, type Aspetta, type RigaSalvato } from "@/lib/ti-aspettano";
+import { CANDIDATI_ASPETTANO, scegliAspettano, type Aspetta, type RigaSalvato } from "@/lib/ti-aspettano";
 
 type SavedRow = RigaSalvato;
 
@@ -46,7 +46,7 @@ async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, 
   }
   // «Ti aspettano» (proposta 131): i verdetti dei Da provare più vecchi dalla cache place_synthesis, leggibile da tutti
   // (zero Google, zero AI).
-  const candidati = scegliAspettano(rows, new Map());
+  const candidati = scegliAspettano(rows, new Map(), CANDIDATI_ASPETTANO);
   let verdetti = new Map<string, string>();
   const gidDi = new Map(rows.map((r) => [r.places?.id, r.places?.google_place_id]));
   const gids = candidati.map((a) => gidDi.get(a.id)).filter((g): g is string => !!g);
@@ -58,7 +58,7 @@ async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, 
   }
   const emoji = [...new Set(rows.map((r) => getCategoryEmoji(r.places?.category ?? null, r.places?.name ?? null)))].slice(0, 3);
   // "Da provare" conta anche i salvati senza stato, come Salvati e Profilo (revisore 2/11).
-  return { total: rows.length, want: rows.filter((r) => isWanted(r.tags)).length, emoji, gid: rows.map((r) => r.places?.google_place_id).filter((g): g is string => !!g), aspettano: scegliAspettano(rows, verdetti) };
+  return { total: rows.length, want: rows.filter((r) => isWanted(r.tags)).length, emoji, gid: rows.map((r) => r.places?.google_place_id).filter((g): g is string => !!g), aspettano: scegliAspettano(rows, verdetti, CANDIDATI_ASPETTANO) };
 }
 
 // Nome, città e mappa del gusto per il saluto e le proposte. Senza colonne o senza profilo: niente.
@@ -207,7 +207,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
         )}
 
         {/* «Ti aspettano» (proposta 131, 10/12): i tuoi Da provare veri, prima i più vecchi, sopra la striscia «I tuoi posti». */}
-        <HomeAspettano posti={saved.aspettano} adesso={now} />
+        <HomeAspettano posti={saved.aspettano} adesso={now.toISOString()} userId={userId ?? (utenteFinto ? process.env.E2E_FAKE_USER! : null)} />
 
         {saved.total > 0 && (
           <section data-testid="home-salvati" className="mt-6 flex flex-wrap items-center gap-3 rounded-card border border-border bg-white p-3 shadow-sm">

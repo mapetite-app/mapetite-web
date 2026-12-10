@@ -326,7 +326,8 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
   const posizioniMiei: Record<string, number> = Object.fromEntries(topMiei.flatMap(([, list]) => list.map((p, i) => [p.place_id, i + 1] as const)));
   const likedMiei = likedPlaces(mieiPosti, topMiei.flatMap(([, list]) => list.map((p) => p.place_id)));
   const recentMiei = recentVisited(mieiPosti);
-  const wantMiei = mieiPosti.filter((p) => !p.tags.includes(STATE_DONE));
+  // Proposta 133: «Non mi va più» (👎 senza visita) esce dai Da provare anche qui; resta in Salvati → Tutti.
+  const wantMiei = mieiPosti.filter((p) => isWanted(p.tags));
   // «La mia mappa» a puntini (5/12): da 2 posti con le coordinate.
   // Bocciata due volte il 5/12 mattina (7,5 e 8,0, poi corretta); terzo revisore 8,5 il 5/12 pomeriggio: accesa per tutti.
   // ?beta=-mappa-puntini la spegne.
