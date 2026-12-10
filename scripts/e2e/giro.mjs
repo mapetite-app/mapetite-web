@@ -3948,6 +3948,9 @@ else {
         await sezR.waitFor({ timeout: 4000 }).catch(() => {});
         const nomiR = await sezR.getByTestId("home-aspetta").evaluateAll((els) => els.map((e) => e.querySelector("span span span")?.textContent ?? ""));
         ok(nomiR.join("|") === "Forno Quattro|Enoteca Tre|Terrazza Uno|Caffè Milano" && (await sezR.getAttribute("data-citta")) === "Roma", `home: «Ti aspettano» con la mappa su Roma prima i posti di Roma, dal più vecchio (${nomiR.join("|")})`);
+        // Revisore 10/12 sera (secondo): riordinata sul telefono, la fila deve ripartire dall'inizio (non agganciata al quarto posto).
+        { const x = (await sezR.getByTestId("home-aspetta").first().boundingBox())?.x ?? -1;
+          ok(x >= 0 && x <= 20, `home: «Ti aspettano» riordinata per Roma parte dalla prima card (x ${Math.round(x)})`); }
         // Proposta 133 (10/12 sera): «⋯ → Non mi va più» sui salvati da più di 2 mesi; scrive «Non fa per me» al posto di
         // «Da provare», la card sparisce, «Annulla» rimette i tag di prima.
         const patch = [];

@@ -42,10 +42,15 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
   const blocco = useRef(false);
   // Dove rimettere il focus quando la domanda si chiude con «Sì, tienilo» (il «⋯» di quella card).
   const rifocus = useRef<string | null>(null);
+  const titolo = useRef<HTMLHeadingElement>(null);
   // L'avviso riuscito si chiude da solo dopo 8 secondi, come i messaggi di Places; quello d'errore resta finché lo chiudi.
   useEffect(() => {
     if (avviso?.stato !== "ok") return;
-    const t = setTimeout(() => setAvviso((a) => (a === avviso ? null : a)), 8000);
+    const t = setTimeout(() => {
+      // Revisore 10/12 sera: se il focus era su «Annulla», non deve finire sul fondo della pagina.
+      if (document.activeElement?.closest("[data-testid=home-aspetta-avviso]")) titolo.current?.focus();
+      setAvviso((a) => (a === avviso ? null : a));
+    }, 8000);
     return () => clearTimeout(t);
   }, [avviso]);
 
@@ -103,7 +108,7 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
           Annulla
         </button>
       ) : (
-        <button type="button" onClick={() => setAvviso(null)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">
+        <button type="button" autoFocus onClick={() => setAvviso(null)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">
           OK
         </button>
       )}
@@ -112,12 +117,12 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
 
   return (
     <section data-testid="home-aspettano" data-citta={citta ?? ""} aria-labelledby="home-aspettano-titolo" className="mt-8">
-      <h2 id="home-aspettano-titolo" className={`${SERIF} text-[28px] font-medium leading-none text-text`}>Ti aspettano</h2>
+      <h2 ref={titolo} tabIndex={-1} id="home-aspettano-titolo" className={`${SERIF} text-[28px] font-medium leading-none text-text`}>Ti aspettano</h2>
       <p data-testid="home-aspettano-sotto" className="mt-1.5 text-xs font-sans text-text-muted">
         {citta ? `I tuoi da provare: prima quelli a ${citta}.` : "I tuoi da provare, salvati da più tempo."}
       </p>
       {mostrati.length >= MIN_ASPETTANO && (
-        <div className="-mx-4 mt-3 flex items-start snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        <div key={citta ?? "tutti"} data-testid="home-aspettano-fila" className="-mx-4 mt-3 flex items-start snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
           {mostrati.map((p) => {
             const zona = p.lat != null && p.lng != null ? quartiereDi({ lat: p.lat, lng: p.lng }) : null;
             const meta = [categoryLabel(p.category), zona].filter(Boolean).join(" · ");
@@ -125,7 +130,7 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
             const carta = "flex w-[72vw] max-w-[17.5rem] shrink-0 snap-start flex-col gap-2 rounded-card border border-border bg-white p-3 shadow-sm";
             if (aperto === p.id) {
               return (
-                <div key={p.id} role="group" aria-label={`Ti va ancora? ${p.name}`} data-testid="home-aspetta-chiedi" className={`${carta} min-h-[10.5rem] justify-between`}>
+                <div key={p.id} role="group" aria-label={`Ti va ancora? ${p.name}`} data-testid="home-aspetta-chiedi" className={`${carta} h-[10.75rem] justify-between`}>
                   <span>
                     <span className={`${SERIF} line-clamp-2 text-[18px] font-medium leading-[1.15] text-text`}>{p.name}</span>
                     <span className="mt-1 block text-[13px] font-sans leading-snug text-text-muted">{salvatoDa(p.salvatoIl, ora)}. Ti va ancora?</span>
@@ -144,7 +149,7 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
             }
             return (
               <div key={p.id} className="relative flex shrink-0 snap-start">
-                <Link href={`/mappa?salvato=${encodeURIComponent(p.id)}`} data-testid="home-aspetta" className={`${carta} min-h-[10.5rem] active:scale-[0.99]`}>
+                <Link href={`/mappa?salvato=${encodeURIComponent(p.id)}`} data-testid="home-aspetta" className={`${carta} h-[10.75rem] active:scale-[0.99]`}>
                   <span className="flex items-center gap-3">
                     <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl">{getCategoryEmoji(p.category, p.name)}</span>
                     <span className={`min-w-0 flex-1 ${menu ? "pr-7" : ""}`}>
