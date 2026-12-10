@@ -16,7 +16,7 @@ import { fraseRisultati } from "@/lib/frase-risultati";
 import { categoryLabel } from "@/lib/category-label";
 import { distanceLabel, distanceMeters } from "@/lib/distance";
 import PlacePhoto from "@/components/place-photo";
-import { isStateTag, sortTags, STATE_TAGS, tagLabel } from "@/lib/tags";
+import { isStateTag, OPINION_DISLIKE, sortTags, STATE_TAGS, statoSalvato, tagLabel } from "@/lib/tags";
 import { searchFeedbackMailto } from "@/lib/feedback";
 import { trackFeature } from "@/lib/track";
 import UtileFeedback from "@/components/utile-feedback";
@@ -1063,9 +1063,11 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
             const saved = onSave ? savedLabel?.(place.id) ?? null : null;
             // Nei salvati lo stato c'è sempre: senza tag di stato è "Da provare" (revisore 2/11, nessun terzo stato).
             // Revisore 3/11 (sesto): prima lo stato (Da provare / Ci sono stato), poi il 👍/👎 accanto, come nella lista.
-            const stato = savedMode ? (place.tags ?? []).find((t) => (STATE_TAGS as readonly string[]).includes(t)) ?? ((place.tags ?? []).some(isStateTag) ? STATE_TAGS[1] : STATE_TAGS[0]) : undefined;
+            // «Non mi va più» (proposta 133, revisore 10/12 sera): un 👎 senza visita non è «Da provare»: la pillola dice solo 👎.
+            const scartato = savedMode && statoSalvato(place.tags) === "scartato";
+            const stato = scartato ? OPINION_DISLIKE : savedMode ? (place.tags ?? []).find((t) => (STATE_TAGS as readonly string[]).includes(t)) ?? ((place.tags ?? []).some(isStateTag) ? STATE_TAGS[1] : STATE_TAGS[0]) : undefined;
             // Area 4a (4/11): con 👎 la pillola è grigia, non corallo (il corallo chiama "vai qui").
-            const parere = savedMode ? (place.tags?.includes("Non fa per me") ? " · 👎" : place.tags?.includes("Mi è piaciuto") ? " · 👍" : "") : "";
+            const parere = savedMode && !scartato ? (place.tags?.includes("Non fa per me") ? " · 👎" : place.tags?.includes("Mi è piaciuto") ? " · 👍" : "") : "";
             const poco = !stato && !saved && (offTopic?.includes(place.id) ?? false);
             const gem = !stato && !saved && !poco && !gemmeInTesta && gemsOn && isGem(place.rating, d?.userRatingCount, place.name);
             const motivo = motivi.get(place.id);
@@ -1139,7 +1141,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                         {stato ? (
                           (place.businessStatus === "CLOSED_PERMANENTLY" || place.businessStatus === "CLOSED_TEMPORARILY") ? (
                           <span data-testid="stato-card" data-chiuso="true" className="rounded-pill bg-[#33373d] px-2 py-0.5 text-[10px] font-display font-semibold">{place.businessStatus === "CLOSED_PERMANENTLY" ? "Ha chiuso" : "Chiuso per ora"}</span>
-                        ) : <span data-testid="stato-card" className={`rounded-pill px-2 py-0.5 text-[10px] font-display font-semibold ${parere === " · 👎" ? "bg-stone-500/85" : "bg-accent"}`}>{tagLabel(stato)}{parere}</span>
+                        ) : <span data-testid="stato-card" className={`rounded-pill px-2 py-0.5 text-[10px] font-display font-semibold ${parere === " · 👎" || stato === OPINION_DISLIKE ? "bg-stone-500/85" : "bg-accent"}`}>{scartato ? "👎 Non mi va più" : tagLabel(stato)}{parere}</span>
                         ) : saved ? (
                           <span data-testid="etichetta-salvato" className="rounded-pill bg-accent px-2 py-0.5 text-[10px] font-display font-semibold">{saved}</span>
                         ) : poco ? (
@@ -1268,7 +1270,7 @@ export default function BottomSheet({ places: allPlaces, onSelect, onClose, deta
                         {stato ? (
                           (place.businessStatus === "CLOSED_PERMANENTLY" || place.businessStatus === "CLOSED_TEMPORARILY") ? (
                           <span data-testid="stato-card" data-chiuso="true" className="rounded-pill bg-[#33373d] px-2 py-0.5 text-[10px] font-display font-semibold">{place.businessStatus === "CLOSED_PERMANENTLY" ? "Ha chiuso" : "Chiuso per ora"}</span>
-                        ) : <span data-testid="stato-card" className={`rounded-pill px-2 py-0.5 text-[10px] font-display font-semibold ${parere === " · 👎" ? "bg-stone-500/85" : "bg-accent"}`}>{tagLabel(stato)}{parere}</span>
+                        ) : <span data-testid="stato-card" className={`rounded-pill px-2 py-0.5 text-[10px] font-display font-semibold ${parere === " · 👎" || stato === OPINION_DISLIKE ? "bg-stone-500/85" : "bg-accent"}`}>{scartato ? "👎 Non mi va più" : tagLabel(stato)}{parere}</span>
                         ) : saved ? (
                           <span data-testid="etichetta-salvato" className="rounded-pill bg-accent px-2 py-0.5 text-[10px] font-display font-semibold">{saved}</span>
                         ) : poco ? (

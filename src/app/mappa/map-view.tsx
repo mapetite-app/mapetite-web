@@ -2137,6 +2137,11 @@ export default function MapView({
       }
       const base = currentTags.filter((t) => t !== pair[0] && t !== pair[1]);
       let tags = currentTags.includes(status) ? base : [...base, status];
+      // Revisore 10/12 sera: il 👎 di «Non mi va più» (senza visita) non è un giudizio sulla visita: segnando «Ci sono
+      // stato» si toglie, e «Com'era?» parte vuoto.
+      if (status === VISIT_DONE && !currentTags.includes(VISIT_DONE) && currentTags.includes(OPINION_DISLIKE)) {
+        tags = tags.filter((t) => t !== OPINION_DISLIKE);
+      }
       // "Com'era?" (👍/👎) vale solo con "Ci sono stato" e si cambia solo da lì: se la visita
       // non è più segnata, l'opinione resterebbe nascosta e un 👎 toglierebbe il locale da
       // "Stasera" per sempre. Quindi va via insieme alla visita.
@@ -4483,14 +4488,14 @@ export default function MapView({
                 data-focused={focusId === place.id ? "true" : undefined}
                 data-closed={aiSearch !== null && venueDetails[place.id]?.openNow === false ? "true" : undefined}
                 data-chiuso={mappaSalvati && place.businessStatus === "CLOSED_PERMANENTLY" ? "true" : undefined}
-                data-stato={mappaSalvati ? (place.tags?.includes(VISIT_DONE) ? (place.tags?.includes(OPINION_DISLIKE) ? "no" : "stato") : "provare") : undefined}
+                data-stato={mappaSalvati ? (place.tags?.includes(OPINION_DISLIKE) ? "no" : place.tags?.includes(VISIT_DONE) ? "stato" : "provare") : undefined}
               >
                 {/* Mappa dei salvati (revisore 3/11, area 3e): chi c'è stato ha la spunta teal sul segnalino,
                     "Da provare" resta il segnalino semplice. Si capisce lo stato senza aprire la card. */}
                 {/* Area 4a (4/11): chi c'è stato e non gli è piaciuto ha 👎 su fondo grigio e il segnalino più chiaro,
                     come i "Chiuso ora" dei risultati: si vede che è lì, ma non chiama l'occhio come i 👍. */}
-                {mappaSalvati && place.tags?.includes(VISIT_DONE) && (place.tags?.includes(OPINION_DISLIKE) ? (
-                  <span data-testid="pin-stato" data-giudizio="no" aria-label="Ci sono stato, non fa per me" className="absolute -right-1.5 -top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-white bg-stone-600 text-white shadow-card"><ThumbsDown size={11} strokeWidth={2.5} aria-hidden /></span>
+                {mappaSalvati && (place.tags?.includes(VISIT_DONE) || place.tags?.includes(OPINION_DISLIKE)) && (place.tags?.includes(OPINION_DISLIKE) ? (
+                  <span data-testid="pin-stato" data-giudizio="no" aria-label={place.tags?.includes(VISIT_DONE) ? "Ci sono stato, non fa per me" : "Non mi va più"} className="absolute -right-1.5 -top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-white bg-stone-600 text-white shadow-card"><ThumbsDown size={11} strokeWidth={2.5} aria-hidden /></span>
                 ) : (
                   <span data-testid="pin-stato" aria-label={place.tags?.includes(OPINION_LIKE) ? "Ci sono stato, mi è piaciuto" : "Ci sono stato"} className="absolute -right-1 -top-1 z-10 flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-white bg-brand text-[9px] font-bold leading-none text-white shadow-card">✓</span>
                 ))}
