@@ -3972,6 +3972,23 @@ else {
         await p.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 45.464, lng: 9.19, zoom: 13, t: Date.now() }))); }
       { const tl = await import(new URL("../../src/lib/tags.ts", import.meta.url).href);
         ok(!tl.isWanted(["Non fa per me"]) && tl.isWanted(["Da provare"]) && tl.isWanted(null) && !tl.isWanted(["Già visitato"]), "Non mi va più: un 👎 senza visita non conta più tra i Da provare"); }
+      // Revisore 10/12 sera (grave): nei Salvati un posto «Non mi va più» (👎 senza visita) non dice più «📌 Da provare»
+      // né «da ottobre»: solo il 👎. La pillola «Da provare» e le righe tornano tra loro.
+      { const nctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+        await nctx.route(/mapbox\.com/, (r) => r.fulfill({ status: 200, body: "" }));
+        const righeN = [
+          { created_at: "2026-08-01T10:00:00Z", tags: ["Non fa per me"], note: null, places: { id: "00000000-0000-4000-8000-000000000401", name: "Bistrot Scartato", category: "restaurant", address: "Via Merulana 10, Roma", lat: 41.893, lng: 12.5, google_place_id: "GN1" } },
+          { created_at: "2026-08-02T10:00:00Z", tags: ["Da provare"], note: null, places: { id: "00000000-0000-4000-8000-000000000402", name: "Trattoria Voglio", category: "restaurant", address: "Via Labicana 5, Roma", lat: 41.89, lng: 12.5, google_place_id: "GN2" } },
+        ];
+        await nctx.route("**/rest/v1/saved_places**", (r) => r.request().url().includes("select=place_id") ? r.fulfill({ json: righeN.map((x) => ({ place_id: x.places.id })) }) : r.fulfill({ json: righeN }));
+        const np = await nctx.newPage();
+        await np.goto(`${BASE}/mappa`, { waitUntil: "networkidle" });
+        await vaiSalvati(np);
+        const rN = np.getByTestId("salvato-riga");
+        await rN.first().waitFor({ timeout: 6000 }).catch(() => {});
+        const scart = rN.filter({ hasText: "Bistrot Scartato" }), vogl = rN.filter({ hasText: "Trattoria Voglio" });
+        ok((await scart.count()) === 1 && (await scart.getByTestId("stato-lista").count()) === 0 && (await scart.getByTestId("salvato-non-piaciuto").count()) === 1 && (await vogl.getByTestId("stato-lista").textContent())?.includes("Da provare"), "salvati: «Non mi va più» resta in Tutti con solo il 👎, senza «📌 Da provare»");
+        await nctx.close(); }
       await p.evaluate(() => { try { const k = "mapetite.beta"; localStorage.setItem(k, (localStorage.getItem(k) ?? "").split(",").filter((f) => f !== "copertine" && f !== "home-salvati").join(",")); } catch { /* niente */ } });
       await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
       // Dal profilo, "Salvati" nella barra in basso apre la mappa sui salvati ed è accesa

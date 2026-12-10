@@ -11,7 +11,7 @@ import { categoryLabel } from "@/lib/category-label";
 import { cercaSalvati, testoSalvato } from "@/lib/cerca-salvati";
 import { zoneDeiSalvati } from "@/lib/salvati-zone";
 import { distanceLabel, distanceMeters } from "@/lib/distance";
-import { hasStateOrTag, isStateTag, OPINION_DISLIKE, OPINION_LIKE, STATE_TAGS, tagDisplay, tagLabel } from "@/lib/tags";
+import { hasStateOrTag, isStateTag, statoSalvato, OPINION_DISLIKE, OPINION_LIKE, STATE_TAGS, tagDisplay, tagLabel } from "@/lib/tags";
 import { iconeRaccolte, summarizeCollections } from "@/lib/raccolte";
 import { MAX_POSTI, sembraDomanda } from "@/lib/chiedi-salvati";
 import { trackFeature } from "@/lib/track";
@@ -258,11 +258,11 @@ const Riga = memo(function Riga({ p, primo, foto, fonte, verdict, origin, daMese
               {(haChiuso || chiusoPerOra) && (
                 <span data-testid="salvato-chiuso" className={`${chip} bg-[#33373d] text-white`}>{haChiuso ? "Ha chiuso" : "Chiuso per ora"}</span>
               )}
-              <span data-testid="stato-lista" className={`${chip} ${done ? "bg-[#e3eded] text-brand" : "bg-[#f0f2f2] font-medium text-[#6b7075]"}`}>
+              {statoSalvato(p.tags) !== "scartato" && <span data-testid="stato-lista" className={`${chip} ${done ? "bg-[#e3eded] text-brand" : "bg-[#f0f2f2] font-medium text-[#6b7075]"}`}>
                 {done ? <Check size={12} strokeWidth={3} aria-hidden /> : <span aria-hidden className="text-[10px] leading-none">📌</span>}
                 {done ? "Ci sono stato" : "Da provare"}
                 {daMese && <span data-testid="salvato-da-mesi" className="font-medium">da {daMese}</span>}
-              </span>
+              </span>}
               {/* Proposta 58: chi te l'ha consigliato, accanto allo stato (privato, solo tuo). */}
               {p.consigliatoDa && (
                 <span data-testid="salvato-consigliato" className={`${chip} max-w-[11rem] bg-[#eef1f1] font-medium text-[#33373d]`}>
@@ -570,7 +570,7 @@ export default function SalvatiLista({
   // "Da mesi" (PROPOSTE.md 40, PROBLEMI.md 18): i "Da provare" salvati da oltre 60 giorni dicono "da luglio"
   // sulla riga; l'ordine "Da più tempo" li porta in cima. Solo la data di salvataggio, costo zero.
   const [adesso] = useState(() => Date.now());
-  const daMesi = useMemo(() => new Set(base.filter((p) => !p.tags?.includes(DONE) && p.businessStatus !== "CLOSED_PERMANENTLY" && p.savedAt && adesso - Date.parse(p.savedAt) > 60 * 86_400_000).map((p) => p.id)), [base, adesso]);
+  const daMesi = useMemo(() => new Set(base.filter((p) => statoSalvato(p.tags) === "provare" && p.businessStatus !== "CLOSED_PERMANENTLY" && p.savedAt && adesso - Date.parse(p.savedAt) > 60 * 86_400_000).map((p) => p.id)), [base, adesso]);
   const daQuando = (p: Place) => {
     if (!daMesi.has(p.id) || !p.savedAt) return null;
     const d = new Date(p.savedAt);

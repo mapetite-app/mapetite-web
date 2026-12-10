@@ -63,6 +63,15 @@ export function isWanted(tags: readonly string[] | null | undefined): boolean {
   return !t.includes(STATE_TAGS[1]) && !t.includes(OPINION_DISLIKE);
 }
 
+// I tre stati di un salvato, per le etichette (revisore 10/12 sera): «visto» (Ci sono stato), «scartato» (👎 senza
+// visita: «Non mi va più», proposta 133) e «provare» (tutto il resto, anche senza tag).
+export type StatoSalvato = "provare" | "visto" | "scartato";
+export function statoSalvato(tags: readonly string[] | null | undefined): StatoSalvato {
+  const t = tags ?? [];
+  if (t.includes(STATE_TAGS[1])) return "visto";
+  return t.includes(OPINION_DISLIKE) ? "scartato" : "provare";
+}
+
 // Il tag di stato vale per un salvato: "Da provare" anche senza tag, gli altri solo se ci sono.
 export function hasStateOrTag(tags: readonly string[] | null | undefined, tag: string): boolean {
   return tag === STATE_TAGS[0] ? isWanted(tags) : (tags ?? []).includes(tag);

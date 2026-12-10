@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { getCategoryEmoji } from "@/lib/emoji";
 import { categoryLabel } from "@/lib/category-label";
@@ -38,17 +38,28 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
   const [aperto, setAperto] = useState<string | null>(null);
   const [avviso, setAvviso] = useState<Tolto | null>(null);
   const [occupato, setOccupato] = useState(false);
+  // Revisore 10/12 sera: un blocco che vale subito (lo stato React arriva dopo: due tocchi mandavano due scritture).
+  const blocco = useRef(false);
+  // Dove rimettere il focus quando la domanda si chiude con «Sì, tienilo» (il «⋯» di quella card).
+  const rifocus = useRef<string | null>(null);
+  // L'avviso riuscito si chiude da solo dopo 8 secondi, come i messaggi di Places; quello d'errore resta finché lo chiudi.
+  useEffect(() => {
+    if (avviso?.stato !== "ok") return;
+    const t = setTimeout(() => setAvviso((a) => (a === avviso ? null : a)), 8000);
+    return () => clearTimeout(t);
+  }, [avviso]);
 
-  if (!pronto) return null;
   const ora = new Date(adesso);
-  const vista = readLastView();
+  // Il server disegna la fila dal più vecchio (niente salto della pagina); sul telefono, letta l'ultima mappa, la riordina.
+  const vista = pronto ? readLastView() : null;
   const restanti = posti.filter((p) => !tolti.has(p.id));
   const { posti: mostrati, citta } = ordinaPerCitta(restanti, vista ? cityNear(vista.lat, vista.lng) : null, cityNear);
   // Sotto i 2 la fila sparisce, ma l'avviso con «Annulla» resta finché serve.
   if (mostrati.length < MIN_ASPETTANO && !avviso) return null;
 
   const nonMiVa = async (p: Aspetta) => {
-    if (!userId || occupato) return;
+    if (!userId || blocco.current) return;
+    blocco.current = true;
     setOccupato(true);
     setAperto(null);
     setTolti((s) => new Set(s).add(p.id));
@@ -61,12 +72,14 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
       setTolti((s) => { const n = new Set(s); n.delete(p.id); return n; });
       setAvviso({ posto: p, stato: "errore" });
     }
+    blocco.current = false;
     setOccupato(false);
   };
 
   const annulla = async () => {
-    if (!avviso || !userId || occupato) return;
+    if (!avviso || !userId || blocco.current) return;
     const p = avviso.posto;
+    blocco.current = true;
     setOccupato(true);
     const ok = await scriviTags(userId, p.id, p.tags);
     if (ok) {
@@ -75,8 +88,27 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
       setAvviso(null);
       router.refresh();
     }
+    blocco.current = false;
     setOccupato(false);
   };
+
+  const avvisoEl = avviso && (
+    <p role="status" data-testid="home-aspetta-avviso" className="mt-2 flex min-h-11 items-center gap-2 rounded-card bg-surface px-3 text-[13px] font-sans text-text">
+      <span className="min-w-0 flex-1 truncate">
+        {avviso.stato === "ok" ? <>👎 <span className="font-semibold">{avviso.posto.name}</span> non è più da provare</> : "Non sono riuscito a toglierlo: riprova."}
+      </span>
+      {avviso.stato === "ok" ? (
+        // Il bottone che hai toccato è sparito: il focus va su «Annulla».
+        <button type="button" autoFocus data-testid="home-aspetta-annulla" disabled={occupato} onClick={() => void annulla()} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand disabled:opacity-60">
+          Annulla
+        </button>
+      ) : (
+        <button type="button" onClick={() => setAvviso(null)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">
+          OK
+        </button>
+      )}
+    </p>
+  );
 
   return (
     <section data-testid="home-aspettano" data-citta={citta ?? ""} aria-labelledby="home-aspettano-titolo" className="mt-8">
@@ -84,24 +116,8 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
       <p data-testid="home-aspettano-sotto" className="mt-1.5 text-xs font-sans text-text-muted">
         {citta ? `I tuoi da provare: prima quelli a ${citta}.` : "I tuoi da provare, salvati da più tempo."}
       </p>
-      {avviso && (
-        <p role="status" data-testid="home-aspetta-avviso" className="mt-2 flex min-h-11 items-center gap-2 rounded-card bg-surface px-3 text-[13px] font-sans text-text">
-          <span className="min-w-0 flex-1 truncate">
-            {avviso.stato === "ok" ? <>👎 <span className="font-semibold">{avviso.posto.name}</span> non è più da provare</> : "Non sono riuscito a toglierlo: riprova."}
-          </span>
-          {avviso.stato === "ok" ? (
-            <button type="button" data-testid="home-aspetta-annulla" disabled={occupato} onClick={() => void annulla()} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand disabled:opacity-60">
-              Annulla
-            </button>
-          ) : (
-            <button type="button" onClick={() => setAvviso(null)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">
-              OK
-            </button>
-          )}
-        </p>
-      )}
       {mostrati.length >= MIN_ASPETTANO && (
-        <div className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        <div className="-mx-4 mt-3 flex items-start snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
           {mostrati.map((p) => {
             const zona = p.lat != null && p.lng != null ? quartiereDi({ lat: p.lat, lng: p.lng }) : null;
             const meta = [categoryLabel(p.category), zona].filter(Boolean).join(" · ");
@@ -109,16 +125,17 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
             const carta = "flex w-[72vw] max-w-[17.5rem] shrink-0 snap-start flex-col gap-2 rounded-card border border-border bg-white p-3 shadow-sm";
             if (aperto === p.id) {
               return (
-                <div key={p.id} data-testid="home-aspetta-chiedi" className={`${carta} justify-between`}>
+                <div key={p.id} role="group" aria-label={`Ti va ancora? ${p.name}`} data-testid="home-aspetta-chiedi" className={`${carta} min-h-[10.5rem] justify-between`}>
                   <span>
                     <span className={`${SERIF} line-clamp-2 text-[18px] font-medium leading-[1.15] text-text`}>{p.name}</span>
                     <span className="mt-1 block text-[13px] font-sans leading-snug text-text-muted">{salvatoDa(p.salvatoIl, ora)}. Ti va ancora?</span>
                   </span>
                   <span className="flex flex-col gap-2">
-                    <button type="button" data-testid="home-aspetta-non-mi-va" disabled={occupato} onClick={() => void nonMiVa(p)} className="min-h-11 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95 disabled:opacity-60">
+                    {/* La domanda nasce dal tocco su «⋯»: il focus la segue. */}
+                    <button type="button" autoFocus data-testid="home-aspetta-non-mi-va" disabled={occupato} onClick={() => void nonMiVa(p)} className="min-h-11 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95 disabled:opacity-60">
                       👎 Non mi va più
                     </button>
-                    <button type="button" data-testid="home-aspetta-tienilo" onClick={() => setAperto(null)} className="min-h-11 rounded-pill bg-brand px-3 text-sm font-display font-semibold text-white active:scale-95">
+                    <button type="button" data-testid="home-aspetta-tienilo" onClick={() => { setAperto(null); rifocus.current = p.id; }} className="min-h-11 rounded-pill bg-brand px-3 text-sm font-display font-semibold text-white active:scale-95">
                       Sì, tienilo
                     </button>
                   </span>
@@ -127,7 +144,7 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
             }
             return (
               <div key={p.id} className="relative flex shrink-0 snap-start">
-                <Link href={`/mappa?salvato=${encodeURIComponent(p.id)}`} data-testid="home-aspetta" className={`${carta} active:scale-[0.99]`}>
+                <Link href={`/mappa?salvato=${encodeURIComponent(p.id)}`} data-testid="home-aspetta" className={`${carta} min-h-[10.5rem] active:scale-[0.99]`}>
                   <span className="flex items-center gap-3">
                     <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-2xl">{getCategoryEmoji(p.category, p.name)}</span>
                     <span className={`min-w-0 flex-1 ${menu ? "pr-7" : ""}`}>
@@ -152,6 +169,7 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
                 {menu && (
                   <button
                     type="button"
+                    ref={(el) => { if (el && rifocus.current === p.id) { rifocus.current = null; el.focus(); } }}
                     data-testid="home-aspetta-menu"
                     aria-label={`Altro su ${p.name}`}
                     onClick={() => setAperto(p.id)}
@@ -165,6 +183,7 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
           })}
         </div>
       )}
+      {avvisoEl}
     </section>
   );
 }
