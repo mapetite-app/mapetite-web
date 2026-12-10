@@ -435,3 +435,11 @@ Ultimo aggiornamento: 9/12/2026.
 - **DAVVERO, in futuro:** accesso con Apple e Google in un tocco anche nell'app iPhone (proposta 79), e un promemoria leggero il giorno dopo («Hai tenuto 3 posti: li ritrovi qui») quando ci saranno gli avvisi push (DA-FARE 8). Contare in produzione Salva senza account → registrazione, per sapere se funziona.
 - **Primo passo:** team, proposta 129 (poi 130).
 - **Misura del 9/12 sera (lettura del database, nessun nome):** dall'uscita della 129 (9/12 alle 05:20) 0 eventi «da parte» e 0 eventi «benvenuto» negli ultimi 30 giorni; in tutta la settimana 165 visite, 15 funzioni, 5 ricerche. Il traffico vero è quasi nullo: le due proposte si misureranno con il gruppo di prova, non prima. **Fatte:** 129 il 9/12 alle 03:05, 130 il 9/12 alle 22:05.
+
+## 51. "Avevo salvato tre posti per un'occasione così, ma alle otto di sera mi viene in mente solo il solito" — 10/12 (CEO che chiude)
+- **Chi lo ha:** chi salva tanto (reel, amici, ricerche) e decide all'ultimo. I salvati più vecchi finiscono in fondo alla lista e non tornano più davanti: il bisogno di VISIONE.md, "ritrovarlo nel momento giusto", resta scoperto.
+- **Quanto pesa:** in Italia il 41% delle prenotazioni avviene entro 4 ore dal pasto (comunicato FIPE–Quandoo, [Teleborsa, 19/2/2026](https://www.teleborsa.it/News/2026/02/19/fipe-e-quandoo-uniscono-le-forze-per-le-prenotazioni-online-111.html)): si sceglie di fretta, e di fretta vince il posto già noto. Per i piccoli locali il no-show è "una perdita economica immediata e spesso non recuperabile" ([Linkiesta, marzo 2026](https://www.linkiesta.it/2026/03/perche-devi-disdire-la-prenotazione-a-un-ristorante-se-sai-che-non-ci-andrai/)). Dato di Dissapore sul no-show medio (12,8%) senza fonte chiara: non lo usiamo.
+- **OGGI nell'app:** proposta 131 «Ti aspettano»: in home i tuoi Da provare veri, prima quelli salvati da più tempo, con verdetto o nota e «Salvato 2 mesi fa»; un tocco apre la scheda (Prenota, Chiama). «Stasera?» resta accanto.
+- **DAVVERO, in futuro:** l'ordine anche per vicinanza all'ultima mappa (proposta 132) e «Non mi va più» in un tocco (133), che è anche un segnale di gusto per i consigli; con gli avvisi push (DA-FARE 8) un promemoria leggero il venerdì.
+- **Primo passo:** team, proposta 131 (fatta il 10/12).
+
