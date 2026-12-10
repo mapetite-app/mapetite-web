@@ -26,12 +26,15 @@ import DaParteRiepilogo from "@/components/da-parte-riepilogo";
 import HomeRisposte, { type RisposteHome } from "@/components/home-risposte";
 import { mieDomande } from "@/lib/chiedi-amici-server";
 import { VISTO_COOKIE, primaConRisposteNuove, vistiDaCookie } from "@/lib/chiedi-amici";
+import HomeAspettano from "@/components/home-aspettano";
+import { scegliAspettano, type Aspetta, type RigaSalvato } from "@/lib/ti-aspettano";
+import { createAdminClient } from "@/lib/supabase/admin";
 
-type SavedRow = { tags: string[] | null; places: { category: string | null; name: string | null; google_place_id?: string | null } | null };
+type SavedRow = RigaSalvato;
 
 // Salvati per la striscia "I tuoi posti": totale, "Da provare" (tag "Da provare") e le emoji degli
 // ultimi. In sviluppo con E2E_FAKE_USER li legge dal cookie "e2e_profilo" del giro automatico, come il profilo.
-async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | null): Promise<{ total: number; want: number; emoji: string[]; gid: string[] }> {
+async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, userId: string | null): Promise<{ total: number; want: number; emoji: string[]; gid: string[]; aspettano: Aspetta[] }> {
   let rows: SavedRow[] = [];
   if (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER) {
     const raw = (await cookies()).get("e2e_profilo")?.value;
@@ -39,12 +42,23 @@ async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, 
       try { rows = JSON.parse(decodeURIComponent(raw)).saved ?? []; } catch { /* cookie non valido */ }
     }
   } else if (userId) {
-    const { data } = await supabase.from("saved_places").select("tags, places(category, name, google_place_id)").eq("user_id", userId).order("created_at", { ascending: false });
+    const { data } = await supabase.from("saved_places").select("created_at, tags, note, places(id, category, name, google_place_id, lat, lng, business_status)").eq("user_id", userId).order("created_at", { ascending: false });
     rows = (data ?? []) as unknown as SavedRow[];
+  }
+  // «Ti aspettano» (proposta 131): i verdetti dei Da provare più vecchi dalla cache place_synthesis (zero Google, zero AI).
+  const candidati = scegliAspettano(rows, new Map());
+  let verdetti = new Map<string, string>();
+  const gidDi = new Map(rows.map((r) => [r.places?.id, r.places?.google_place_id]));
+  const gids = candidati.map((a) => gidDi.get(a.id)).filter((g): g is string => !!g);
+  if (gids.length > 0) {
+    try {
+      const { data: sint } = await createAdminClient().from("place_synthesis").select("place_id, verdict").in("place_id", gids);
+      verdetti = new Map((sint ?? []).map((x: { place_id: string; verdict: string | null }) => [x.place_id, x.verdict?.trim() ?? ""]).filter(([, v]) => v) as [string, string][]);
+    } catch { /* senza verdetti restano nota e data */ }
   }
   const emoji = [...new Set(rows.map((r) => getCategoryEmoji(r.places?.category ?? null, r.places?.name ?? null)))].slice(0, 3);
   // "Da provare" conta anche i salvati senza stato, come Salvati e Profilo (revisore 2/11).
-  return { total: rows.length, want: rows.filter((r) => isWanted(r.tags)).length, emoji, gid: rows.map((r) => r.places?.google_place_id).filter((g): g is string => !!g) };
+  return { total: rows.length, want: rows.filter((r) => isWanted(r.tags)).length, emoji, gid: rows.map((r) => r.places?.google_place_id).filter((g): g is string => !!g), aspettano: scegliAspettano(rows, verdetti) };
 }
 
 // Nome, città e mappa del gusto per il saluto e le proposte. Senza colonne o senza profilo: niente.
@@ -191,6 +205,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
             <HomeAmici userId={userId ?? process.env.E2E_FAKE_USER!} citta={cittaProfilo} />
           </Suspense>
         )}
+
+        {/* «Ti aspettano» (proposta 131, 10/12): i tuoi Da provare veri, prima i più vecchi, sopra la striscia «I tuoi posti». */}
+        <HomeAspettano posti={saved.aspettano} adesso={now} />
 
         {saved.total > 0 && (
           <section data-testid="home-salvati" className="mt-6 flex flex-wrap items-center gap-3 rounded-card border border-border bg-white p-3 shadow-sm">

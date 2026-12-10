@@ -3927,6 +3927,18 @@ else {
       await hs.waitFor({ timeout: 4000 }).catch(() => {});
       ok(await hs.isVisible() && (await hs.getByTestId("home-salvati-tutti").textContent())?.includes("I tuoi posti · 6") && (await hs.getByTestId("home-salvati-tutti").textContent())?.includes("4 da provare") && await hs.getByTestId("home-salvati-stasera").getAttribute("href") === "/stasera" && await hs.getByTestId("home-salvati-tutti").getAttribute("href") === "/mappa?vista=salvati", "home: 'I tuoi posti · 6', '4 da provare' (anche senza stato) e 'Stasera?'");
       await p.screenshot({ path: `${OUT}/00c-home-salvati.png`, caret: "initial" });
+      // «Ti aspettano» (proposta 131, 10/12): i 4 Da provare veri, il più vecchio prima; nota se manca il verdetto;
+      // «Salvato N mesi fa»; tocco → la scheda del salvato; sopra la striscia «I tuoi posti»; niente provati.
+      { const sez = p.getByTestId("home-aspettano");
+        const nomi = await sez.getByTestId("home-aspetta").evaluateAll((els) => els.map((e) => e.querySelector("span span span")?.textContent ?? ""));
+        const hrefs = await sez.getByTestId("home-aspetta").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+        const sopra = await p.evaluate(() => { const a = document.querySelector("[data-testid=home-aspettano]"), b = document.querySelector("[data-testid=home-salvati]"); return !!a && !!b && a.getBoundingClientRect().bottom <= b.getBoundingClientRect().top; });
+        ok(await sez.isVisible() && nomi.join("|") === "Caffè Milano|Forno Quattro|Enoteca Tre|Terrazza Uno" && hrefs[0] === "/mappa?salvato=00000000-0000-4000-8000-000000000105" && sopra, `home: «Ti aspettano» con i 4 da provare, il più vecchio prima, sopra «I tuoi posti» (${nomi.join("|")})`);
+        const primo = sez.getByTestId("home-aspetta").first();
+        ok((await primo.getByTestId("home-aspetta-nota").textContent())?.includes("Brunch domenica") && /^📌Salvato \d+ mesi fa$/.test((await primo.getByTestId("home-aspetta-quando").textContent()) ?? ""), "home: «Ti aspettano» mostra la tua nota e «Salvato N mesi fa»");
+        const largo = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+        ok(largo, "home: «Ti aspettano» non allarga la pagina");
+        await sez.screenshot({ path: `${OUT}/00d-home-ti-aspettano.png` }); }
       await p.evaluate(() => { try { const k = "mapetite.beta"; localStorage.setItem(k, (localStorage.getItem(k) ?? "").split(",").filter((f) => f !== "copertine" && f !== "home-salvati").join(",")); } catch { /* niente */ } });
       await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
       // Dal profilo, "Salvati" nella barra in basso apre la mappa sui salvati ed è accesa
