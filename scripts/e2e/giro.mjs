@@ -15579,7 +15579,9 @@ if (fakeUser) {
     await gp.getByTestId("chiedi-seguaci-annulla").click().catch(() => {});
     await gp.getByTestId("chiedi-seguaci").waitFor({ timeout: 4000 }).catch(() => {});
     ok(await gp.getByTestId("chiedi-seguaci").isVisible().catch(() => false), "giulia chiede (revisore 8/12): «Smetti» ritira il consenso");
-    { const m = await mieRiga(); ok(m.righe === 1 && m.segno === "", `giulia chiede: ritirato il consenso, in «Le tue domande» niente segno (${JSON.stringify(m)})`); }
+    // Giro del 10/12 sera: la pagina a volte si leggeva prima che il server avesse salvato «Smetti»: si riprova fino a 3 s.
+    { let m = await mieRiga(); for (let i = 0; i < 6 && m.segno !== ""; i++) { await gp.waitForTimeout(500); m = await mieRiga(); }
+      ok(m.righe === 1 && m.segno === "", `giulia chiede: ritirato il consenso, in «Le tue domande» niente segno (${JSON.stringify(m)})`); }
     // Revisore 8/12: con la mappa privata Amici non la mostrerebbe a nessuno → niente proposta.
     await gs.addCookies([{ name: "e2e_social", value: encodeURIComponent(JSON.stringify({ profili: [], salvati: [], seguo: [], amici: [], seguaci: 3, mio: { handle: null, display_name: null, bio: null, city: null, is_public: false }, verdetti: {} })), url: BASE }]);
     await gp.goto(`${BASE}/chiedi`, { waitUntil: "networkidle" });
