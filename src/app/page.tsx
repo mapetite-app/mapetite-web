@@ -28,7 +28,6 @@ import { mieDomande } from "@/lib/chiedi-amici-server";
 import { VISTO_COOKIE, primaConRisposteNuove, vistiDaCookie } from "@/lib/chiedi-amici";
 import HomeAspettano from "@/components/home-aspettano";
 import { scegliAspettano, type Aspetta, type RigaSalvato } from "@/lib/ti-aspettano";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 type SavedRow = RigaSalvato;
 
@@ -45,14 +44,15 @@ async function savedSummary(supabase: Awaited<ReturnType<typeof createClient>>, 
     const { data } = await supabase.from("saved_places").select("created_at, tags, note, places(id, category, name, google_place_id, lat, lng, business_status)").eq("user_id", userId).order("created_at", { ascending: false });
     rows = (data ?? []) as unknown as SavedRow[];
   }
-  // «Ti aspettano» (proposta 131): i verdetti dei Da provare più vecchi dalla cache place_synthesis (zero Google, zero AI).
+  // «Ti aspettano» (proposta 131): i verdetti dei Da provare più vecchi dalla cache place_synthesis, leggibile da tutti
+  // (zero Google, zero AI).
   const candidati = scegliAspettano(rows, new Map());
   let verdetti = new Map<string, string>();
   const gidDi = new Map(rows.map((r) => [r.places?.id, r.places?.google_place_id]));
   const gids = candidati.map((a) => gidDi.get(a.id)).filter((g): g is string => !!g);
   if (gids.length > 0) {
     try {
-      const { data: sint } = await createAdminClient().from("place_synthesis").select("place_id, verdict").in("place_id", gids);
+      const { data: sint } = await supabase.from("place_synthesis").select("place_id, verdict").in("place_id", gids);
       verdetti = new Map((sint ?? []).map((x: { place_id: string; verdict: string | null }) => [x.place_id, x.verdict?.trim() ?? ""]).filter(([, v]) => v) as [string, string][]);
     } catch { /* senza verdetti restano nota e data */ }
   }

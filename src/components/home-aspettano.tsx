@@ -13,7 +13,7 @@ export default function HomeAspettano({ posti, adesso }: { posti: Aspetta[]; ade
   return (
     <section data-testid="home-aspettano" aria-labelledby="home-aspettano-titolo" className="mt-8">
       <h2 id="home-aspettano-titolo" className={`${SERIF} text-[28px] font-medium leading-none text-text`}>Ti aspettano</h2>
-      <p className="mt-1.5 text-xs font-sans text-text-muted">I tuoi da provare, prima quelli salvati da più tempo.</p>
+      <p className="mt-1.5 text-xs font-sans text-text-muted">I tuoi da provare, salvati da più tempo.</p>
       <div className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
         {posti.map((p) => {
           const zona = p.lat != null && p.lng != null ? quartiereDi({ lat: p.lat, lng: p.lng }) : null;
@@ -32,13 +32,15 @@ export default function HomeAspettano({ posti, adesso }: { posti: Aspetta[]; ade
                   {meta && <span className="mt-0.5 block truncate text-xs font-sans text-text-muted">{meta}</span>}
                 </span>
               </span>
-              {p.verdict ? (
+              {p.verdict && (
                 <span data-testid="home-aspetta-verdetto" className={`${SERIF} line-clamp-2 text-[15px] italic leading-snug text-[#4a4f55]`}>{p.verdict}</span>
-              ) : p.note ? (
-                <span data-testid="home-aspetta-nota" className="line-clamp-2 text-[13px] font-sans leading-snug text-[#4a4f55]">
+              )}
+              {/* Revisore 10/12: la tua nota vale quanto il verdetto per ritrovare il motivo; con il verdetto sta su una riga. */}
+              {p.note && (
+                <span data-testid="home-aspetta-nota" className={`${p.verdict ? "line-clamp-1" : "line-clamp-2"} text-[13px] font-sans leading-snug text-[#4a4f55]`}>
                   <span className="font-semibold text-text">La tua nota:</span> {p.note}
                 </span>
-              ) : null}
+              )}
               <span data-testid="home-aspetta-quando" className="mt-auto flex items-center gap-1 text-xs font-sans font-medium text-text-muted">
                 <span aria-hidden>📌</span>
                 {salvatoDa(p.salvatoIl, adesso)}
