@@ -46,6 +46,14 @@ Novembre: 65.000 aperture della mappa (100% da localhost, cioè test e sviluppo)
 2. **Proposta 78 "Potrebbe piacerti anche" (PRONTA, prima voce):** sotto la scheda di ogni locale, 3–4 posti simili, senza chiamate Google nuove. Dettagli in `PROPOSTE.md`, 78.
 3. **App sull'App Store:** decisione e passi in `DA-FARE-LORENZO.md`, voce 14 (DA DECIDERE LORENZO: 99 € all'anno). Se Lorenzo dice sì, la sessione dopo prepara il pacchetto con Capacitor e il Condividi per iPhone.
 
+## SESSIONE DI GIOVEDÌ 10/12 (03:05) — CEO apre e chiude
+- **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 720 su 45.000 (2%). Esito della #260 («Comincia da questi 3»): **VALIDATA**. Credito Anthropic: DA-FARE 00 resta APERTA.
+- **Voce della notte — proposta 131 «Ti aspettano» (problema 51):** in home, sopra «I tuoi posti · N / Stasera?», la fila dei tuoi Da provare veri (da 2 in su, massimo 8), il salvato da più tempo prima: tipo · quartiere, verdetto Mapetite dalla cache (o niente), la tua nota, «📌 Salvato 2 mesi fa». Tocco → la scheda del salvato (`/mappa?salvato=UUID`). Esclusi i chiusi per sempre. Zero Google, zero AI, una lettura Supabase in più.
+- **Gemme senza i suggeriti:** i posti tenuti da «Comincia da questi 3» contano tra le gemme solo se provati (vista `scopritori_pubblici`, migrazione `20261210_gemme_senza_suggeriti.sql`, solo vista, **applicata in produzione**; stesso filtro in `loadMyGems`).
+- **Revisore separato:** **8,6 APPROVATA**, nessun grave. Minori applicati: nota visibile anche con il verdetto, sottotitolo corto, lettura con il client normale. Lasciati: a 390×844 la fila si vede scorrendo (sotto «Per te»); la striscia «I tuoi posti» resta come accesso a tutti i salvati e a «Stasera?».
+- **CEO chiude (prima sessione del 10/12):** 8 ricerche web (sotto-agente): COMPETITOR 10/12 (nessuna novità di dicembre; TheFork verso American Express), problema 51, PARTNER aggiornato, proposte 131 (fatta), 132 e 133 PRONTA. Ricerche Google vere: 0.
+- **Prossima sessione (in ordine):** (0) `scripts/admin/segnalazioni-aperte.mjs`, `scripts/admin/mapbox-uso.mjs`. (1) Proposta 133 «Non mi va più» sulle card vecchie di «Ti aspettano». (2) Proposta 132 «Ti aspettano» vicino a dove guardi.
+
 ## SESSIONE DI MERCOLEDÌ 9/12 (22:05) — CEO apre e chiude
 - **CEO apre:** nessun commento nuovo di Lorenzo; segnalazioni da decidere 0; Mapbox dicembre 720 su 45.000 (2%). Esito della #258 («Tienilo da parte»): **VALIDATA**. Credito Anthropic ancora a zero (chiave di prova: "credit balance is too low"): DA-FARE 00 resta APERTA.
 - **Dato di produzione (lettura, nessun nome):** dall'uscita della 129 nessun evento «da parte»; nell'ultima settimana 165 visite, 15 funzioni, 5 ricerche, l'ultima funzione il 7/12. Il traffico vero è quasi nullo: 129 e 130 si misurano con il gruppo di prova (PROBLEMI 50).
