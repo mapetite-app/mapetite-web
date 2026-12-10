@@ -25,13 +25,13 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Valore per l'utente:** il posto salvato a ottobre torna in vista quando serve. **Per il ristoratore:** chi l'aveva salvato torna a sceglierlo (domanda qualificata, non pubblicità).
 - **Sforzo:** S. **Costo Google/Haiku:** zero (verdetto dalla cache, una lettura Supabase in più). **Stato:** COSTRUITA.
 
-### 132. "Ti aspettano" vicino a dove guardi
+### 132. "Ti aspettano" vicino a dove guardi — COSTRUITA 10/12 alle 22:05 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 51: a Milano per lavoro, i Da provare di Roma non servono.
 - **Cosa fa:** se l'ultima mappa aperta è in una città, in «Ti aspettano» prima i posti di quella città (poi gli altri, sempre dal più vecchio); il sottotitolo dice «a Milano». Nessuna posizione chiesta.
 - **Da dove nasce:** Mapstr Plus avvisa vicino a un salvato, a pagamento (COMPETITOR 10/12); noi lo facciamo gratis e senza GPS.
 - **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
 
-### 133. "Non mi va più" su un Da provare vecchio
+### 133. "Non mi va più" su un Da provare vecchio — COSTRUITA 10/12 alle 22:05 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 51: dopo mesi un salvato non interessa più e sporca la lista.
 - **Cosa fa:** sulle card di «Ti aspettano» salvate da più di 2 mesi, «⋯ → Non mi va più» lo toglie dai Da provare (resta nei salvati con «Non fa per me», annullabile). È un segnale di gusto implicito per i consigli (VISIONE: comportamenti, non voti).
 - **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.

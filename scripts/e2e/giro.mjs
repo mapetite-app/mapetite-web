@@ -3938,7 +3938,40 @@ else {
         ok((await primo.getByTestId("home-aspetta-nota").textContent())?.includes("Brunch domenica") && /^📌Salvato \d+ mesi fa$/.test((await primo.getByTestId("home-aspetta-quando").textContent()) ?? ""), "home: «Ti aspettano» mostra la tua nota e «Salvato N mesi fa»");
         const largo = await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
         ok(largo, "home: «Ti aspettano» non allarga la pagina");
-        await sez.screenshot({ path: `${OUT}/00d-home-ti-aspettano.png` }); }
+        await sez.screenshot({ path: `${OUT}/00d-home-ti-aspettano.png` });
+        // Proposta 132 (10/12 sera): con la mappa su Milano prima i posti di Milano e il sottotitolo lo dice; su Roma
+        // prima quelli di Roma (sempre dal più vecchio), Caffè Milano in fondo.
+        ok((await sez.getAttribute("data-citta")) === "Milano" && (await sez.getByTestId("home-aspettano-sotto").textContent())?.includes("prima quelli a Milano"), "home: «Ti aspettano» con la mappa su Milano dice «prima quelli a Milano»");
+        await p.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 41.9, lng: 12.48, zoom: 13, t: Date.now() })));
+        await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
+        const sezR = p.getByTestId("home-aspettano");
+        await sezR.waitFor({ timeout: 4000 }).catch(() => {});
+        const nomiR = await sezR.getByTestId("home-aspetta").evaluateAll((els) => els.map((e) => e.querySelector("span span span")?.textContent ?? ""));
+        ok(nomiR.join("|") === "Forno Quattro|Enoteca Tre|Terrazza Uno|Caffè Milano" && (await sezR.getAttribute("data-citta")) === "Roma", `home: «Ti aspettano» con la mappa su Roma prima i posti di Roma, dal più vecchio (${nomiR.join("|")})`);
+        // Proposta 133 (10/12 sera): «⋯ → Non mi va più» sui salvati da più di 2 mesi; scrive «Non fa per me» al posto di
+        // «Da provare», la card sparisce, «Annulla» rimette i tag di prima.
+        const patch = [];
+        await p.route("**/rest/v1/saved_places**", (r) => { if (r.request().method() === "PATCH") { patch.push({ url: r.request().url(), body: r.request().postDataJSON() }); return r.fulfill({ status: 204, body: "" }); } return r.fallback(); });
+        const card = sezR.locator("div.relative", { hasText: "Caffè Milano" });
+        ok((await sezR.getByTestId("home-aspetta-menu").count()) === 4 && await card.getByTestId("home-aspetta-menu").isVisible(), "home: «⋯» sulle card di «Ti aspettano» salvate da più di 2 mesi");
+        { const sov = await card.evaluate((el) => { const m = el.querySelector("[data-testid=home-aspetta-menu]")?.getBoundingClientRect(); const n = el.querySelector("[data-testid=home-aspetta] span span span")?.getBoundingClientRect(); return !!m && !!n && n.right <= m.left + 14; });
+          ok(sov, "home: il «⋯» non copre il nome del posto"); }
+        await card.getByTestId("home-aspetta-menu").click();
+        const chiedi = sezR.getByTestId("home-aspetta-chiedi");
+        ok(await chiedi.isVisible() && (await chiedi.textContent())?.includes("Ti va ancora?") && await chiedi.getByTestId("home-aspetta-tienilo").isVisible(), "home: «⋯» chiede «Ti va ancora?» con «Non mi va più» e «Sì, tienilo»");
+        await sezR.screenshot({ path: `${OUT}/00e-home-non-mi-va.png` });
+        await chiedi.getByTestId("home-aspetta-non-mi-va").click();
+        await sezR.getByTestId("home-aspetta-avviso").waitFor({ timeout: 4000 }).catch(() => {});
+        const tolto = patch[0];
+        ok(JSON.stringify(tolto?.body?.tags) === '["Non fa per me"]' && tolto.url.includes("place_id=eq.00000000-0000-4000-8000-000000000105") && (await sezR.getByTestId("home-aspetta").filter({ hasText: "Caffè Milano" }).count()) === 0 && (await sezR.getByTestId("home-aspetta-avviso").textContent())?.includes("Caffè Milano non è più da provare"), `home: «Non mi va più» toglie Caffè Milano dai Da provare (tag ${JSON.stringify(tolto?.body?.tags)})`);
+        await sezR.screenshot({ path: `${OUT}/00f-home-non-mi-va-avviso.png` });
+        await sezR.getByTestId("home-aspetta-annulla").click();
+        await sezR.getByTestId("home-aspetta-avviso").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+        ok(JSON.stringify(patch[1]?.body?.tags) === '["Da provare"]' && (await sezR.getByTestId("home-aspetta").filter({ hasText: "Caffè Milano" }).count()) === 1, "home: «Annulla» rimette Caffè Milano tra i Da provare");
+        await p.unroute("**/rest/v1/saved_places**");
+        await p.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 45.464, lng: 9.19, zoom: 13, t: Date.now() }))); }
+      { const tl = await import(new URL("../../src/lib/tags.ts", import.meta.url).href);
+        ok(!tl.isWanted(["Non fa per me"]) && tl.isWanted(["Da provare"]) && tl.isWanted(null) && !tl.isWanted(["Già visitato"]), "Non mi va più: un 👎 senza visita non conta più tra i Da provare"); }
       await p.evaluate(() => { try { const k = "mapetite.beta"; localStorage.setItem(k, (localStorage.getItem(k) ?? "").split(",").filter((f) => f !== "copertine" && f !== "home-salvati").join(",")); } catch { /* niente */ } });
       await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
       // Dal profilo, "Salvati" nella barra in basso apre la mappa sui salvati ed è accesa
