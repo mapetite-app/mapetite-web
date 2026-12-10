@@ -2137,6 +2137,11 @@ export default function MapView({
       }
       const base = currentTags.filter((t) => t !== pair[0] && t !== pair[1]);
       let tags = currentTags.includes(status) ? base : [...base, status];
+      // Revisore 10/12 sera: il 👎 di «Non mi va più» (senza visita) non è un giudizio sulla visita: segnando «Ci sono
+      // stato» si toglie, e «Com'era?» parte vuoto.
+      if (status === VISIT_DONE && !currentTags.includes(VISIT_DONE) && currentTags.includes(OPINION_DISLIKE)) {
+        tags = tags.filter((t) => t !== OPINION_DISLIKE);
+      }
       // "Com'era?" (👍/👎) vale solo con "Ci sono stato" e si cambia solo da lì: se la visita
       // non è più segnata, l'opinione resterebbe nascosta e un 👎 toglierebbe il locale da
       // "Stasera" per sempre. Quindi va via insieme alla visita.

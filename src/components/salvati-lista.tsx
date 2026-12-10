@@ -281,7 +281,7 @@ const Riga = memo(function Riga({ p, primo, foto, fonte, verdict, origin, daMese
               )}
               {/* Revisore 3/11: con "Preferiti" il 👎 va in fondo; il chip dice perché. */}
               {!liked && p.tags?.includes(OPINION_DISLIKE) && (
-                <span data-testid="salvato-non-piaciuto" className={`${chip} bg-[#f0f2f2] text-[#6b7075]`}>{tagLabel(OPINION_DISLIKE)}</span>
+                <span data-testid="salvato-non-piaciuto" className={`${chip} bg-[#f0f2f2] text-[#6b7075]`}>{statoSalvato(p.tags) === "scartato" ? "👎 Non mi va più" : tagLabel(OPINION_DISLIKE)}</span>
               )}
               {fonte && (
                 <span data-testid="salvato-provenienza" className={`${chip} bg-[#eef1f1] font-medium text-[#33373d]`}>
@@ -588,7 +588,7 @@ export default function SalvatiLista({
     // "Da più tempo" (revisore 5/11, al posto della riga "Aspettano da mesi"): prima i Da provare dal più
     // vecchio, poi i già visitati; come gli ordinamenti di Places, Mapstr e Google Maps. Solo la data di salvataggio.
     if (sort === "attesa") {
-      const fatto = (p: Place) => (p.tags?.includes(DONE) ? 1 : 0);
+      const fatto = (p: Place) => (statoSalvato(p.tags) === "provare" ? 0 : 1);
       return [...shown].sort((a, b) => chiuso(a) - chiuso(b) || fatto(a) - fatto(b));
     }
     if (sort === "preferiti") {

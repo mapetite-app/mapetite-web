@@ -3964,12 +3964,13 @@ else {
         ok(await chiedi.isVisible() && (await chiedi.textContent())?.includes("Ti va ancora?") && await chiedi.getByTestId("home-aspetta-tienilo").isVisible(), "home: «⋯» chiede «Ti va ancora?» con «Non mi va più» e «Sì, tienilo»");
         await sezR.screenshot({ path: `${OUT}/00e-home-non-mi-va.png` });
         await chiedi.getByTestId("home-aspetta-non-mi-va").click();
-        await sezR.getByTestId("home-aspetta-avviso").waitFor({ timeout: 4000 }).catch(() => {});
+        await p.getByTestId("home-aspetta-avviso").waitFor({ timeout: 4000 }).catch(() => {});
         const tolto = patch[0];
-        ok(JSON.stringify(tolto?.body?.tags) === '["Non fa per me"]' && tolto.url.includes("place_id=eq.00000000-0000-4000-8000-000000000105") && (await sezR.getByTestId("home-aspetta").filter({ hasText: "Caffè Milano" }).count()) === 0 && (await sezR.getByTestId("home-aspetta-avviso").textContent())?.includes("Caffè Milano non è più da provare"), `home: «Non mi va più» toglie Caffè Milano dai Da provare (tag ${JSON.stringify(tolto?.body?.tags)})`);
-        await sezR.screenshot({ path: `${OUT}/00f-home-non-mi-va-avviso.png` });
-        await sezR.getByTestId("home-aspetta-annulla").click();
-        await sezR.getByTestId("home-aspetta-avviso").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
+        ok(JSON.stringify(tolto?.body?.tags) === '["Non fa per me"]' && tolto.url.includes("place_id=eq.00000000-0000-4000-8000-000000000105") && (await sezR.getByTestId("home-aspetta").filter({ hasText: "Caffè Milano" }).count()) === 0 && (await p.getByTestId("home-aspetta-avviso").textContent())?.includes("Caffè Milano non è più da provare"), `home: «Non mi va più» toglie Caffè Milano dai Da provare (tag ${JSON.stringify(tolto?.body?.tags)})`);
+        await p.screenshot({ path: `${OUT}/00f-home-non-mi-va-avviso.png` });
+        ok(await p.getByTestId("home-aspetta-avviso").evaluate((el) => getComputedStyle(el).position === "fixed"), "home: l'avviso di «Non mi va più» sta in basso, fisso (la pagina non salta)");
+        await p.getByTestId("home-aspetta-annulla").click();
+        await p.getByTestId("home-aspetta-avviso").waitFor({ state: "detached", timeout: 4000 }).catch(() => {});
         ok(JSON.stringify(patch[1]?.body?.tags) === '["Da provare"]' && (await sezR.getByTestId("home-aspetta").filter({ hasText: "Caffè Milano" }).count()) === 1, "home: «Annulla» rimette Caffè Milano tra i Da provare");
         await p.unroute("**/rest/v1/saved_places**");
         await p.evaluate(() => localStorage.setItem("mapetite.vista", JSON.stringify({ lat: 45.464, lng: 9.19, zoom: 13, t: Date.now() }))); }

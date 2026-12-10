@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 import { getCategoryEmoji } from "@/lib/emoji";
 import { categoryLabel } from "@/lib/category-label";
@@ -21,7 +22,7 @@ import { MIN_ASPETTANO, ordinaPerCitta, salvatoDa, tagsNonMiVa, vecchioAbbastanz
 const SERIF = "font-[family-name:var(--font-newsreader)]";
 const noop = () => () => {};
 
-type Tolto = { posto: Aspetta; stato: "ok" | "errore" };
+type Tolto = { posto: Aspetta; stato: "ok" | "errore" | "annulla-errore" };
 
 async function scriviTags(userId: string, placeId: string, tags: string[]): Promise<boolean> {
   const client = await browserClient().catch(() => null);
@@ -92,27 +93,32 @@ export default function HomeAspettano({ posti, adesso, userId }: { posti: Aspett
       setTolti((s) => { const n = new Set(s); n.delete(p.id); return n; });
       setAvviso(null);
       router.refresh();
+    } else {
+      // Terzo revisore 10/12: se «Annulla» non riesce, lo si dice e si può riprovare.
+      setAvviso({ posto: p, stato: "annulla-errore" });
     }
     blocco.current = false;
     setOccupato(false);
   };
 
-  const avvisoEl = avviso && (
-    <p role="status" data-testid="home-aspetta-avviso" className="mt-2 flex min-h-11 items-center gap-2 rounded-card bg-surface px-3 text-[13px] font-sans text-text">
+  // Terzo revisore 10/12: l'avviso in basso, sopra la barra (come «Salva da un amico»), così la pagina non salta.
+  const avvisoEl = avviso && typeof document !== "undefined" && createPortal(
+    <p role="status" data-testid="home-aspetta-avviso" className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center gap-2 rounded-card bg-[#1c1c1e] py-2 pl-4 pr-2 text-sm font-sans text-white shadow-card">
       <span className="min-w-0 flex-1 truncate">
-        {avviso.stato === "ok" ? <>👎 <span className="font-semibold">{avviso.posto.name}</span> non è più da provare</> : "Non sono riuscito a toglierlo: riprova."}
+        {avviso.stato === "ok" ? <>👎 <span className="font-semibold">{avviso.posto.name}</span> non è più da provare</> : avviso.stato === "errore" ? "Non sono riuscito a toglierlo: riprova." : "Non sono riuscito ad annullare: riprova."}
       </span>
-      {avviso.stato === "ok" ? (
+      {avviso.stato !== "errore" ? (
         // Il bottone che hai toccato è sparito: il focus va su «Annulla».
-        <button type="button" autoFocus data-testid="home-aspetta-annulla" disabled={occupato} onClick={() => void annulla()} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand disabled:opacity-60">
+        <button type="button" autoFocus data-testid="home-aspetta-annulla" disabled={occupato} onClick={() => void annulla()} className="min-h-11 shrink-0 rounded-pill px-3 font-display font-semibold text-accent disabled:opacity-60">
           Annulla
         </button>
       ) : (
-        <button type="button" autoFocus onClick={() => setAvviso(null)} className="min-h-11 shrink-0 px-1 font-display font-semibold text-brand">
+        <button type="button" autoFocus onClick={() => setAvviso(null)} className="min-h-11 shrink-0 rounded-pill px-3 font-display font-semibold text-accent">
           OK
         </button>
       )}
-    </p>
+    </p>,
+    document.body,
   );
 
   return (
