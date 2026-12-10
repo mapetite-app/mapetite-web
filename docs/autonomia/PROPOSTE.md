@@ -16,6 +16,26 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 10/12/2026 (giovedì, sessione delle 03:05 — tema: ritrovare i posti salvati nel momento in cui si decide)
+
+### 131. "Ti aspettano": in home i tuoi Da provare veri, prima i più vecchi — COSTRUITA 10/12 alle 03:05 (esito del revisore nel BACKLOG)
+- **Problema:** `PROBLEMI.md`, 51.
+- **Cosa fa:** in home, sopra «I tuoi posti · N / Stasera?», una fila con i Da provare (massimo 8, solo da 2 in su), il salvato da più tempo prima: emoji, nome, tipo · quartiere, verdetto Mapetite (o la tua nota), «📌 Salvato 2 mesi fa». Tocco → la scheda del salvato sulla mappa, con Prenota e Chiama.
+- **Da dove nasce:** Places, Mapstr, Corner e Beli mostrano i salvati in una lista o su una mappa, i più recenti prima: quelli vecchi spariscono (COMPETITOR 10/12). Noi li rimettiamo davanti, dove si decide.
+- **Valore per l'utente:** il posto salvato a ottobre torna in vista quando serve. **Per il ristoratore:** chi l'aveva salvato torna a sceglierlo (domanda qualificata, non pubblicità).
+- **Sforzo:** S. **Costo Google/Haiku:** zero (verdetto dalla cache, una lettura Supabase in più). **Stato:** COSTRUITA.
+
+### 132. "Ti aspettano" vicino a dove guardi
+- **Problema:** `PROBLEMI.md`, 51: a Milano per lavoro, i Da provare di Roma non servono.
+- **Cosa fa:** se l'ultima mappa aperta è in una città, in «Ti aspettano» prima i posti di quella città (poi gli altri, sempre dal più vecchio); il sottotitolo dice «a Milano». Nessuna posizione chiesta.
+- **Da dove nasce:** Mapstr Plus avvisa vicino a un salvato, a pagamento (COMPETITOR 10/12); noi lo facciamo gratis e senza GPS.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+
+### 133. "Non mi va più" su un Da provare vecchio
+- **Problema:** `PROBLEMI.md`, 51: dopo mesi un salvato non interessa più e sporca la lista.
+- **Cosa fa:** sulle card di «Ti aspettano» salvate da più di 2 mesi, «⋯ → Non mi va più» lo toglie dai Da provare (resta nei salvati con «Non fa per me», annullabile). È un segnale di gusto implicito per i consigli (VISIONE: comportamenti, non voti).
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+
 ## 9/12/2026 (mercoledì, sessione delle 03:05 — tema: chi arriva per la prima volta trova subito posti veri e li salva)
 
 ### 129. "Tienilo da parte": salvare senza account, e i posti passano nella mappa quando ti registri — COSTRUITA 9/12 alle 03:05 (7 giorni invece di 30; esito dei revisori nel BACKLOG)
