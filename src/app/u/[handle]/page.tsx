@@ -10,7 +10,8 @@ import ProfiloIndietro from "@/components/profilo-indietro";
 import SocialInArrivo from "@/components/social-in-arrivo";
 import ProfiloPosti from "@/components/profilo-posti";
 import { OPINION_DISLIKE } from "@/lib/tags";
-import { MAX_POSTI_PROFILO, loadProfilePage, loadScopritori, loadVerdetti, myPlaceIds, myTagsFor } from "@/lib/social";
+import CiTorna from "@/components/ci-torna";
+import { MAX_POSTI_PROFILO, loadProfilePage, loadRitorni, loadScopritori, loadVerdetti, myPlaceIds, myTagsFor } from "@/lib/social";
 import NoiDue from "@/components/noi-due";
 import IdeeRegalo from "@/components/idee-regalo";
 import { ScopritoreBadge } from "@/components/scopritore";
@@ -107,10 +108,11 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
   const want = places.filter((p) => !p.tags?.includes("Già visitato")); // salvato e non ancora visitato = da provare
   // Classifica (piano 4.3): i primi 3 di ogni città aprono "Gli è piaciuto"; nascosta senza la migrazione.
   // Scopritori (5.6): badge "💎 Scopritore" solo se ha gemme e la migrazione è applicata.
-  const [ranks, scopritori, mine] = await Promise.all([
+  const [ranks, scopritori, mine, ritorni] = await Promise.all([
     loadPublicRanks(profile.id),
     loadScopritori([profile.id]),
     viewer && !isMe ? myPlaceIds(viewer) : Promise.resolve(new Set<string>()),
+    loadRitorni([profile.id], 5), // «Ci torna» (proposta 134)
   ]);
   // "Voi due" (proposta 110): solo per chi guarda con l'accesso il profilo di un altro, dai tag dei miei salvati in comune.
   const inComune = places.filter((p) => mine.has(p.place_id)).map((p) => p.place_id);
@@ -216,6 +218,8 @@ export default async function ProfiloPubblicoPage({ params }: Props) {
       </header>
 
       <NoiDue nome={name.split(/\s+/)[0]} posti={insieme.map((p) => ({ place_id: p.place_id, name: p.name, category: p.category, address: p.address, lat: p.lat, lng: p.lng, motivo: p.motivo }))} />
+
+      <CiTorna nome={name.split(/\s+/)[0]} isMe={isMe} posti={ritorni.map((r) => ({ place_id: r.place_id, name: r.name, category: r.category, address: r.address, visite: r.visite }))} />
 
       {places.length === 0 ? (
         <p data-testid="profilo-vuoto" className="mx-4 mt-6 rounded-card border border-border bg-surface p-5 text-center text-sm font-sans text-text-muted">

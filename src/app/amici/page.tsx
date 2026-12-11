@@ -8,7 +8,7 @@ import Avatar from "@/components/avatar";
 import AmiciIntanto from "./amici-intanto";
 import { loadMySaved } from "@/lib/raccolte-server";
 import { PostoCard } from "@/components/posto-persona";
-import { gustiConPersone, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mieiTagPerPosto, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
+import { gustiConPersone, loadRitorni, loadAmici, loadCreatorLists, loadFeed, loadMiePersone, loadMyGems, loadMySocial, loadScopritori, loadVerdetti, mieiTagPerPosto, mioInvito, myPlaceIds, viewerId } from "@/lib/social";
 import NovitaAmici, { righeInNovita, trovaNovita } from "./novita";
 import { RISPONDENTE_COOKIE, domandeDeiSeguiti, mieDomande } from "@/lib/chiedi-amici-server";
 import { RISPONDENTE_RE } from "@/lib/chiedi-amici";
@@ -106,8 +106,10 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
   const senzaNome = !!mioSocial && !("stato" in mioSocial) && !mioSocial.display_name?.trim();
   // Scopritori (5.6): null senza la migrazione 20261016_scopritori → la sezione non compare.
   // Miei posti (4/12, Salva in un tocco dal feed): "✓ Già tuo" al posto del tasto.
+  // «Ci tornano» (proposta 134, 11/12): i posti dove chi segui è tornato 2 volte o più, prima di «Attività».
+  const ritorni = seguo.length > 0 && feed.stato !== "in-arrivo" ? await loadRitorni(seguo, 8) : [];
   const [scopritori, mieGemme, verdettiTutti, miei] = seguo.length > 0 && feed.stato !== "in-arrivo"
-    ? await Promise.all([loadScopritori(seguo), loadMyGems(viewer), loadVerdetti(feed.attivita.map((s) => s.place_id)), feed.attivita.length > 0 ? myPlaceIds(viewer) : Promise.resolve(new Set<string>())])
+    ? await Promise.all([loadScopritori(seguo), loadMyGems(viewer), loadVerdetti([...feed.attivita, ...ritorni].map((s) => s.place_id)), feed.attivita.length + ritorni.length > 0 ? myPlaceIds(viewer) : Promise.resolve(new Set<string>())])
     : [null, null, {} as Record<string, string>, new Set<string>()];
   // Proposta 91: con la riga "celiaco" accesa su questo telefono i verdetti che parlano di glutine non si mostrano.
   const verdetti: Record<string, string> = optInServer("celiaco", null, (await cookies()).get("mapetite.beta")?.value) ? Object.fromEntries(Object.entries(verdettiTutti).map(([k, v]) => [k, testoSulGlutine(v)]).filter((e): e is [string, string] => e[1] != null)) : verdettiTutti;
@@ -204,6 +206,28 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
           )}
 
           {scopritori && <ScopritoriAmici amici={scopritori} mie={mieGemme} viewer={viewer} />}
+
+          {/* «Ci tornano» (proposta 134): il posto fisso di un amico vale più di dieci reel. Una card per posto e
+              persona, «＋ Salva» in un tocco come in Attività. Nessun ritorno: niente sezione. */}
+          {ritorni.length > 0 && (
+            <section className="mt-6" aria-labelledby="ci-tornano-titolo" data-testid="amici-ci-tornano">
+              <h2 id="ci-tornano-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">Ci tornano</h2>
+              <p className="mt-1 text-[13px] font-sans text-text-muted">I posti dove i tuoi amici tornano più volte.</p>
+              <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
+                {ritorni.map((r) => {
+                  const chi = personName(r).split(/\s+/)[0];
+                  return (
+                    <div key={`${r.user_id}-${r.place_id}`} data-testid="ci-tornano-card" className="flex w-[78%] max-w-[280px] shrink-0 snap-start flex-col">
+                      <div className="relative flex-1">
+                        <PostoCard spot={r} di={chi} ritorni={r.visite} verdict={verdetti[r.place_id] ?? null} pieno={miei.has(r.place_id) ? "pillola" : "tondo"} />
+                        <SalvaDaAmico userId={viewer} placeId={r.place_id} nome={r.name} chi={chi} giaMio={miei.has(r.place_id)} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {/* Revisore 15/11: con la pagina vuota sotto c'è solo l'invito, niente intestazione "Attività". */}
           <section className="mt-6" aria-labelledby={vuota ? undefined : "attivita-titolo"} aria-label={vuota ? "Invita un amico" : undefined}>

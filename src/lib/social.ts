@@ -35,6 +35,7 @@ export type PublicSaved = {
   address: string | null;
   lat: number | null;
   lng: number | null;
+  visite?: number; // proposta 134: solo da loadRitorni (2+ e con «Mostra i posti dove torno» acceso), altrimenti assente
 };
 
 export type MySocial = {
@@ -195,6 +196,26 @@ export const loadProfilePage = cache(async (rawHandle: string): Promise<ProfileP
   const creator = (await loadCreators([profile.id]))[0] ?? null;
   return { stato: "ok", profile, places, iFollow, isMe: viewer === profile.id, viewer, creator };
 });
+
+// ── «Ci torna» (proposta 134, 11/12) ────────────────────────────────────────
+// I posti dove queste persone sono tornate 2 volte o più, dalla vista pubblica (colonna visite della migrazione
+// 20261211b_ci_torna: 0 se spento in Impostazioni, se non provato o se meno di 2). Prima chi ci è tornato di più,
+// a parità il salvato più recente. Senza la migrazione la lettura fallisce e la sezione non c'è.
+export type Ritorno = PublicSaved & { visite: number };
+export async function loadRitorni(userIds: string[], max = 12): Promise<Ritorno[]> {
+  if (userIds.length === 0) return [];
+  const f = await fake();
+  if (f === "in-arrivo") return [];
+  const ordina = (xs: Ritorno[]) => xs.sort((a, b) => b.visite - a.visite || b.created_at.localeCompare(a.created_at)).slice(0, max);
+  if (f) return ordina((f.salvati ?? []).filter((x): x is Ritorno => userIds.includes(x.user_id) && (x.visite ?? 0) >= 2).map((x) => ({ ...x })));
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("salvati_pubblici").select(`${SAVED_COLUMNS}, visite`).in("user_id", userIds.slice(0, 100)).gte("visite", 2).order("visite", { ascending: false }).order("created_at", { ascending: false }).limit(max * 3);
+  if (error) {
+    console.error(`[social] ritorni: ${error.code ?? ""} ${error.message} (migrazione 20261211b_ci_torna non applicata?)`);
+    return [];
+  }
+  return ordina(((data ?? []) as Ritorno[]).filter((x) => !(x.tags ?? []).includes(OPINION_DISLIKE)));
+}
 
 // ── Feed di /amici ───────────────────────────────────────────────────────────
 export type FeedPage = InArrivo | { stato: "ok"; seguiti: PublicProfile[]; attivita: PublicSaved[]; mio: MySocial | null };

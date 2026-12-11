@@ -2985,7 +2985,7 @@ else {
   // Buoni pasto (PROPOSTE.md 19/10): la riga in scheda solo con almeno 2 risposte concordi; risposta nel diario.
   let buoniScritti = [];
   await p.route("**/rest/v1/rpc/buoni_pasto_conteggio**", (r) => r.fulfill({ json: [{ si: 3, no: 1 }] }));
-  await p.route("**/api/places/visite**", (r) => r.fulfill({ json: { persone: 6, piaciuto: 5 } }));
+  await p.route("**/api/places/visite**", (r) => r.fulfill({ json: { persone: 6, piaciuto: 5, tornati: 4 } }));
   await p.route("**/rest/v1/buoni_pasto**", (r) => {
     if (r.request().method() === "POST") { buoniScritti.push(r.request().postDataJSON()); return r.fulfill({ status: 201, body: "" }); }
     if (r.request().method() === "DELETE") { buoniScritti.push("tolta"); return r.fulfill({ status: 204, body: "" }); }
@@ -3013,7 +3013,9 @@ else {
     // Revisore 17/11: voti e spesa nella stessa pillola, un solo "chi c'è stato".
     ok((await p.getByTestId("segnali-scheda").getByTestId("spesa-vissuta").count()) === 1 && (seg.match(/chi c'è stato/g) ?? []).length === 1, "spesa a testa: tra i segnali della scheda, un solo 'chi c'è stato'"); }
   { const t = await p.getByTestId("visite-mapetite").waitFor({ timeout: 6000 }).then(async () => (await p.getByTestId("visite-mapetite").textContent()) ?? "", () => "(assente)");
-    ok(t.replace(/\s+/g, " ").includes("👍 5 su 6 · 15–30 € a testa · chi c'è stato"), `scheda: chi ci è stato su Mapetite, com'era e quanto ha speso, in una pillola (${t})`); }
+    ok(t.replace(/\s+/g, " ").includes("👍 5 su 6 · 15–30 € a testa · chi c'è stato"), `scheda: chi ci è stato su Mapetite, com'era e quanto ha speso, in una pillola (${t})`);
+    // Proposta 135 «Ci tornano» (11/12): sopra la soglia (3 persone, la decide il server) la stessa pillola lo dice.
+    ok(t.replace(/\s+/g, " ").includes("chi c'è stato · ↻ 4 ci sono tornati"), `scheda: «· ↻ 4 ci sono tornati» nella pillola di chi c'è stato (${t})`); }
   await p.getByTestId("stato-salvato").getByRole("button", { name: "✓ Ci sono stato" }).click();
   // Diario (4.4): dopo "Ci sono stato" si apre il foglio "Com'è andata?", saltabile
   await p.getByTestId("diario-foglio").waitFor({ timeout: 5000 }).catch(() => {});
@@ -6209,6 +6211,33 @@ else {
       ok(!percheA.some((t) => t.includes("Tra i tuoi gusti")) && amata === '["Alta Cucina Tre","Pizzeria Zero","Trattoria Uno"]', `home: 'Scoperti' con un tipo amato ma scartato due volte non dice «Tra i tuoi gusti» (${amata} ${JSON.stringify(percheA)})`);
       await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria"], scoperta: "chicche", su: ["trattoria"], v: 2 })), url: BASE }]);
       await soctx.clearCookies({ name: "e2e_scartati" }); }
+    // Proposta 135 «↻ Ci tornano» (11/12): la pillola compare con almeno 2 posti dove sono tornate 3+ persone; accesa
+    // tiene solo quelli, nello stesso ordine (anche uno fuori dagli 8), e il numero non sposta niente.
+    { const bar = (n, nome, rating, tornati) => ({ ...c(`R${n}`, nome, "bar", 41.9, 12.47, rating, 2), tornati });
+      const nomiB = ["Uno", "Due", "Tre", "Quattro", "Cinque", "Sei", "Sette", "Otto", "Nove"];
+      // Bar Tre: 3 tornati (tra gli 8); Bar Cinque: 2 (sotto soglia); Bar Nove: 7 (fuori dagli 8, voto più basso).
+      const lista = nomiB.map((x, i) => bar(i, `Bar ${x}`, 4.9 - i * 0.1, x === "Tre" ? 3 : x === "Cinque" ? 2 : x === "Nove" ? 7 : 0));
+      await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify(lista)), url: BASE }]);
+      await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      const sc3 = sp.getByTestId("home-scoperti");
+      const nomiC = async () => JSON.stringify(await sc3.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent)));
+      const prima = await nomiC();
+      const pill = sc3.getByTestId("scoperti-ci-tornano");
+      const etichette = await sc3.getByTestId("home-scoperto-tornati").allTextContents();
+      ok(await pill.isVisible() && (await pill.getAttribute("aria-pressed")) === "false" && prima === JSON.stringify(nomiB.slice(0, 8).map((x) => `Bar ${x}`)) && JSON.stringify(etichette) === '["↻ 3 ci sono tornati"]',
+        `home: «↻ Ci tornano» in Scoperti, fila normale con gli 8 di sempre e l'etichetta solo sopra 3 persone (${prima} ${JSON.stringify(etichette)})`);
+      await pill.click();
+      const dopo = await nomiC();
+      ok((await pill.getAttribute("aria-pressed")) === "true" && dopo === '["Bar Tre","Bar Nove"]', `home: «↻ Ci tornano» acceso tiene solo i posti dove sono tornate 3+ persone, nello stesso ordine (${dopo})`);
+      await sc3.scrollIntoViewIfNeeded();
+      await sp.screenshot({ path: `${OUT}/home-scoperti-ci-tornano.png`, caret: "initial" });
+      await pill.click();
+      ok((await nomiC()) === prima, "home: «↻ Ci tornano» spento torna la fila di prima");
+      // Un posto solo sopra soglia: niente pillola (una pillola che filtra a una card sembra un errore).
+      await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify(lista.map((x) => (x.name === "Bar Nove" ? { ...x, tornati: 1 } : x)))), url: BASE }]);
+      await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      ok((await sp.getByTestId("scoperti-ci-tornano").count()) === 0 && (await sp.getByTestId("home-scoperto-tornati").count()) === 1, "home: con un solo posto sopra la soglia niente pillola «Ci tornano» (l'etichetta resta)");
+      await soctx.addCookies([{ name: "e2e_scoperti", value: encodeURIComponent(JSON.stringify([c("A", "Pizzeria Zero", "pizza_restaurant", 41.89, 12.47, 4.3, 2), c("B", "Trattoria Uno", "restaurant", 41.9, 12.48, 4.3, 2), c("E", "Bar Di Uno Solo", "bar", 41.9, 12.47, 4.9, 1), c("C", "Alta Cucina Tre", "fine_dining_restaurant", 41.9, 12.49, 4.7, 3), c("D", "Osteria Milano", "restaurant", 45.46, 9.19, 4.9, 5)])), url: BASE }]); }
     // Classifiche per i tuoi gusti (6/12, Blocco 2): prima quelle dei tuoi gusti, con «✦ Per i tuoi gusti»; un gusto a ogni ora.
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria", "lounge", "speakeasy"], su: [], v: 2 })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
@@ -6261,6 +6290,29 @@ else {
     await sp.keyboard.press("Escape"); }
   await soctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "tester@example.com", saved: [], reviews: [] })), url: BASE }]);
   await soctx.clearCookies({ name: "e2e_gusto" });
+
+  // Proposta 134 «Ci torna» (11/12): Giulia è tornata 3 volte alla Trattoria del Vicolo → sul suo profilo «Giulia ci
+  // torna · ↻ 3 volte» e in Amici la sezione «Ci tornano» con «＋ Salva»; senza ritorni nessuna delle due.
+  { await setSocial(soctx, { ...social, salvati: social.salvati.map((x) => (x.place_id === LOC_SOC ? { ...x, visite: 3 } : x)) });
+    await sp.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+    const ct = sp.getByTestId("ci-torna");
+    const righe = await ct.getByTestId("ci-torna-posto").allTextContents();
+    ok(await ct.isVisible() && ((await ct.textContent()) ?? "").includes("Giulia ci torna") && righe.length === 1 && righe[0].includes("Trattoria del Vicolo") && righe[0].includes("↻ 3 volte") && (await ct.getByTestId("ci-torna-posto").getAttribute("href")) === `/locali/${LOC_SOC}`,
+      `profilo pubblico: «Giulia ci torna» con i posti dove è tornata 2+ volte (${JSON.stringify(righe)})`);
+    await ct.scrollIntoViewIfNeeded();
+    await sp.screenshot({ path: `${OUT}/profilo-ci-torna.png`, caret: "initial" });
+    await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    const sez = sp.getByTestId("amici-ci-tornano");
+    const card = ((await sez.getByTestId("ci-tornano-card").first().textContent()) ?? "").replace(/\s+/g, " ");
+    ok(await sez.isVisible() && (await sez.getByTestId("ci-tornano-card").count()) === 1 && card.includes("Trattoria del Vicolo") && card.includes("di Giulia") && card.includes("↻ Ci torna · 3 volte") && (await sez.locator("[data-testid^=salva-amico]").count()) >= 1,
+      `amici: «Ci tornano» con la card del posto dove torna Giulia e «＋ Salva» (${card})`);
+    await sez.scrollIntoViewIfNeeded();
+    await sp.screenshot({ path: `${OUT}/amici-ci-tornano.png`, caret: "initial" });
+    await setSocial(soctx, social);
+    await sp.goto(`${BASE}/amici`, { waitUntil: "networkidle" });
+    const vuotaA = (await sp.getByTestId("amici-ci-tornano").count()) === 0;
+    await sp.goto(`${BASE}/u/giulia.rm`, { waitUntil: "networkidle" });
+    ok(vuotaA && (await sp.getByTestId("ci-torna").count()) === 0, "profilo pubblico e Amici: senza ritorni niente «Ci torna» né «Ci tornano»"); }
 
   // Profilo pubblico da chi non ha l'account (link condiviso).
   await setSocial(soctx, social);
