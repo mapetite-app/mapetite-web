@@ -18,7 +18,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 11/12/2026 (venerdì, CEO che chiude — tema: chi ci torna davvero, contro il posto di moda)
 
-### 134. "Ci torna": i posti fissi di una persona sul suo profilo e nel feed degli amici
+### 134. "Ci torna": i posti fissi di una persona sul suo profilo e nel feed degli amici — COSTRUITA 11/12 alle 22:05 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 52: dal reel non si capisce se un posto è buono o solo di moda; il consiglio più affidabile è il posto dove un amico **torna**.
 - **Cosa fa:** sul profilo pubblico di una persona, sopra i suoi salvati, una fila «Ci torna» con i posti segnati «Ci sono stato» 2 volte o più («↻ 3 volte»), gli stessi di «I tuoi posti fissi» che oggi vede solo lei. Nel feed di Amici, una card quando un amico ci torna per la seconda volta («Giulia ci è tornata: ↻ 2ª volta»), con «＋ Salva». Esclusi «Solo per me», raccolte private e profili non pubblici; in Impostazioni un interruttore «Mostra i posti dove torno» (acceso di default solo per i profili già pubblici).
 - **Da dove nasce:** Mapstr conta le visite ripetute solo per te; Corner mostra dove sono stati gli amici, Beli i loro voti (COMPETITOR 11/12). Nessuno mostra **dove un amico torna**, che è il segnale più forte contro il posto di moda.
@@ -26,7 +26,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Sforzo:** S/M (una vista Supabase come `scopritori_pubblici`, una fila nel profilo pubblico che riusa `posti-fissi`, un tipo di evento nel feed). **Costo Google/Haiku:** zero (dati nostri, nessuna chiamata nuova).
 - **Stato proposto:** PRONTA.
 
-### 135. "Ci tornano": in «Scoperti su Mapetite» e sulla scheda, i posti dove più persone sono tornate
+### 135. "Ci tornano": in «Scoperti su Mapetite» e sulla scheda, i posti dove più persone sono tornate — COSTRUITA 11/12 alle 22:05 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 52.
 - **Cosa fa:** in «Scoperti su Mapetite», una pillola «↻ Ci tornano» che tiene solo i posti dove almeno 3 persone diverse hanno segnato «Ci sono stato» 2 volte o più; sulla scheda, nella pillola già esistente «chi c'è stato» (👍 4 su 5), un'aggiunta «· ↻ 3 ci sono tornati» con le stesse soglie. È un filtro e un'etichetta, **non** un ordine: il numero non sposta nessun posto in alto, e sotto le soglie non compare niente (nessun "0").
 - **Da dove nasce:** Google, Beli e TheFork ordinano o premiano per numero di voti e recensioni (la trappola di VISIONE); nessuno usa il ritorno come segnale. Noi lo leggiamo dai comportamenti (VISIONE: "dove torni"), già nel database.
