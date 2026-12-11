@@ -240,3 +240,6 @@ Le proposte 100–102 non richiedono partner. I locali milanesi citati per il Dr
 
 ## Nota del 4/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
 Corner ora integra prenotazioni ed eventi nei piani con gli amici ([DNYUZ](https://dnyuz.com/?p=225468)): conferma che il passo dopo per noi è TheFork/Quandoo con disponibilità vera, già in `DA-FARE-LORENZO.md` (10). Nessuna bozza nuova.
+
+## Nota dell'11/12 (CEO che chiude) — nessun partner nuovo, nessun contatto
+Le proposte 134 e 135 usano solo dati nostri: nessun partner serve. Su TheFork un profilo non ufficiale dà per chiuso a novembre l'acquisto di American Express e condizioni d'uso aggiornate il 1/12 ([yespress](https://yespress.io/thefork.md)): non confermato, la bozza TheFork resta ultima in ordine.
