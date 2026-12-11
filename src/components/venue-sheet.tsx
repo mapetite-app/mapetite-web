@@ -1,6 +1,6 @@
 "use client";
 
-import { tagLabel, isStateTag } from "@/lib/tags";
+import { tagLabel, isStateTag, statoSalvato } from "@/lib/tags";
 import { Lock, X, Quote, Navigation, Globe, Phone, Check, Share, Share2, Footprints, CalendarCheck, Ellipsis, UsersRound, Store, ExternalLink, MapPin, Clock, Pencil, BadgeCheck, ChevronRight, Sparkles, Gift } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SchedaVisitaContext, type SchedaVisita } from "@/components/scheda-visita";
@@ -683,9 +683,17 @@ export default function VenueSheet({
             <span className="min-w-0 truncate">Te l&apos;ha consigliato <span className="font-display font-semibold text-brand">{consigliatoDa}</span></span>
           </p>
         )}
+        {/* Proposta 133, passo 2 (11/12): un posto scartato con «Non mi va più» lo dice nella scheda, e «Rimetti da
+            provare» (al posto di «📌 Da provare», niente doppioni) toglie il 👎 e lo rimette tra i Da provare. */}
+        {isSaved && withStatus && onVisitStatus && statoSalvato(personalTags) === "scartato" && (
+          <p data-testid="non-ti-va-scheda" className="mt-1.5 flex items-center gap-1.5 text-sm font-sans text-text-muted">
+            <span aria-hidden className="w-[14px] shrink-0 text-center text-[13px] leading-none">👎</span>
+            <span>Non ti va più: non te lo riproponiamo</span>
+          </p>
+        )}
         {withStatus && onVisitStatus && (
           <div className="mt-2 flex gap-2" data-testid="stato-salvato">
-            {([["Da provare", "📌 Da provare"], ["Già visitato", "✓ Ci sono stato"]] as const).map(([tag, label]) => {
+            {([["Da provare", statoSalvato(personalTags) === "scartato" ? "↺ Rimetti da provare" : "📌 Da provare"], ["Già visitato", "✓ Ci sono stato"]] as const).map(([tag, label]) => {
               const on = personalTags?.includes(tag) ?? false;
               return (
                 <button
@@ -695,6 +703,7 @@ export default function VenueSheet({
                   onClick={() => {
                     // Diario (4.4): appena segnato "Ci sono stato", il foglio "Com'è andata?" (diario-scheda).
                     if (tag === "Già visitato" && !on) setVisitAskedAt(Date.now());
+                    if (tag === "Da provare" && statoSalvato(personalTags) === "scartato") trackFeature("rimetti_da_provare", {});
                     onVisitStatus(tag);
                   }}
                   className={`min-h-11 flex-1 rounded-pill border px-3 text-sm font-display font-semibold active:scale-95 ${on ? "border-brand bg-brand text-white" : "border-border bg-white text-brand"}`}
