@@ -11350,7 +11350,10 @@ else {
     ok(await tp.getByTestId("capito-frase").isVisible(), "comincia da 3: la freccia torna alla frase");
     await tp.getByTestId("capito-gesto").click();
     await tre.waitFor({ timeout: 5000 });
-    await tp.getByTestId("tre-posto").nth(1).click();
+    // 11/12: tornando dalla frase con gli stessi gusti la scelta resta (prima si azzerava, e una lettura in ritardo
+    // poteva rimettere segnato il posto appena tolto).
+    await tp.waitForTimeout(600);
+    ok(((await tp.getByTestId("tre-tieni").textContent()) ?? "").includes("Tieni questi 2") && (await tp.getByTestId("tre-posto").nth(1).getAttribute("aria-pressed")) === "false", "comincia da 3: Indietro e avanti, il posto tolto resta tolto");
     await tp.getByTestId("tre-tieni").click();
     await tp.getByTestId("primo-posto").waitFor({ timeout: 5000 }).catch(() => {});
     ok(((await tp.getByTestId("tre-tenuti").textContent()) ?? "").includes("2 posti già nella tua mappa") && (await tp.locator("h1").textContent())?.includes("E i prossimi?"), `comincia da 3: tenuti, il passo dopo dice che 2 posti sono nella mappa (${await tp.getByTestId("tre-tenuti").textContent().catch(() => "")})`);
