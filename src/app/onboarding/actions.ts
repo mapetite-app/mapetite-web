@@ -296,8 +296,8 @@ export async function trePerTe(cityRaw: unknown, gustoRaw: unknown): Promise<Pos
     userId = user.id;
   }
   try {
-    const posti = await loadScoperti(userId, citta, mappa);
-    return posti.length >= 3 ? posti.slice(0, 3) : [];
+    const posti = (await loadScoperti(userId, citta, mappa)).filter((p) => !p.soloRitorni);
+    return posti.length >= 3 ? posti.slice(0, 3).map(({ id, name, category, lat, lng, verdict, perche }) => ({ id, name, category, lat, lng, verdict, perche })) : [];
   } catch {
     return [];
   }
