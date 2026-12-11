@@ -3984,7 +3984,8 @@ else {
           { created_at: "2026-08-01T10:00:00Z", tags: ["Non fa per me"], note: null, places: { id: "00000000-0000-4000-8000-000000000401", name: "Bistrot Scartato", category: "restaurant", address: "Via Merulana 10, Roma", lat: 41.893, lng: 12.5, google_place_id: "GN1" } },
           { created_at: "2026-08-02T10:00:00Z", tags: ["Da provare"], note: null, places: { id: "00000000-0000-4000-8000-000000000402", name: "Trattoria Voglio", category: "restaurant", address: "Via Labicana 5, Roma", lat: 41.89, lng: 12.5, google_place_id: "GN2" } },
         ];
-        await nctx.route("**/rest/v1/saved_places**", (r) => r.request().url().includes("select=place_id") ? r.fulfill({ json: righeN.map((x) => ({ place_id: x.places.id })) }) : r.fulfill({ json: righeN }));
+        const patchN = [];
+        await nctx.route("**/rest/v1/saved_places**", (r) => r.request().method() === "PATCH" ? (patchN.push(r.request().postDataJSON()), r.fulfill({ status: 204, body: "" })) : r.request().url().includes("select=place_id") ? r.fulfill({ json: righeN.map((x) => ({ place_id: x.places.id })) }) : r.request().url().includes("select=tags&") ? r.fulfill({ json: { tags: ["Non fa per me"] } }) : r.fulfill({ json: righeN }));
         const np = await nctx.newPage();
         await np.goto(`${BASE}/mappa`, { waitUntil: "networkidle" });
         await vaiSalvati(np);
@@ -3992,6 +3993,19 @@ else {
         await rN.first().waitFor({ timeout: 6000 }).catch(() => {});
         const scart = rN.filter({ hasText: "Bistrot Scartato" }), vogl = rN.filter({ hasText: "Trattoria Voglio" });
         ok((await scart.count()) === 1 && (await scart.getByTestId("stato-lista").count()) === 0 && (await scart.getByTestId("salvato-non-piaciuto").count()) === 1 && (await vogl.getByTestId("stato-lista").textContent())?.includes("Da provare"), "salvati: «Non mi va più» resta in Tutti con solo il 👎, senza «📌 Da provare»");
+        // 11/12 (proposta 133, passo 2): nella scheda del posto scartato «👎 Non ti va più» e «↺ Rimetti da provare»
+        // al posto di «📌 Da provare» (niente doppioni); il tocco toglie il 👎 e rimette «Da provare».
+        await scart.first().click();
+        const nonVa = np.getByTestId("non-ti-va-scheda");
+        await nonVa.waitFor({ timeout: 5000 }).catch(() => {});
+        const statoN = np.getByTestId("stato-salvato");
+        const pill = await statoN.getByRole("button").allTextContents();
+        ok(await nonVa.isVisible() && (await nonVa.textContent())?.includes("Non mi va più") && pill[0]?.includes("↺ Da provare") && !pill.some((t) => t.includes("📌")), `scheda: posto scartato dice «👎 Non mi va più» con «↺ Da provare» (${JSON.stringify(pill)})`);
+        await nonVa.scrollIntoViewIfNeeded();
+        await np.screenshot({ path: `${OUT}/00g-scheda-non-ti-va.png` });
+        await statoN.getByRole("button", { name: /↺ Da provare/ }).click();
+        await np.waitForTimeout(600);
+        ok(JSON.stringify(patchN[0]?.tags) === '["Da provare"]' && (await np.getByTestId("non-ti-va-scheda").count()) === 0 && ((await statoN.getByRole("button").first().textContent()) ?? "").includes("📌 Da provare"), `scheda: «↺ Da provare» toglie il 👎 e lo rimette tra i Da provare (tag ${JSON.stringify(patchN[0]?.tags)})`);
         await nctx.close(); }
       await p.evaluate(() => { try { const k = "mapetite.beta"; localStorage.setItem(k, (localStorage.getItem(k) ?? "").split(",").filter((f) => f !== "copertine" && f !== "home-salvati").join(",")); } catch { /* niente */ } });
       await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
@@ -6173,6 +6187,28 @@ else {
     ok((await sc.getByTestId("home-scoperto-verdetto").first().textContent()) === "Verdetto di Trattoria Uno." && (await sc.getByTestId("home-scoperto").first().getAttribute("href")) === "/locali/u-B", "home: 'Scoperti' col verdetto e il link alla pagina del locale");
     await sc.scrollIntoViewIfNeeded();
     await sp.screenshot({ path: `${OUT}/home-scoperti.png`, caret: "initial" });
+    // 11/12 (proposta 133, passo 3): due pizzerie scartate con 👎 → le pizzerie scendono in fondo a «Scoperti»
+    // (non spariscono); un 👎 solo, o tanti 👍 quanti 👎, non cambiano niente.
+    { const s = (name, category, tags) => ({ name, category, tags });
+      const ordine = async (scartati) => {
+        await soctx.addCookies([{ name: "e2e_scartati", value: encodeURIComponent(JSON.stringify(scartati)), url: BASE }]);
+        await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });
+        return JSON.stringify(await sp.getByTestId("home-scoperto").evaluateAll((els) => els.map((e) => e.querySelector(".line-clamp-2")?.textContent)));
+      };
+      const due = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"]), s("Pizza Due", "restaurant", ["Già visitato", "Non fa per me"])]);
+      ok(due === '["Trattoria Uno","Alta Cucina Tre","Pizzeria Zero"]', `home: 'Scoperti' con due pizzerie scartate (👎) mette le pizzerie in fondo, senza toglierle (${due})`);
+      const una = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"])]);
+      const pari = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"]), s("Pizza Due", "restaurant", ["Non fa per me"]), s("Pizzeria Tre", "pizza_restaurant", ["Già visitato", "Mi è piaciuto"]), s("Pizzeria Quattro", "pizza_restaurant", ["Già visitato", "Mi è piaciuto"])]);
+      // Revisore 11/12 (grave): i salvati senza 👎 (anche solo Da provare) contano come segnale positivo.
+      const tenute = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"]), s("Pizza Due", "restaurant", ["Non fa per me"]), s("Pizzeria Tre", "pizza_restaurant", ["Da provare"]), s("Pizzeria Quattro", "pizza_restaurant", []), s("Pizzeria Cinque", "pizza_restaurant", null)]);
+      ok(una === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]' && pari === una && tenute === una, `home: 'Scoperti' non cambia con un 👎 solo, con tanti 👍 quanti 👎 o con più pizzerie tenute che scartate (${una} ${pari} ${tenute})`);
+      // Tipo amato e scartato: non dice più «Tra i tuoi gusti», ma non scende (il gusto dichiarato pesa di più).
+      await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["pizzeria"], su: [], v: 2 })), url: BASE }]);
+      const amata = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"]), s("Pizza Due", "restaurant", ["Non fa per me"])]);
+      const percheA = await sp.getByTestId("home-scoperto-perche").allTextContents();
+      ok(!percheA.some((t) => t.includes("Tra i tuoi gusti")) && amata === '["Alta Cucina Tre","Pizzeria Zero","Trattoria Uno"]', `home: 'Scoperti' con un tipo amato ma scartato due volte non dice «Tra i tuoi gusti» (${amata} ${JSON.stringify(percheA)})`);
+      await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria"], scoperta: "chicche", su: ["trattoria"], v: 2 })), url: BASE }]);
+      await soctx.clearCookies({ name: "e2e_scartati" }); }
     // Classifiche per i tuoi gusti (6/12, Blocco 2): prima quelle dei tuoi gusti, con «✦ Per i tuoi gusti»; un gusto a ogni ora.
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria", "lounge", "speakeasy"], su: [], v: 2 })), url: BASE }]);
     await sp.goto(`${BASE}/`, { waitUntil: "networkidle" });

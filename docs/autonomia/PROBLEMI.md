@@ -7,7 +7,7 @@ Continua `RICERCA-RISTORATORI.md` (base di Lorenzo del 17/10). Qui ogni problema
 - **DAVVERO, in futuro:** cosa serve (partner, integrazioni, pagamenti, accordi, norme).
 - **Primo passo** e **chi lo fa**: "team" (sessioni di sviluppo) oppure "Lorenzo/Roberto" (contatti, contratti, soldi).
 
-Ultimo aggiornamento: 9/12/2026.
+Ultimo aggiornamento: 11/12/2026.
 
 ---
 
@@ -443,3 +443,11 @@ Ultimo aggiornamento: 9/12/2026.
 - **DAVVERO, in futuro:** l'ordine anche per vicinanza all'ultima mappa (proposta 132) e «Non mi va più» in un tocco (133), che è anche un segnale di gusto per i consigli; con gli avvisi push (DA-FARE 8) un promemoria leggero il venerdì.
 - **Primo passo:** team, proposta 131 (fatta il 10/12).
 
+
+## 52. "Ho salvato il posto 'nascosto' di un reel, ci vado e c'è la fila di chi ha visto lo stesso video: non so più se è buono o solo di moda" — 11/12 (CEO che chiude)
+- **Chi lo ha:** entrambi. Il cliente salva dai reel proprio i posti "segreti" e "di quartiere", ma non ha modo di sapere se sono buoni davvero o solo famosi per una settimana. Il locale di quartiere che diventa virale vede arrivare tanta gente nuova e perde gli abituali, che sono quelli che tornano.
+- **Quanto pesa:** dati italiani in numeri: **dato non trovato**. Gambero Rosso nota che molti "posti segreti" sono già noti grazie a un reel o a una mappa condivisa ([Gambero Rosso](https://www.gamberorosso.it/notizie/attualita/perche-cerchiamo-tutti-il-ristorante-nascosto/), data non vista). Il Post racconta un locale di quartiere a Milano diventato famoso online: gli abituali si trovano peggio e c'è il rischio che cucina e servizio non reggano o che salgano i prezzi ([Il Post, 5/1/2024](https://www.ilpost.it/2024/01/05/influencer-milano-ristoranti/)). Negli Stati Uniti il 45% dei clienti ha provato un locale per un post social, il 21% dice che un post può allontanarlo ([Marketing Dive](https://www.marketingdive.com/news/45-of-diners-have-tried-a-restaurant-because-of-social-media/553153/), sondaggio MGH, anno non verificato). Quanti posti visti in un reel deludono: dato non trovato.
+- **Perché conta per noi (VISIONE):** il segnale più onesto contro la moda è **dove le persone tornano**, non quante ne parlano. È un comportamento, non un voto, e lo abbiamo già: le visite ripetute in `saved_places.visite` ("I tuoi posti fissi" nel profilo). Oggi lo vede solo chi ci è tornato.
+- **OGGI nell'app:** proposta 134 «Ci torna»: sul profilo pubblico e nel feed degli amici, i posti dove una persona è tornata più volte. Proposta 135 «Ci tornano»: in «Scoperti su Mapetite» e sulla scheda, i posti dove almeno 3 persone sono tornate, detto in chiaro e senza spingerli in alto per numero. Zero Google.
+- **DAVVERO, in futuro:** con più persone, il dato "chi ci torna" per il ristoratore verificato (quanti clienti di Mapetite tornano, in forma aggregata): è la prova che il locale vive di abituali e non di un video. Va progettato ora (VISIONE: il lato ristoratori arriva dopo), si attiva solo con Lorenzo.
+- **Primo passo:** team, proposta 134 (poi 135).
