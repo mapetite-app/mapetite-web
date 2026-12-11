@@ -22,7 +22,7 @@ set search_path = public
 as $$
   select s.place_id,
          count(distinct s.user_id)::int as persone,
-         count(distinct s.user_id) filter (where s.visite >= 2)::int as tornati
+         count(distinct s.user_id) filter (where s.visite >= 2 and 'Già visitato' = any (coalesce(s.tags, '{}'::text[])))::int as tornati
   from public.saved_places s
   join public.places p on p.id = s.place_id
   where s.solo_per_me = false

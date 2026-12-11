@@ -206,7 +206,14 @@ export async function loadRitorni(userIds: string[], max = 12): Promise<Ritorno[
   if (userIds.length === 0) return [];
   const f = await fake();
   if (f === "in-arrivo") return [];
-  const ordina = (xs: Ritorno[]) => xs.sort((a, b) => b.visite - a.visite || b.created_at.localeCompare(a.created_at)).slice(0, max);
+  // Revisore 11/12: a turno tra le persone (il primo posto di ognuna, poi il secondo…), così un amico con tanti posti
+  // fissi non riempie da solo la fila.
+  const ordina = (xs: Ritorno[]) => {
+    xs.sort((a, b) => b.visite - a.visite || b.created_at.localeCompare(a.created_at));
+    const giro = new Map<string, number>();
+    return xs.map((x) => { const n = giro.get(x.user_id) ?? 0; giro.set(x.user_id, n + 1); return { x, n }; })
+      .sort((a, b) => a.n - b.n).map(({ x }) => x).slice(0, max);
+  };
   if (f) return ordina((f.salvati ?? []).filter((x): x is Ritorno => userIds.includes(x.user_id) && (x.visite ?? 0) >= 2).map((x) => ({ ...x })));
   const supabase = await createClient();
   const { data, error } = await supabase.from("salvati_pubblici").select(`${SAVED_COLUMNS}, visite`).in("user_id", userIds.slice(0, 100)).gte("visite", 2).order("visite", { ascending: false }).order("created_at", { ascending: false }).limit(max * 3);

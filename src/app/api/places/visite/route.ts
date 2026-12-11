@@ -28,7 +28,8 @@ export async function GET(request: Request) {
     if (!uuid) return NextResponse.json(VUOTO, CACHE);
     const [{ data, error }, rit] = await Promise.all([
       db.from("saved_places").select("user_id,tags").eq("place_id", uuid).contains("tags", ["Già visitato"]).limit(2000),
-      db.from("saved_places").select("user_id,tags").eq("place_id", uuid).gte("visite", 2).limit(2000),
+      // Revisore 11/12 (grave): come «Scoperti» — niente lucchetto né suggeriti, e solo chi l'ha davvero provato.
+      db.from("saved_places").select("user_id,tags").eq("place_id", uuid).gte("visite", 2).eq("solo_per_me", false).eq("suggerito", false).contains("tags", ["Già visitato"]).limit(2000),
     ]);
     if (error) { console.error("[visite] lettura:", error.message); return NextResponse.json(VUOTO, CACHE); }
     if (rit.error) console.error("[visite] tornati:", rit.error.message);

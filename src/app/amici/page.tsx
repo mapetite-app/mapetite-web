@@ -108,6 +108,10 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
   // Miei posti (4/12, Salva in un tocco dal feed): "✓ Già tuo" al posto del tasto.
   // «Ci tornano» (proposta 134, 11/12): i posti dove chi segui è tornato 2 volte o più, prima di «Attività».
   const ritorni = seguo.length > 0 && feed.stato !== "in-arrivo" ? await loadRitorni(seguo, 8) : [];
+  // Revisore 11/12: niente doppioni, un posto già in «Ci tornano» non si ripete in «Attività».
+  const inRitorni = new Set(ritorni.map((r) => `${r.user_id}|${r.place_id}`));
+  const attivitaSenzaRitorni = attivitaFeed.filter((s) => !inRitorni.has(`${s.user_id}|${s.place_id}`));
+  const soloSopra = soloNovita || (attivitaFeed.length > 0 && attivitaSenzaRitorni.length === 0);
   const [scopritori, mieGemme, verdettiTutti, miei] = seguo.length > 0 && feed.stato !== "in-arrivo"
     ? await Promise.all([loadScopritori(seguo), loadMyGems(viewer), loadVerdetti([...feed.attivita, ...ritorni].map((s) => s.place_id)), feed.attivita.length + ritorni.length > 0 ? myPlaceIds(viewer) : Promise.resolve(new Set<string>())])
     : [null, null, {} as Record<string, string>, new Set<string>()];
@@ -231,7 +235,7 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
 
           {/* Revisore 15/11: con la pagina vuota sotto c'è solo l'invito, niente intestazione "Attività". */}
           <section className="mt-6" aria-labelledby={vuota ? undefined : "attivita-titolo"} aria-label={vuota ? "Invita un amico" : undefined}>
-            {!vuota && !soloNovita && <h2 id="attivita-titolo" data-testid="attivita-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">Attività</h2>}
+            {!vuota && !soloSopra && <h2 id="attivita-titolo" data-testid="attivita-titolo" className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">Attività</h2>}
             {vuota ? (
               <SenzaInvitoSospeso>
                 <div data-testid="amici-vuoto" className="mt-2">
@@ -239,13 +243,13 @@ export default async function AmiciPage({ searchParams }: { searchParams: Promis
                 </div>
                 {scopertiVuota && <HomeScoperti userId={viewer} citta={scopertiVuota.citta} gusto={scopertiVuota.gusto} inAmici />}
               </SenzaInvitoSospeso>
-            ) : soloNovita ? null : feed.attivita.length === 0 ? (
+            ) : soloSopra ? null : feed.attivita.length === 0 ? (
               <p data-testid="amici-nessuna-attivita" className="mt-2 rounded-card border border-[#e3e7e7] bg-white p-5 text-center text-sm font-sans text-text-muted">
                 {feed.seguiti.length === 0 ? "I tuoi amici hanno il profilo privato: i loro posti non si vedono." : "Chi segui non ha ancora salvato posti. Torna più tardi."}
               </p>
             ) : (
               <ul className="mt-2 divide-y divide-border">
-                {groupActivity(attivitaFeed).map((group) => {
+                {groupActivity(attivitaSenzaRitorni).map((group) => {
                   const first = group[0];
                   const name = personName(first);
                   const others = group.length - 1;

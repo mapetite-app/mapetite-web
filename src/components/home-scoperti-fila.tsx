@@ -58,7 +58,7 @@ export function ScopertiFila({ posti }: { posti: Scoperto[] }) {
                 {p.tornati > 0 && (
                   <span data-testid="home-scoperto-tornati" className="text-xs font-sans font-semibold leading-snug text-brand">↻ {p.tornati} ci sono tornati</span>
                 )}
-                {p.perche && (
+                {p.perche && !(p.tornati > 0 && p.perche.startsWith("Salvato da")) && (
                   <span data-testid="home-scoperto-perche" className="flex items-start gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
                     <span aria-hidden>✦</span>
                     <span className="line-clamp-1">{p.perche}</span>
