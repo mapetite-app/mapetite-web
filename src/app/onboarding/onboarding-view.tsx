@@ -256,6 +256,7 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
   // Proposta 130: i tre posti (con la chiave dei gusti da cui vengono), quelli segnati e quanti sono stati tenuti.
   const [tre, setTre] = useState<{ chiave: string; posti: PostoTre[] } | null>(null);
   const [treTolti, setTreTolti] = useState<string[]>([]);
+  const chiaveTreRef = useRef<string | null>(null); // la chiave dei posti a cui si riferisce treTolti
   const [tenuti, setTenuti] = useState(0);
   const [tenendo, setTenendo] = useState(false);
   // Revisore 9/12: la freccia dal primo posto torna ai 3 solo se li hai visti (con la rete lenta arrivavano dopo).
@@ -396,7 +397,9 @@ function Benvenuto({ next, initial, ripreso, nomeNoto, rifalla }: { next: string
     if (step !== PASSO_CAPITO || !chiaveTre || tenuti > 0) return;
     let vivo = true;
     const [c, g] = JSON.parse(chiaveTre) as [string, unknown];
-    trePerTe(c, g).then((posti) => { if (vivo) { setTre({ chiave: chiaveTre, posti }); setTreTolti([]); } }).catch(() => {});
+    // 11/12: la scelta si azzera solo se cambiano i gusti; con la stessa chiave una risposta arrivata dopo il tocco
+    // (Indietro e di nuovo avanti) non deve rimettere segnato il posto appena tolto.
+    trePerTe(c, g).then((posti) => { if (vivo) { if (chiaveTreRef.current !== chiaveTre) setTreTolti([]); chiaveTreRef.current = chiaveTre; setTre({ chiave: chiaveTre, posti }); } }).catch(() => {});
     return () => { vivo = false; };
   }, [step, chiaveTre, tenuti]);
   const treOk = tenuti > 0 || (!!tre && tre.chiave === chiaveTre && tre.posti.length === 3);

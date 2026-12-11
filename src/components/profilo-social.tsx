@@ -8,6 +8,7 @@ import { browserClient } from "@/lib/supabase/client-lazy";
 import { cleanHandle, isValidHandle, profileMapPath, profilePath } from "@/lib/handle";
 import { elenco, NON_FA_PER_ME_NOTA, PUBBLICO_CHI, PUBBLICO_MAI, PUBBLICO_REVOCA, PUBBLICO_VEDONO } from "@/lib/privacy-profilo";
 import { dimenticaMioNome } from "@/lib/share-place";
+import MostraRitorni from "@/components/mostra-ritorni";
 
 // Impostazioni del profilo pubblico (piano 5.1) dentro /profilo: nome pubblico (handle), nome,
 // città, una riga su di sé e l'interruttore "Profilo pubblico" (spento di default).
@@ -234,6 +235,7 @@ export default function ProfiloSocial({ userId, initial }: { userId: string; ini
           <Link href={profilePath(saved.handle)} data-testid="vedi-profilo-pubblico" className="mt-2 inline-flex min-h-10 items-center text-sm font-display font-semibold text-accent">
             Vedi come ti vedono gli altri →
           </Link>
+          <MostraRitorni userId={userId} />
         </div>
       )}
     </section>

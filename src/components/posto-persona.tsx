@@ -72,7 +72,7 @@ export function PostoRiga({ spot, verdict = null, showState = true }: { spot: Sp
 /** Card a tutta altezza per il feed (stile Places: fondo scuro, nome grande, tipo in maiuscoletto). */
 // pieno: la card riempie il suo contenitore (feed Amici, dove sopra c'è il tasto Salva o "✓ Già tuo": il nome
 // lascia lo spazio giusto, "tondo" 40 px, "pillola" 88 px; revisore 4/12).
-export function PostoCard({ spot, verdict = null, di = null, pieno = null, provatoDa = null }: { spot: Spot; verdict?: string | null; di?: string | null; pieno?: "tondo" | "pillola" | null; provatoDa?: string | null }) {
+export function PostoCard({ spot, verdict = null, di = null, pieno = null, provatoDa = null, ritorni = 0 }: { spot: Spot; verdict?: string | null; di?: string | null; pieno?: "tondo" | "pillola" | null; provatoDa?: string | null; ritorni?: number }) {
   const visited = !!spot.tags?.includes("Già visitato");
   const city = cityFromAddress(spot.address);
   const kind = categoryLabel(spot.category);
@@ -96,7 +96,8 @@ export function PostoCard({ spot, verdict = null, di = null, pieno = null, prova
       <span className="relative flex items-center gap-2">
         <span className={`shrink-0 whitespace-nowrap rounded-pill px-2.5 py-1 text-[11px] font-display font-semibold ${visited ? "bg-accent text-white" : "bg-white/15 text-white"}`}>
           {/* Card di più amici (5/12, revisore): "✓ Provato" sembrava valere per tutti; si dice chi c'è stato. */}
-          {visited ? (provatoDa ? `✓ Provato da ${provatoDa}` : "✓ Provato") : provatoDa === "" ? "📌 Vogliono provarlo" : "📌 Vuole provarlo"}
+          {/* «Ci torna» (proposta 134): in Amici, quante volte ci è tornato. */}
+          {ritorni >= 2 ? `↻ Ci torna · ${ritorni} volte` : visited ? (provatoDa ? `✓ Provato da ${provatoDa}` : "✓ Provato") : provatoDa === "" ? "📌 Vogliono provarlo" : "📌 Vuole provarlo"}
         </span>
         {city && <span className="min-w-0 truncate text-xs font-sans text-white/75">{city}</span>}
       </span>

@@ -20,6 +20,11 @@ export type Scoperto = {
   lng: number;
   verdict: string;
   perche: string | null;
+  // Proposta 135 «Ci tornano» (11/12): persone diverse che ci sono tornate (2+ visite), solo da MIN_TORNATI in su
+  // (sotto: 0, e non si dice niente). Filtro ed etichetta, mai ordine.
+  tornati: number;
+  // Fuori dagli 8 della fila normale: si vede solo con la pillola «↻ Ci tornano» accesa.
+  soloRitorni?: boolean;
 };
 
 const CENTRI: Record<string, { lat: number; lng: number }> = {
@@ -29,11 +34,12 @@ const CENTRI: Record<string, { lat: number; lng: number }> = {
 const RAGGIO = 15_000;
 const MAX = 8;
 export const MIN_PERSONE = 2;
+export const MIN_TORNATI = 3;
 // Tipi "famosi" (alta cucina, rooftop): a chi ha scelto le chicche scendono, non spariscono.
 const FAMOSI = /fine_dining|rooftop|terrazz/i;
 
 type Riga = { id: string; google_place_id: string | null; name: string; category: string | null; lat: number; lng: number; rating: number | null; poco_conosciuto: boolean | null; business_status?: string | null };
-type Candidato = Riga & { verdict: string; persone: number };
+type Candidato = Riga & { verdict: string; persone: number; tornati?: number };
 
 // «Non mi va più» come segnale di gusto (proposta 133, passo 3, 11/12): un tipo di posto che hai scartato (👎, con o
 // senza visita) almeno MIN_SCARTATI volte, e più spesso di quanti ne tieni (salvati senza 👎, provati o da provare:
@@ -86,7 +92,16 @@ export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null, sca
     return { c, punti, perche };
   });
   valutati.sort((a, b) => b.punti - a.punti);
-  return valutati.slice(0, MAX).map(({ c, perche }) => ({ id: c.id, name: c.name, category: c.category, lat: Number(c.lat), lng: Number(c.lng), verdict: c.verdict, perche }));
+  const tornati = (c: Candidato) => ((c.tornati ?? 0) >= MIN_TORNATI ? c.tornati ?? 0 : 0);
+  const base = valutati.slice(0, MAX);
+  // «↻ Ci tornano» (proposta 135): fino a MAX posti dove sono tornate almeno 3 persone, nello STESSO ordine dei gusti
+  // (il numero non sposta niente). Quelli già tra gli 8 non si ripetono; gli altri arrivano con soloRitorni.
+  const extra = valutati.slice(MAX).filter((v) => tornati(v.c) > 0).slice(0, Math.max(0, MAX - base.filter((v) => tornati(v.c) > 0).length));
+  const fuori = new Set(extra.map((v) => v.c.id));
+  return [...base, ...extra].map(({ c, perche }) => ({
+    id: c.id, name: c.name, category: c.category, lat: Number(c.lat), lng: Number(c.lng), verdict: c.verdict, perche, tornati: tornati(c),
+    ...(fuori.has(c.id) ? { soloRitorni: true } : {}),
+  }));
 }
 
 // I tuoi salvati, con i loro 👎 (una lettura sola anche quando la home chiede Roma e Milano).
@@ -129,9 +144,13 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
     // 6/12: il conteggio lo fa il database (supabase/migrations/20261206_scoperti_candidati.sql), solo nei dintorni;
     // senza la funzione si torna al vecchio calcolo, che legge tutti i salvati.
     const persone = new Map<string, number>();
+    const tornati = new Map<string, number>();
     const rpc = await db.rpc("scoperti_candidati", { p_user: userId, p_lat: centro.lat, p_lng: centro.lng, p_d: d, p_min: MIN_PERSONE });
     if (!rpc.error && Array.isArray(rpc.data)) {
-      for (const r of rpc.data as { place_id: string; persone: number }[]) persone.set(r.place_id, Number(r.persone));
+      for (const r of rpc.data as { place_id: string; persone: number; tornati?: number }[]) {
+        persone.set(r.place_id, Number(r.persone));
+        tornati.set(r.place_id, Number(r.tornati ?? 0));
+      }
     } else {
       if (rpc.error) console.error(`[scoperti] funzione: ${rpc.error.message}`);
       const vecchio = await contaInNode(db, userId);
@@ -162,7 +181,7 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
     // Il verdetto c'è sempre (VISIONE.md): senza, il posto non entra.
     const cands: Candidato[] = vicini.flatMap((p) => {
       const v = p.google_place_id ? verdetti.get(p.google_place_id) : "";
-      return v ? [{ ...p, verdict: v, persone: persone.get(p.id)! }] : [];
+      return v ? [{ ...p, verdict: v, persone: persone.get(p.id)!, tornati: tornati.get(p.id) ?? 0 }] : [];
     });
     return scegliScoperti(cands, gusto, scartati);
   } catch (e) {

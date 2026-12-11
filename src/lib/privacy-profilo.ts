@@ -10,6 +10,8 @@ export const PUBBLICO_VEDONO = [
   "Nome, @nome, città, bio, quanti segui e ti seguono",
   "Posti provati e da provare, raccolte e tipi che salvi di più",
   "Quelli che ti sono piaciuti e la tua classifica",
+  // Proposta 134 (11/12): spegnibile in Impostazioni, «Mostra i posti dove torno».
+  "Quante volte torni in un posto (↻), se non lo spegni",
   "Recensioni, foto e video che pubblichi, con il tuo nome",
   "Chi ha l'accesso: i posti che avete in comune",
   "Chi ti segue: i posti che salvi e quando, anche sulla pagina di ogni locale",
@@ -17,7 +19,7 @@ export const PUBBLICO_VEDONO = [
   "Chi conosce la tua email: che sei su Mapetite, se la cerca tra i contatti",
 ] as const;
 
-export const PUBBLICO_MAI = ["note", "il giudizio “Non fa per me”", "gusti", "prenotazioni", "posizione", "email", "data del diario"] as const;
+export const PUBBLICO_MAI = ["note", "il giudizio “Non fa per me”", "gusti", "prenotazioni", "posizione", "email", "data del diario e delle visite"] as const;
 
 // Migrazione 20261108_non_fa_per_me_privati applicata l'8/11: i posti "Non fa per me" non si vedono agli altri.
 // Proposta 59 (migrazioni 20261115f e 20261116): anche i posti con il lucchetto "Solo per me" (in Modifica o su tutta la raccolta).

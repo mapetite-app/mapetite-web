@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { readLastView } from "@/lib/last-view";
 import { cityNear } from "@/lib/named-city";
 import { getCategoryEmoji } from "@/lib/emoji";
@@ -14,10 +14,29 @@ import { useCitta } from "@/components/home-per-te";
 // (stessa larghezza e stessi tondi), più alte per il verdetto in corsivo. Usate dalla home e da Amici vuota.
 const SERIF = "font-[family-name:var(--font-newsreader)]";
 
+// Proposta 135 «↻ Ci tornano» (11/12): la pillola compare solo se almeno 2 posti superano la soglia (3 persone tornate,
+// decisa dal server); accesa tiene solo quelli, nello stesso ordine dei gusti. Sotto la soglia niente pillola, mai uno «0».
 export function ScopertiFila({ posti }: { posti: Scoperto[] }) {
+  const [ritorni, setRitorni] = useState(false);
+  const conRitorno = posti.filter((p) => p.tornati > 0);
+  const pillola = conRitorno.length >= 2;
+  const visibili = pillola && ritorni ? conRitorno : posti.filter((p) => !p.soloRitorni);
   return (
+    <>
+    {pillola && (
+      <button
+        type="button"
+        data-testid="scoperti-ci-tornano"
+        aria-pressed={ritorni}
+        onClick={() => setRitorni((v) => !v)}
+        className={`mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-pill border px-3.5 text-sm font-display font-semibold transition-colors ${ritorni ? "border-brand bg-brand text-white" : "border-border bg-white text-text"}`}
+      >
+        <span aria-hidden>↻</span> Ci tornano
+        <span className={`text-xs font-sans font-medium ${ritorni ? "text-white/80" : "text-text-muted"}`}>{conRitorno.length}</span>
+      </button>
+    )}
     <div className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
-      {posti.map((p) => {
+      {visibili.map((p) => {
         const meta = [categoryLabel(p.category), quartiereDi(p)].filter(Boolean).join(" · ");
         return (
           <Link
@@ -34,16 +53,24 @@ export function ScopertiFila({ posti }: { posti: Scoperto[] }) {
               </span>
             </span>
             <span data-testid="home-scoperto-verdetto" className={`${SERIF} line-clamp-2 text-[15px] italic leading-snug text-[#4a4f55]`}>{p.verdict}</span>
-            {p.perche && (
-              <span data-testid="home-scoperto-perche" className="mt-auto flex items-start gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
-                <span aria-hidden>✦</span>
-                <span className="line-clamp-1">{p.perche}</span>
+            {(p.perche || p.tornati > 0) && (
+              <span className="mt-auto flex flex-col gap-1">
+                {p.tornati > 0 && (
+                  <span data-testid="home-scoperto-tornati" className="text-xs font-sans font-semibold leading-snug text-brand">↻ {p.tornati} ci sono tornati</span>
+                )}
+                {p.perche && !(p.tornati > 0 && p.perche.startsWith("Salvato da")) && (
+                  <span data-testid="home-scoperto-perche" className="flex items-start gap-1 text-xs font-sans font-medium leading-snug text-[#c2410c]">
+                    <span aria-hidden>✦</span>
+                    <span className="line-clamp-1">{p.perche}</span>
+                  </span>
+                )}
               </span>
             )}
           </Link>
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -61,7 +88,7 @@ export function ScopertiPerCitta({ liste }: { liste: Record<string, Scoperto[]> 
   if (!pronto) return null;
   const citta = daVista === "Roma" || daVista === "Milano" ? daVista : scelta;
   const posti = liste[citta] ?? [];
-  if (posti.length < 2) return null;
+  if (posti.filter((p) => !p.soloRitorni).length < 2) return null;
   return (
     <section data-testid="home-scoperti" data-citta={citta} aria-labelledby="home-scoperti-titolo" className="mt-8">
       <h2 id="home-scoperti-titolo" className={`${SERIF} text-[28px] font-medium leading-none text-text`}>Scoperti su Mapetite</h2>
