@@ -688,12 +688,12 @@ export default function VenueSheet({
         {isSaved && withStatus && onVisitStatus && statoSalvato(personalTags) === "scartato" && (
           <p data-testid="non-ti-va-scheda" className="mt-1.5 flex items-center gap-1.5 text-sm font-sans text-text-muted">
             <span aria-hidden className="w-[14px] shrink-0 text-center text-[13px] leading-none">👎</span>
-            <span>Non ti va più: non te lo riproponiamo</span>
+            <span>Non mi va più · non te lo riproponiamo</span>
           </p>
         )}
         {withStatus && onVisitStatus && (
           <div className="mt-2 flex gap-2" data-testid="stato-salvato">
-            {([["Da provare", statoSalvato(personalTags) === "scartato" ? "↺ Rimetti da provare" : "📌 Da provare"], ["Già visitato", "✓ Ci sono stato"]] as const).map(([tag, label]) => {
+            {([["Da provare", statoSalvato(personalTags) === "scartato" ? "↺ Da provare" : "📌 Da provare"], ["Già visitato", "✓ Ci sono stato"]] as const).map(([tag, label]) => {
               const on = personalTags?.includes(tag) ?? false;
               return (
                 <button

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { metri } from "@/lib/gusti";
 import { tipoLocale, localeDiTipo, TIPI_LOCALE, type TipoLocale } from "@/lib/tipi-locale";
-import { OPINION_DISLIKE, OPINION_LIKE } from "@/lib/tags";
+import { OPINION_DISLIKE } from "@/lib/tags";
 import type { MappaGusto } from "@/lib/mappa-gusto";
 
 // "Scoperti su Mapetite" in home (Lorenzo 2/12, blocco 2 "Scoperta", passi 1 e 2): posti veri che chi usa Mapetite
@@ -36,7 +36,8 @@ type Riga = { id: string; google_place_id: string | null; name: string; category
 type Candidato = Riga & { verdict: string; persone: number };
 
 // «Non mi va più» come segnale di gusto (proposta 133, passo 3, 11/12): un tipo di posto che hai scartato (👎, con o
-// senza visita) almeno MIN_SCARTATI volte, e più spesso di quanto ti sia piaciuto, scende in fondo a «Scoperti».
+// senza visita) almeno MIN_SCARTATI volte, e più spesso di quanti ne tieni (salvati senza 👎, provati o da provare:
+// il salvataggio è il segnale principale, revisore 11/12), scende in fondo a «Scoperti».
 // Scende, non sparisce (nel dubbio il posto resta), e non si dice mai «Tra i tuoi gusti». Un 👎 solo non basta:
 // potrebbe essere il posto, non il tipo.
 export const MIN_SCARTATI = 2;
@@ -49,8 +50,6 @@ export function tipiScartati(miei: MioSalvato[]): Set<string> {
   for (const m of miei) {
     if (!m.name) continue;
     const giu = m.tags?.includes(OPINION_DISLIKE) ?? false;
-    const su = m.tags?.includes(OPINION_LIKE) ?? false;
-    if (!giu && !su) continue;
     for (const t of TIPI_LOCALE) {
       if (!localeDiTipo(t, { name: m.name, category: m.category })) continue;
       const conta = giu ? no : si;
@@ -67,9 +66,11 @@ export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null, sca
   const tipiNo = TIPI_LOCALE.filter((t) => scartati.has(t.id));
   const valutati = cands.map((c) => {
     const scartato = tipiNo.some((t) => localeDiTipo(t, c));
-    const tipo = scartato ? null : amati.find((t) => localeDiTipo(t, c)) ?? null;
+    const amato = amati.find((t) => localeDiTipo(t, c)) ?? null;
+    const tipo = scartato ? null : amato;
     let punti = 0;
-    if (scartato) punti -= 4;
+    // Il gusto dichiarato pesa più di due 👎: un tipo amato e scartato perde solo il «Tra i tuoi gusti».
+    if (scartato && !amato) punti -= 4;
     if (tipo) punti += 3;
     if (c.poco_conosciuto) punti += 2;
     if (chicche && FAMOSI.test(`${c.category ?? ""} ${c.name}`)) punti -= 2;
@@ -88,7 +89,7 @@ export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null, sca
   return valutati.slice(0, MAX).map(({ c, perche }) => ({ id: c.id, name: c.name, category: c.category, lat: Number(c.lat), lng: Number(c.lng), verdict: c.verdict, perche }));
 }
 
-// I tuoi salvati con un 👍 o un 👎 (una lettura sola anche quando la home chiede Roma e Milano).
+// I tuoi salvati, con i loro 👎 (una lettura sola anche quando la home chiede Roma e Milano).
 const loadScartati = cache(async (userId: string | null): Promise<Set<string>> => {
   if (!userId) return new Set();
   if (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER) {
@@ -97,7 +98,7 @@ const loadScartati = cache(async (userId: string | null): Promise<Set<string>> =
   }
   try {
     const db = createAdminClient();
-    const { data, error } = await db.from("saved_places").select("tags, places(name, category)").eq("user_id", userId).overlaps("tags", [OPINION_DISLIKE, OPINION_LIKE]).limit(2000);
+    const { data, error } = await db.from("saved_places").select("tags, places(name, category)").eq("user_id", userId).limit(2000);
     if (error) { console.error(`[scoperti] scartati: ${error.message}`); return new Set(); }
     type R = { tags: string[] | null; places: { name: string | null; category: string | null } | { name: string | null; category: string | null }[] | null };
     return tipiScartati(((data ?? []) as R[]).flatMap((r) => {

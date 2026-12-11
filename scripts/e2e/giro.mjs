@@ -4000,12 +4000,12 @@ else {
         await nonVa.waitFor({ timeout: 5000 }).catch(() => {});
         const statoN = np.getByTestId("stato-salvato");
         const pill = await statoN.getByRole("button").allTextContents();
-        ok(await nonVa.isVisible() && (await nonVa.textContent())?.includes("Non ti va più") && pill[0]?.includes("Rimetti da provare") && !pill.some((t) => t.includes("📌")), `scheda: posto scartato dice «👎 Non ti va più» con «↺ Rimetti da provare» (${JSON.stringify(pill)})`);
+        ok(await nonVa.isVisible() && (await nonVa.textContent())?.includes("Non mi va più") && pill[0]?.includes("↺ Da provare") && !pill.some((t) => t.includes("📌")), `scheda: posto scartato dice «👎 Non mi va più» con «↺ Da provare» (${JSON.stringify(pill)})`);
         await nonVa.scrollIntoViewIfNeeded();
         await np.screenshot({ path: `${OUT}/00g-scheda-non-ti-va.png` });
-        await statoN.getByRole("button", { name: /Rimetti da provare/ }).click();
+        await statoN.getByRole("button", { name: /↺ Da provare/ }).click();
         await np.waitForTimeout(600);
-        ok(JSON.stringify(patchN[0]?.tags) === '["Da provare"]' && (await np.getByTestId("non-ti-va-scheda").count()) === 0 && ((await statoN.getByRole("button").first().textContent()) ?? "").includes("📌 Da provare"), `scheda: «Rimetti da provare» toglie il 👎 e lo rimette tra i Da provare (tag ${JSON.stringify(patchN[0]?.tags)})`);
+        ok(JSON.stringify(patchN[0]?.tags) === '["Da provare"]' && (await np.getByTestId("non-ti-va-scheda").count()) === 0 && ((await statoN.getByRole("button").first().textContent()) ?? "").includes("📌 Da provare"), `scheda: «↺ Da provare» toglie il 👎 e lo rimette tra i Da provare (tag ${JSON.stringify(patchN[0]?.tags)})`);
         await nctx.close(); }
       await p.evaluate(() => { try { const k = "mapetite.beta"; localStorage.setItem(k, (localStorage.getItem(k) ?? "").split(",").filter((f) => f !== "copertine" && f !== "home-salvati").join(",")); } catch { /* niente */ } });
       await p.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
@@ -6199,7 +6199,15 @@ else {
       ok(due === '["Trattoria Uno","Alta Cucina Tre","Pizzeria Zero"]', `home: 'Scoperti' con due pizzerie scartate (👎) mette le pizzerie in fondo, senza toglierle (${due})`);
       const una = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"])]);
       const pari = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"]), s("Pizza Due", "restaurant", ["Non fa per me"]), s("Pizzeria Tre", "pizza_restaurant", ["Già visitato", "Mi è piaciuto"]), s("Pizzeria Quattro", "pizza_restaurant", ["Già visitato", "Mi è piaciuto"])]);
-      ok(una === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]' && pari === una, `home: 'Scoperti' non cambia con un 👎 solo o con tanti 👍 quanti 👎 (${una} ${pari})`);
+      // Revisore 11/12 (grave): i salvati senza 👎 (anche solo Da provare) contano come segnale positivo.
+      const tenute = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"]), s("Pizza Due", "restaurant", ["Non fa per me"]), s("Pizzeria Tre", "pizza_restaurant", ["Da provare"]), s("Pizzeria Quattro", "pizza_restaurant", []), s("Pizzeria Cinque", "pizza_restaurant", null)]);
+      ok(una === '["Trattoria Uno","Pizzeria Zero","Alta Cucina Tre"]' && pari === una && tenute === una, `home: 'Scoperti' non cambia con un 👎 solo, con tanti 👍 quanti 👎 o con più pizzerie tenute che scartate (${una} ${pari} ${tenute})`);
+      // Tipo amato e scartato: non dice più «Tra i tuoi gusti», ma non scende (il gusto dichiarato pesa di più).
+      await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["pizzeria"], su: [], v: 2 })), url: BASE }]);
+      const amata = await ordine([s("Pizzeria Uno", "pizza_restaurant", ["Non fa per me"]), s("Pizza Due", "restaurant", ["Non fa per me"])]);
+      const percheA = await sp.getByTestId("home-scoperto-perche").allTextContents();
+      ok(!percheA.some((t) => t.includes("Tra i tuoi gusti")) && amata === '["Alta Cucina Tre","Pizzeria Zero","Trattoria Uno"]', `home: 'Scoperti' con un tipo amato ma scartato due volte non dice «Tra i tuoi gusti» (${amata} ${JSON.stringify(percheA)})`);
+      await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria"], scoperta: "chicche", su: ["trattoria"], v: 2 })), url: BASE }]);
       await soctx.clearCookies({ name: "e2e_scartati" }); }
     // Classifiche per i tuoi gusti (6/12, Blocco 2): prima quelle dei tuoi gusti, con «✦ Per i tuoi gusti»; un gusto a ogni ora.
     await soctx.addCookies([{ name: "e2e_gusto", value: encodeURIComponent(JSON.stringify({ zone: [], nome: "Io", city: "Roma", amati: ["trattoria", "pasticceria", "birra-artigianale", "gelateria", "lounge", "speakeasy"], su: [], v: 2 })), url: BASE }]);
