@@ -2,8 +2,8 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { metri } from "@/lib/gusti";
-import { tipoLocale, localeDiTipo, type TipoLocale } from "@/lib/tipi-locale";
-import { OPINION_DISLIKE } from "@/lib/tags";
+import { tipoLocale, localeDiTipo, TIPI_LOCALE, type TipoLocale } from "@/lib/tipi-locale";
+import { OPINION_DISLIKE, OPINION_LIKE } from "@/lib/tags";
 import type { MappaGusto } from "@/lib/mappa-gusto";
 
 // "Scoperti su Mapetite" in home (Lorenzo 2/12, blocco 2 "Scoperta", passi 1 e 2): posti veri che chi usa Mapetite
@@ -35,13 +35,41 @@ const FAMOSI = /fine_dining|rooftop|terrazz/i;
 type Riga = { id: string; google_place_id: string | null; name: string; category: string | null; lat: number; lng: number; rating: number | null; poco_conosciuto: boolean | null; business_status?: string | null };
 type Candidato = Riga & { verdict: string; persone: number };
 
+// «Non mi va più» come segnale di gusto (proposta 133, passo 3, 11/12): un tipo di posto che hai scartato (👎, con o
+// senza visita) almeno MIN_SCARTATI volte, e più spesso di quanto ti sia piaciuto, scende in fondo a «Scoperti».
+// Scende, non sparisce (nel dubbio il posto resta), e non si dice mai «Tra i tuoi gusti». Un 👎 solo non basta:
+// potrebbe essere il posto, non il tipo.
+export const MIN_SCARTATI = 2;
+type MioSalvato = { name: string | null; category: string | null; tags: string[] | null };
+
+/** Gli id dei tipi di locale scartati in modo ricorrente (funzione pura: la prova il giro). */
+export function tipiScartati(miei: MioSalvato[]): Set<string> {
+  const no = new Map<string, number>();
+  const si = new Map<string, number>();
+  for (const m of miei) {
+    if (!m.name) continue;
+    const giu = m.tags?.includes(OPINION_DISLIKE) ?? false;
+    const su = m.tags?.includes(OPINION_LIKE) ?? false;
+    if (!giu && !su) continue;
+    for (const t of TIPI_LOCALE) {
+      if (!localeDiTipo(t, { name: m.name, category: m.category })) continue;
+      const conta = giu ? no : si;
+      conta.set(t.id, (conta.get(t.id) ?? 0) + 1);
+    }
+  }
+  return new Set([...no].filter(([id, n]) => n >= MIN_SCARTATI && n > (si.get(id) ?? 0)).map(([id]) => id));
+}
+
 /** Ordine e "perché per te" (funzione pura: la prova il giro con i dati finti). */
-export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null): Scoperto[] {
+export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null, scartati: ReadonlySet<string> = new Set()): Scoperto[] {
   const amati = (gusto?.amati ?? []).map(tipoLocale).filter((t): t is TipoLocale => !!t);
   const chicche = gusto?.scoperta === "chicche";
+  const tipiNo = TIPI_LOCALE.filter((t) => scartati.has(t.id));
   const valutati = cands.map((c) => {
-    const tipo = amati.find((t) => localeDiTipo(t, c)) ?? null;
+    const scartato = tipiNo.some((t) => localeDiTipo(t, c));
+    const tipo = scartato ? null : amati.find((t) => localeDiTipo(t, c)) ?? null;
     let punti = 0;
+    if (scartato) punti -= 4;
     if (tipo) punti += 3;
     if (c.poco_conosciuto) punti += 2;
     if (chicche && FAMOSI.test(`${c.category ?? ""} ${c.name}`)) punti -= 2;
@@ -60,6 +88,28 @@ export function scegliScoperti(cands: Candidato[], gusto: MappaGusto | null): Sc
   return valutati.slice(0, MAX).map(({ c, perche }) => ({ id: c.id, name: c.name, category: c.category, lat: Number(c.lat), lng: Number(c.lng), verdict: c.verdict, perche }));
 }
 
+// I tuoi salvati con un 👍 o un 👎 (una lettura sola anche quando la home chiede Roma e Milano).
+const loadScartati = cache(async (userId: string | null): Promise<Set<string>> => {
+  if (!userId) return new Set();
+  if (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER) {
+    const raw = (await cookies()).get("e2e_scartati")?.value;
+    try { return tipiScartati(raw ? (JSON.parse(decodeURIComponent(raw)) as MioSalvato[]) : []); } catch { return new Set(); }
+  }
+  try {
+    const db = createAdminClient();
+    const { data, error } = await db.from("saved_places").select("tags, places(name, category)").eq("user_id", userId).overlaps("tags", [OPINION_DISLIKE, OPINION_LIKE]).limit(2000);
+    if (error) { console.error(`[scoperti] scartati: ${error.message}`); return new Set(); }
+    type R = { tags: string[] | null; places: { name: string | null; category: string | null } | { name: string | null; category: string | null }[] | null };
+    return tipiScartati(((data ?? []) as R[]).flatMap((r) => {
+      const p = Array.isArray(r.places) ? r.places[0] : r.places;
+      return p ? [{ name: p.name, category: p.category, tags: r.tags }] : [];
+    }));
+  } catch (e) {
+    console.error(`[scoperti] scartati: ${e instanceof Error ? e.message : e}`);
+    return new Set();
+  }
+});
+
 async function finti(): Promise<Candidato[] | null> {
   if (process.env.NODE_ENV !== "development" || !process.env.E2E_FAKE_USER) return null;
   // Nel giro automatico mai il database vero: senza il cookie la sezione non c'è (non disturba gli altri controlli).
@@ -70,8 +120,8 @@ async function finti(): Promise<Candidato[] | null> {
 
 export const loadScoperti = cache(async (userId: string | null, citta: string | null, gusto: MappaGusto | null): Promise<Scoperto[]> => {
   const centro = CENTRI[citta ?? "Roma"] ?? CENTRI.Roma;
-  const fake = await finti();
-  if (fake) return scegliScoperti(fake.filter((c) => c.persone >= MIN_PERSONE && metri(centro, c) <= RAGGIO), gusto);
+  const [fake, scartati] = await Promise.all([finti(), loadScartati(userId)]);
+  if (fake) return scegliScoperti(fake.filter((c) => c.persone >= MIN_PERSONE && metri(centro, c) <= RAGGIO), gusto, scartati);
   try {
     const db = createAdminClient();
     const d = 0.15; // ~15 km in latitudine; la distanza vera si controlla sotto
@@ -113,7 +163,7 @@ export const loadScoperti = cache(async (userId: string | null, citta: string | 
       const v = p.google_place_id ? verdetti.get(p.google_place_id) : "";
       return v ? [{ ...p, verdict: v, persone: persone.get(p.id)! }] : [];
     });
-    return scegliScoperti(cands, gusto);
+    return scegliScoperti(cands, gusto, scartati);
   } catch (e) {
     console.error(`[scoperti] ${e instanceof Error ? e.message : e}`);
     return [];
