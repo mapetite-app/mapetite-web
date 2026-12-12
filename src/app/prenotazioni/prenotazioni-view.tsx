@@ -9,6 +9,7 @@ import {
   fromKey,
   inizioLocale,
   loadBookings,
+  annullaPieno,
   pienoRecente,
   removeBooking,
   scaricaIcs,
@@ -417,6 +418,17 @@ function PastCard({ b, userId }: { b: BookingRequest; userId: string | null }) {
           className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95"
         >
           <Undo2 size={15} aria-hidden /> Annulla disdetta
+        </button>
+      )}
+      {/* Revisore 12/12: «Erano pieni» toccato per sbaglio si annulla finché il tavolo non è passato. */}
+      {b.pieno != null && (annullabile || !b.date) && (
+        <button
+          type="button"
+          data-testid="prenotazione-annulla-pieno"
+          onClick={() => { annullaPieno(b.id); signal("prenotazione_pieno", b, { contesto: "annullata" }); }}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95"
+        >
+          <Undo2 size={15} aria-hidden /> Annulla
         </button>
       )}
         <span className="ml-auto"><RemoveButton b={b} confirmText="La togli dallo storico delle prenotazioni." /></span>

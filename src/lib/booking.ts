@@ -345,6 +345,7 @@ export type BookingRequest = BookingDetails & {
   ciVado?: number | null;  // "Ci vai domani? Sì" (ms, proposta 36): il promemoria del giorno prima non torna (dal 1/11)
   pieno?: number | null;   // «Erano pieni» toccato (ms, proposta 136, 12/12): il locale non aveva posto; va tra le passate
   dismissedPianoB?: boolean; // «I tuoi piano B» chiusi con la ✕
+  pienoAnnullato?: number | null; // «Annulla» su «Erano pieni» (ms): vince su un «pieno» più vecchio anche da un altro telefono
   modificataAt?: number;   // ultima modifica fatta sul telefono (ms): tra due telefoni vince la più recente (dal 31/10)
   aNome?: string | null;   // "a nome …" (I tuoi dati per prenotare, con consenso; dall'8/11)
   telCliente?: string | null; // cellulare della persona dato al locale (con consenso; dall'8/11)
@@ -395,6 +396,10 @@ export function updateBooking(id: string, patch: Partial<BookingRequest>) {
 // «Le mie prenotazioni» compaiono «I tuoi piano B».
 export function segnaPieno(id: string) {
   updateBooking(id, { outcome: "non-andato", dismissed: true, pieno: Date.now(), confirmed: false });
+}
+// Revisore 12/12: un tocco per sbaglio si annulla finché il tavolo non è passato; torna «Richiesta inviata».
+export function annullaPieno(id: string) {
+  updateBooking(id, { outcome: null, dismissed: false, pieno: null, dismissedPianoB: false, pienoAnnullato: Date.now() });
 }
 export const PIANO_B_GIORNI = 3;
 // La richiesta piena più recente per cui proporre i piano B: «Erano pieni» negli ultimi 3 giorni, tavolo non ancora

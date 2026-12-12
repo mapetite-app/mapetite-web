@@ -9571,7 +9571,7 @@ else {
     const nomiB = await bp.getByTestId("piano-b-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
     ok(JSON.stringify(nomiB) === JSON.stringify(["Trattoria Vicina Vecchia", "Trattoria Vicina Recente", "Trattoria Lontana in Città"]), `piano B: stesso tipo e zona dal più vecchio, poi stesso tipo in città; niente Milano, niente provati, niente il posto pieno (${nomiB.join(", ")})`);
     ok(((await bp.getByTestId("piano-b-pieno").textContent()) ?? "").includes("Trattoria Piena") && ((await bp.getByTestId("piano-b-quando").textContent()) ?? "").includes("alle 21:00 · 4 persone"), `piano B: «Pieno da Trattoria Piena» e giorno, ora e persone della richiesta (${await bp.getByTestId("piano-b-quando").textContent().catch(() => "")})`);
-    ok(((await bp.getByTestId("piano-b-verdetto").first().textContent()) ?? "").includes("Cacio e pepe") && ((await bp.getByTestId("piano-b-riga").first().textContent()) ?? "").includes("Salvato 3 mesi fa"), `piano B: verdetto in cache e «Salvato 3 mesi fa» (${await bp.getByTestId("piano-b-riga").first().textContent().catch(() => "")})`);
+    ok(((await bp.getByTestId("piano-b-verdetto").first().textContent()) ?? "").includes("Cacio e pepe") && ((await bp.getByTestId("piano-b-riga").first().textContent()) ?? "").includes("a 350 m · salvato 3 mesi fa"), `piano B: verdetto in cache, distanza e «salvato 3 mesi fa» (senza il tipo, uguale) (${await bp.getByTestId("piano-b-riga").first().textContent().catch(() => "")})`);
     { const href = await bp.getByTestId("piano-b-prenota").first().getAttribute("href");
       ok(href === `/mappa?salvato=${bid("03")}&prenota=4&giorno=${tra2}&ora=21%3A00`, `piano B: «Prenota» apre la scheda con il foglio per 4, stesso giorno e ora (${href})`); }
     { const st = await bp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni"))[0]);
@@ -9603,11 +9603,23 @@ else {
     await bp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
     const pieniP = bp.getByTestId("ti-hanno-risposto-pieno");
     await pieniP.waitFor({ timeout: 6000 }).catch(() => {});
-    ok(await pieniP.isVisible().catch(() => false), "piano B: nel profilo «Ti hanno risposto?» ha «Erano pieni? Vedi i tuoi piano B»");
+    ok(await pieniP.isVisible().catch(() => false), "piano B: nel profilo «Ti hanno risposto?» ha «Erano pieni?»");
     await pieniP.click().catch(() => {});
     await bp.waitForURL(/\/prenotazioni/, { timeout: 8000 }).catch(() => {});
     await bp.getByTestId("piano-b").waitFor({ timeout: 6000 }).catch(() => {});
     ok(bp.url().includes("/prenotazioni") && (await bp.getByTestId("piano-b-posto").count()) === 3, `piano B: dal profilo si arriva a «Le mie prenotazioni» con i 3 piano B (${bp.url()})`);
+    // Revisore 12/12: «Annulla» su «Erano pieni» (tavolo non passato) la rimette in arrivo, senza piano B.
+    await bp.getByTestId("prenotazione-annulla-pieno").click().catch(() => {});
+    await bp.waitForTimeout(300);
+    { const st = await bp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni"))[0]);
+      ok((await bp.getByTestId("piano-b").count()) === 0 && (await bp.getByTestId("prenotazione-in-arrivo").count()) === 1 && st.pieno == null && st.outcome == null && typeof st.pienoAnnullato === "number", "piano B: «Annulla» rimette la richiesta in arrivo e toglie i piano B"); }
+    // Revisore 12/12: senza Da provare adatti niente vicolo cieco: «Serve un piano B» con «Trova un posto simile».
+    await bp.evaluate((r) => localStorage.setItem("mapetite.prenotazioni", JSON.stringify([{ ...r, id: "pb4", placeName: "Osteria Lontana", lat: 40.85, lng: 14.27, pieno: Date.now(), outcome: "non-andato", dismissed: true }])), richiesta);
+    await bp.reload({ waitUntil: "networkidle" });
+    await bp.getByTestId("piano-b").waitFor({ timeout: 5000 }).catch(() => {});
+    { const h = await bp.getByTestId("piano-b-assistente").getAttribute("href").catch(() => null);
+      ok((await bp.getByTestId("piano-b-posto").count()) === 0 && (await bp.getByTestId("piano-b-vuoto").isVisible().catch(() => false)) && !!h && decodeURIComponent(h).includes("Prenotami un posto come Osteria Lontana") && decodeURIComponent(h).includes("per 4"), `piano B: senza posti adatti, «Trova un posto simile» con l'assistente (${h})`); }
+    await bp.screenshot({ path: `${OUT}/prenotazioni-piano-b-vuoto.png`, caret: "initial" });
     // Un tavolo già passato o un «Erano pieni» di 4 giorni fa: niente piano B.
     await bp.evaluate((r) => localStorage.setItem("mapetite.prenotazioni", JSON.stringify([{ ...r, id: "pb3", pieno: Date.now() - 4 * 86_400_000, outcome: "non-andato", dismissed: true }])), richiesta);
     await bp.reload({ waitUntil: "networkidle" });
@@ -9628,6 +9640,11 @@ else {
       ok(bk.clienteDiParola([b({ outcome: "bene" }), b({ outcome: "bene" }), b({ outcome: "male" }), p1]) === 3, "piano B: «Erano pieni» non è un tavolo mancato per «Cliente di parola»");
       ok(bk.splitBookings([p1], now).past.length === 1 && bk.bookingStatus(p1, now) === "non-andata", "piano B: la richiesta piena è tra le passate");
     }
+    if (pa) { const base = { id: "abcd2", placeId: "P", placeName: "X", via: "whatsapp", createdAt: 1_765_000_000_000, date: "2026-12-20" };
+      const vecchio = { ...base, pieno: 1_765_000_100_000, outcome: "non-andato", dismissed: true, modificataAt: 1_765_000_100_000 };
+      const nuovo = { ...base, pieno: null, outcome: null, dismissed: false, pienoAnnullato: 1_765_000_200_000, modificataAt: 1_765_000_200_000 };
+      const m = pa.unisciPrenotazioni([nuovo], [vecchio])[0];
+      ok(m.pieno == null && m.outcome == null && !m.dismissed, `piano B: «Annulla» vince sul «pieno» vecchio di un altro telefono (${JSON.stringify({ p: m.pieno, o: m.outcome })})`); }
     if (pa) ok(pa.pulisciPrenotazione({ id: "abcd1", placeId: "P", placeName: "X", via: "whatsapp", createdAt: 1_765_000_000_000, pieno: 1_765_000_100_000, dismissedPianoB: true })?.pieno === 1_765_000_100_000, "piano B: «Erano pieni» passa anche sull'account"); }
 
   // «Da prenotare» (7/12): con dei Da provare (cookie e2e_profilo) la pagina propone «Prenota» su quelli, tolti i

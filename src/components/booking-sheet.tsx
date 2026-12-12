@@ -302,7 +302,7 @@ export default function BookingSheet({
                 altro={[
                   ...(done.date && done.time ? [{ label: "Sì, ma un altro giorno o ora", testid: "prenota-si-altro", onClick: chiediQuando }] : []),
                   // Proposta 136: «Erano pieni» → tra le passate e i tuoi piano B in cima a «Le mie prenotazioni».
-                  { label: "Erano pieni: vedi i tuoi piano B", testid: "prenota-pieno", onClick: () => { segnaPieno(done.id); trackFeature("prenotazione_segnata", { stato: "pieno" }); onClose(); router.push("/prenotazioni"); } },
+                  { label: "Erano pieni", testid: "prenota-pieno", onClick: () => { segnaPieno(done.id); trackFeature("prenotazione_segnata", { stato: "pieno" }); onClose(); router.push("/prenotazioni"); } },
                   { label: "No, non prenoto: toglila", testid: "prenota-lascia", onClick: () => { removeBooking(done.id); trackFeature("prenotazione_segnata", { stato: "no" }); onClose(); } },
                 ]}
               >

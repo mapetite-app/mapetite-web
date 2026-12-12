@@ -57,6 +57,8 @@ export function pulisciPrenotazione(v: unknown): PrenotazioneAccount | null {
   if (ciVado != null) out.ciVado = ciVado;
   const pieno = t(o.pieno);
   if (pieno != null) out.pieno = pieno;
+  const pienoAnn = t(o.pienoAnnullato);
+  if (pienoAnn != null) out.pienoAnnullato = pienoAnn;
   const nonAncora = t(o.nonAncora);
   if (nonAncora != null) out.nonAncora = nonAncora;
   // "I tuoi dati per prenotare" (8/11): solo se la persona li ha dati con il consenso, testo semplice.
@@ -89,7 +91,8 @@ export function unisciPrenotazioni(locali: BookingRequest[], remote: BookingRequ
     // «Annulla disdetta» (6/12, revisore): la disdetta superata si toglie dal lato che ce l'ha ancora PRIMA di
     // sovrapporre, così le scelte fatte dopo l'annullamento (es. «L'hai prenotato? Sì») restano.
     const ann = Math.max(l.disdettaAnnullata ?? 0, r.disdettaAnnullata ?? 0);
-    const [l2, r2] = [senzaDisdettaAnnullata(l, ann), senzaDisdettaAnnullata(r, ann)];
+    const annP = Math.max(l.pienoAnnullato ?? 0, r.pienoAnnullato ?? 0);
+    const [l2, r2] = [senzaPienoAnnullato(senzaDisdettaAnnullata(l, ann), annP), senzaPienoAnnullato(senzaDisdettaAnnullata(r, ann), annP)];
     const [base, sopra] = ultimaModifica(r2) > ultimaModifica(l2) ? [l2, r2] : [r2, l2];
     const m: Record<string, unknown> = { ...base };
     for (const [k, val] of Object.entries(sopra)) if (val !== null && val !== undefined) m[k] = val;
@@ -104,6 +107,13 @@ export function unisciPrenotazioni(locali: BookingRequest[], remote: BookingRequ
 function senzaDisdettaAnnullata(p: BookingRequest, annullata: number): BookingRequest {
   if (p.disdetta == null || annullata <= p.disdetta) return p;
   return { ...p, disdetta: null, dismissed: false, confirmed: false, outcome: p.outcome === "non-andato" ? null : p.outcome };
+}
+
+// «Erano pieni» annullato (revisore 12/12): come la disdetta, un «pieno» più vecchio dell'annullamento si toglie dal lato
+// che ce l'ha ancora, con quello che aveva messo.
+function senzaPienoAnnullato(p: BookingRequest, annullato: number): BookingRequest {
+  if (p.pieno == null || annullato <= p.pieno) return p;
+  return { ...p, pieno: null, dismissed: false, outcome: p.outcome === "non-andato" ? null : p.outcome };
 }
 
 // Quando è stata toccata l'ultima volta (le prenotazioni di prima del 31/10 non hanno la data).

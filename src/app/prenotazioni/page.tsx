@@ -22,9 +22,9 @@ type Riga = {
 // «Da prenotare» (7/12): i tuoi Da provare, letti dal server (zero Google). Fino a 40: la pagina ne mostra 4, tolti
 // quelli che hanno già un tavolo in arrivo (le prenotazioni stanno sul telefono, il filtro lo fa la vista).
 // In sviluppo con E2E_FAKE_USER li legge dal cookie "e2e_profilo" del giro automatico, come home e profilo.
-// «I tuoi piano B» (proposta 136): fino a 100 Da provare con posizione, data del salvataggio e verdetto in cache, e il
+// «I tuoi piano B» (proposta 136): tutti i Da provare (fino a 300, revisore 12/12: non solo i 100 più vecchi) con posizione, data del salvataggio e verdetto in cache, e il
 // tipo di ogni tuo salvato (per sapere che tipo era il posto pieno). Zero Google, zero AI.
-const MAX_PIANO_B = 100;
+const MAX_PIANO_B = 300;
 type Dati = { posti: PostoDaPrenotare[]; totale: number; pianoB: CandidatoPianoB[]; tipi: Record<string, TipoPosto> };
 async function daProvare(): Promise<Dati> {
   let righe: Riga[] = [];
@@ -71,8 +71,11 @@ async function verdettiDi(gids: string[]): Promise<Map<string, string>> {
   if (gids.length === 0 || (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER)) return new Map();
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("place_synthesis").select("place_id, verdict").in("place_id", gids);
-    return new Map((data ?? []).map((x: { place_id: string; verdict: string | null }) => [x.place_id, x.verdict?.trim() ?? ""]).filter(([, v]) => v) as [string, string][]);
+    // A blocchi di 100 (indirizzo della richiesta corto), in parallelo.
+    const blocchi = Array.from({ length: Math.ceil(gids.length / 100) }, (_, i) => gids.slice(i * 100, i * 100 + 100));
+    const risposte = await Promise.all(blocchi.map((b) => supabase.from("place_synthesis").select("place_id, verdict").in("place_id", b)));
+    const data = risposte.flatMap((r) => r.data ?? []);
+    return new Map(data.map((x: { place_id: string; verdict: string | null }) => [x.place_id, x.verdict?.trim() ?? ""]).filter(([, v]) => v) as [string, string][]);
   } catch {
     return new Map();
   }

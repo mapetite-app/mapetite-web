@@ -181,9 +181,9 @@ function TiHannoRisposto({ b }: { b: BookingRequest }) {
           segnaPieno(b.id);
           router.push("/prenotazioni");
         }}
-        className="mt-1 min-h-10 text-sm font-display font-semibold text-text-muted underline underline-offset-2"
+        className="mt-1 min-h-11 text-sm font-display font-semibold text-text-muted underline underline-offset-2"
       >
-        Erano pieni? Vedi i tuoi piano B
+        Erano pieni?
       </button>
     </div>
   );
