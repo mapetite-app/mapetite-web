@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DomandaPrenotato } from "@/components/domanda-prenotato";
 import { X, Phone, Globe, Copy, Check, Minus, Plus, MessageCircle, CalendarPlus } from "lucide-react";
 import {
@@ -19,6 +20,7 @@ import {
   missingDetails,
   removeBooking,
   salvaDatiPrenotazione,
+  segnaPieno,
   telefonoValido,
   type DatiPrenotazione,
   scaricaIcs,
@@ -94,6 +96,7 @@ export default function BookingSheet({
   // Il portale serve perché la scheda del locale sta dentro pannelli con transform:
   // un fixed lì dentro si posizionerebbe rispetto al pannello, non allo schermo.
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const router = useRouter();
   // "Come l'ultima volta" (PROPOSTE.md 10): se non arrivano né persone né ora, si riparte da quelle
   // dell'ultima richiesta a questo locale. Il giorno si sceglie sempre.
   const [ultima] = useState(() => (typeof window === "undefined" || initial?.people != null || initial?.time != null ? null : lastBookingFor(loadBookings(), place.id)));
@@ -298,6 +301,8 @@ export default function BookingSheet({
                 onNonAncora={() => { setEsito("dopo"); trackFeature("prenotazione_segnata", { stato: "non_ancora" }); }}
                 altro={[
                   ...(done.date && done.time ? [{ label: "Sì, ma un altro giorno o ora", testid: "prenota-si-altro", onClick: chiediQuando }] : []),
+                  // Proposta 136: «Erano pieni» → tra le passate e i tuoi piano B in cima a «Le mie prenotazioni».
+                  { label: "Erano pieni", testid: "prenota-pieno", onClick: () => { segnaPieno(done.id); trackFeature("prenotazione_segnata", { stato: "pieno" }); onClose(); router.push("/prenotazioni"); } },
                   { label: "No, non prenoto: toglila", testid: "prenota-lascia", onClick: () => { removeBooking(done.id); trackFeature("prenotazione_segnata", { stato: "no" }); onClose(); } },
                 ]}
               >

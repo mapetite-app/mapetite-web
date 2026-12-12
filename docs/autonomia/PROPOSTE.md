@@ -18,7 +18,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ## 12/12/2026 (sabato, CEO che chiude — tema: il secondo posto giusto, e la scoperta che non parte dalla fama)
 
-### 136. "Erano pieni? Ecco i tuoi piano B": dopo un "no" del locale, i tuoi Da provare simili e vicini
+### 136. "Erano pieni? Ecco i tuoi piano B": dopo un "no" del locale, i tuoi Da provare simili e vicini — FATTA 12/12 mattina
 - **Problema:** `PROBLEMI.md`, 53: sotto le feste il posto scelto è pieno; senza un piano B pronto si ripiega sul solito.
 - **Cosa fa:** in «Ti hanno risposto?» (112) e in «Le mie prenotazioni», accanto a Sì / Riscrivi, una terza risposta «Erano pieni». La richiesta passa tra le passate come «Pieno» e sotto compare «I tuoi piano B»: fino a 3 tuoi Da provare dello stesso tipo o della stessa zona (con verdetto dalla cache, «Salvato 2 mesi fa»), ognuno con «Prenota» che apre il foglio già esistente con giorno, ora e persone della richiesta di prima. Nessun Da provare adatto: la riga non compare.
 - **Da dove nasce:** TheFork e Places propongono altri posti con disponibilità, scelti dal catalogo e per popolarità (`COMPETITOR.md` 12/12); nessuno riparte dai posti che **tu** avevi già scelto. Ordine: stessa zona e tipo, poi il salvato più vecchio; mai voto o numero di recensioni.
