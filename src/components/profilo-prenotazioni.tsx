@@ -183,7 +183,7 @@ function TiHannoRisposto({ b }: { b: BookingRequest }) {
         }}
         className="mt-1 min-h-11 text-sm font-display font-semibold text-text-muted underline underline-offset-2"
       >
-        Erano pieni?
+        No, erano pieni
       </button>
     </div>
   );

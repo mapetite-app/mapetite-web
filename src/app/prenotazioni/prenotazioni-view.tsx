@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarPlus, CalendarX, Check, Ban, MessageCircle, MoreHorizontal, Navigation, Phone, Globe, Copy, Trash2, Undo2 } from "lucide-react";
 import {
   bookingStatus,
+  dateKey,
   dayLabel,
   fromKey,
   inizioLocale,
@@ -421,14 +422,14 @@ function PastCard({ b, userId }: { b: BookingRequest; userId: string | null }) {
         </button>
       )}
       {/* Revisore 12/12: «Erano pieni» toccato per sbaglio si annulla finché il tavolo non è passato. */}
-      {b.pieno != null && (annullabile || !b.date) && (
+      {b.pieno != null && (annullabile || !b.date || (!b.time && b.date >= dateKey(new Date(ora)))) && (
         <button
           type="button"
           data-testid="prenotazione-annulla-pieno"
           onClick={() => { annullaPieno(b.id); signal("prenotazione_pieno", b, { contesto: "annullata" }); }}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95"
         >
-          <Undo2 size={15} aria-hidden /> Annulla
+          <Undo2 size={15} aria-hidden /> Non erano pieni
         </button>
       )}
         <span className="ml-auto"><RemoveButton b={b} confirmText="La togli dallo storico delle prenotazioni." /></span>
@@ -544,8 +545,9 @@ export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0, 
             </h2>
             {upcoming.length === 0 ? (
               <div data-testid="prenotazioni-nessuna-in-arrivo" className="rounded-card border border-dashed border-border p-4 text-sm font-sans text-text-muted">
-                Niente in programma.{" "}
-                <Link href="/assistente" className="font-display font-semibold text-accent">Prenota con l&apos;assistente →</Link>
+                Niente in programma.
+                {/* Revisore 12/12: con il ripiego dei piano B («Trova un posto simile») l'assistente non si ripete qui. */}
+                {!(pieno && alternative.length === 0) && <>{" "}<Link href="/assistente" className="font-display font-semibold text-accent">Prenota con l&apos;assistente →</Link></>}
               </div>
             ) : (
               <ul className="flex flex-col gap-3">

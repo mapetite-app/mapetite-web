@@ -9603,7 +9603,7 @@ else {
     await bp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
     const pieniP = bp.getByTestId("ti-hanno-risposto-pieno");
     await pieniP.waitFor({ timeout: 6000 }).catch(() => {});
-    ok(await pieniP.isVisible().catch(() => false), "piano B: nel profilo «Ti hanno risposto?» ha «Erano pieni?»");
+    ok(await pieniP.isVisible().catch(() => false), "piano B: nel profilo «Ti hanno risposto?» ha «No, erano pieni»");
     await pieniP.click().catch(() => {});
     await bp.waitForURL(/\/prenotazioni/, { timeout: 8000 }).catch(() => {});
     await bp.getByTestId("piano-b").waitFor({ timeout: 6000 }).catch(() => {});
