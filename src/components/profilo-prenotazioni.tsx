@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Clock, MessageCircle, Phone } from "lucide-react";
-import { chiediRisposta, dateKey, fromKey, inizioLocale, loadBookings, popupPrenotazione, quandoTavolo, sollecitoMessage, splitBookings, subscribeBookings, subscribePopupPrenotazione, telHref, updateBooking, whatsappNumber, type BookingRequest } from "@/lib/booking";
+import { chiediRisposta, dateKey, segnaPieno, fromKey, inizioLocale, loadBookings, popupPrenotazione, quandoTavolo, sollecitoMessage, splitBookings, subscribeBookings, subscribePopupPrenotazione, telHref, updateBooking, whatsappNumber, type BookingRequest } from "@/lib/booking";
 import { track } from "@/lib/track";
 import { AzioniTavolo } from "@/components/booking-reminder";
 
@@ -126,6 +127,7 @@ export default function ProfiloPrenotazioni() {
 // prenotata; "Riscrivi" apre WhatsApp (o la chiamata) con un sollecito gentile già scritto. Con una
 // piattaforma (TheFork…) la conferma arriva da lì: si chiede solo se è arrivata, senza riscrivere al locale.
 function TiHannoRisposto({ b }: { b: BookingRequest }) {
+  const router = useRouter();
   let nome = "";
   try { nome = window.localStorage.getItem("mapetite.nome") ?? ""; } catch { /* storage non disponibile */ }
   const wa = b.piattaforma ? null : whatsappNumber(b.phone);
@@ -170,6 +172,19 @@ function TiHannoRisposto({ b }: { b: BookingRequest }) {
           </button>
         )}
       </div>
+      {/* Proposta 136: il locale ha detto no → «Le mie prenotazioni» con i tuoi piano B in cima. */}
+      <button
+        type="button"
+        data-testid="ti-hanno-risposto-pieno"
+        onClick={() => {
+          track("funzione", { id: b.placeId, ...pos }, { nome: "ti_hanno_risposto", contesto: "pieno" });
+          segnaPieno(b.id);
+          router.push("/prenotazioni");
+        }}
+        className="mt-1 min-h-10 text-sm font-display font-semibold text-text-muted underline underline-offset-2"
+      >
+        Erano pieni? Vedi i tuoi piano B
+      </button>
     </div>
   );
 }

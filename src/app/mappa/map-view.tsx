@@ -1127,7 +1127,8 @@ export default function MapView({
   // Salvato da aprire appena arrivano i salvati (link dal profilo: /mappa?salvato=UUID).
   const openSavedRef = useRef<string | null>(null);
   // "Tu e un amico" (proposta 110): /mappa?salvato=UUID&prenota=2 apre la scheda con il foglio Prenota per 2 persone.
-  const openBookRef = useRef<number | null>(null);
+  // Proposta 136 «I tuoi piano B»: anche &giorno=AAAA-MM-GG&ora=HH:MM, il foglio parte con il tavolo che era pieno altrove.
+  const openBookRef = useRef<{ people: number; date: string | null; time: string | null } | null>(null);
   // Dal reel appena salvato (/mappa?come=UUID, proposta 35): "Altri come questo" appena i salvati
   // e i loro verdetti sono letti (servono tipo, punti forti e atmosfera del posto).
   const comeRef = useRef<string | null>(null);
@@ -2002,7 +2003,8 @@ export default function MapView({
       if (wanted) {
         setTimeout(() => {
           setFocusedId(wanted.id);
-          if (openBookRef.current) setPendingBooking({ placeId: wanted.id, details: { date: null, time: null, people: openBookRef.current, special: null } });
+          const pb = openBookRef.current;
+          if (pb) setPendingBooking({ placeId: wanted.id, details: { date: pb.date, time: pb.time, people: pb.people, special: null } });
           openBookRef.current = null;
           dispatch({ type: "OPEN_VENUE", placeId: wanted.id });
           const map = (mapRef.current as { getMap?: () => { jumpTo: (opts: { center: [number, number]; zoom: number }) => void } } | null)?.getMap?.();
@@ -3347,9 +3349,19 @@ export default function MapView({
     if (savedId && /^[0-9a-f-]{36}$/i.test(savedId)) {
       openSavedRef.current = savedId;
       const persone = Number(params.get("prenota"));
-      openBookRef.current = Number.isInteger(persone) && persone >= 1 && persone <= 20 ? persone : null;
+      const giorno = params.get("giorno");
+      const ora = params.get("ora");
+      const oggi = new Date();
+      const oggiKey = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, "0")}-${String(oggi.getDate()).padStart(2, "0")}`;
+      openBookRef.current = Number.isInteger(persone) && persone >= 1 && persone <= 20 ? {
+        people: persone,
+        date: giorno && /^\d{4}-\d{2}-\d{2}$/.test(giorno) && giorno >= oggiKey ? giorno : null,
+        time: ora && /^([01]\d|2[0-3]):[0-5]\d$/.test(ora) ? ora : null,
+      } : null;
       params.delete("salvato");
       params.delete("prenota");
+      params.delete("giorno");
+      params.delete("ora");
       const rest = params.toString();
       window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
       setTimeout(() => { setWelcomeDismissed(true); setView("saved"); dispatch({ type: "OPEN_LIST" }); }, 0);

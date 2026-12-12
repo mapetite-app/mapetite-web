@@ -55,6 +55,8 @@ export function pulisciPrenotazione(v: unknown): PrenotazioneAccount | null {
   if (annullata != null) out.disdettaAnnullata = annullata;
   const ciVado = t(o.ciVado);
   if (ciVado != null) out.ciVado = ciVado;
+  const pieno = t(o.pieno);
+  if (pieno != null) out.pieno = pieno;
   const nonAncora = t(o.nonAncora);
   if (nonAncora != null) out.nonAncora = nonAncora;
   // "I tuoi dati per prenotare" (8/11): solo se la persona li ha dati con il consenso, testo semplice.
@@ -64,7 +66,7 @@ export function pulisciPrenotazione(v: unknown): PrenotazioneAccount | null {
   if (tel && /^\+?[\d\s.()-]{8,30}$/.test(tel)) out.telCliente = tel;
   const mod = t(o.modificataAt);
   if (mod != null) out.modificataAt = mod;
-  for (const k of ["dismissed", "confirmed", "dismissedEve", "dismissedRisposta"] as const) {
+  for (const k of ["dismissed", "confirmed", "dismissedEve", "dismissedRisposta", "dismissedPianoB"] as const) {
     const val = b(o[k]);
     if (val !== undefined) out[k] = val;
   }

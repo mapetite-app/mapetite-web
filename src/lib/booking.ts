@@ -343,6 +343,8 @@ export type BookingRequest = BookingDetails & {
   piattaforma?: string | null; // "Prenota su TheFork" (via "sito"): il nome della piattaforma (dal 30/10)
   nonAncora?: number | null; // "L'hai prenotato? Non ancora" (ms, 14/11): la domanda torna dopo 3 ore
   ciVado?: number | null;  // "Ci vai domani? Sì" (ms, proposta 36): il promemoria del giorno prima non torna (dal 1/11)
+  pieno?: number | null;   // «Erano pieni» toccato (ms, proposta 136, 12/12): il locale non aveva posto; va tra le passate
+  dismissedPianoB?: boolean; // «I tuoi piano B» chiusi con la ✕
   modificataAt?: number;   // ultima modifica fatta sul telefono (ms): tra due telefoni vince la più recente (dal 31/10)
   aNome?: string | null;   // "a nome …" (I tuoi dati per prenotare, con consenso; dall'8/11)
   telCliente?: string | null; // cellulare della persona dato al locale (con consenso; dall'8/11)
@@ -387,6 +389,21 @@ export function updateBooking(id: string, patch: Partial<BookingRequest>) {
   storeBookings(list);
   const agg = list.find((b) => b.id === id);
   if (agg) inviaAccount("POST", { prenotazione: agg });
+}
+// «Erano pieni» (proposta 136, 12/12): il locale ha detto no. La richiesta va tra le passate come «Erano pieni» (esito
+// «non-andato» con la data del no, come la disdetta: promemoria e «Com'è andata?» non la chiedono più) e in cima a
+// «Le mie prenotazioni» compaiono «I tuoi piano B».
+export function segnaPieno(id: string) {
+  updateBooking(id, { outcome: "non-andato", dismissed: true, pieno: Date.now(), confirmed: false });
+}
+export const PIANO_B_GIORNI = 3;
+// La richiesta piena più recente per cui proporre i piano B: «Erano pieni» negli ultimi 3 giorni, tavolo non ancora
+// passato (o senza giorno), piano B non chiusi.
+export function pienoRecente(list: BookingRequest[], now: Date = new Date()): BookingRequest | null {
+  const oggi = dateKey(now);
+  return list
+    .filter((b) => b.pieno != null && !b.dismissedPianoB && now.getTime() - b.pieno <= PIANO_B_GIORNI * 86_400_000 && (!b.date || b.date >= oggi))
+    .sort((a, c) => (c.pieno ?? 0) - (a.pieno ?? 0))[0] ?? null;
 }
 export function removeBooking(id: string) {
   storeBookings(loadBookings().filter((b) => b.id !== id));
@@ -458,6 +475,7 @@ export function clienteDiParola(list: BookingRequest[]): number | null {
   let concluse = 0;
   for (const b of list) {
     if (b.outcome === "bene" || b.outcome === "male") { concluse++; continue; }
+    if (b.pieno != null) continue; // «Erano pieni» (proposta 136): il locale ha detto no, nessun tavolo mancato
     if (b.outcome !== "non-andato") continue;
     const inizio = inizioTavolo(b);
     if (b.disdetta != null && inizio != null && b.disdetta < inizio) { concluse++; continue; }
@@ -475,7 +493,7 @@ export function prenotazioniAlLocale(tutte: { utente: string; p: BookingRequest 
   const ids = new Set(placeIds);
   const perUtente = new Map<string, BookingRequest[]>();
   for (const { utente, p } of tutte) perUtente.set(utente, [...(perUtente.get(utente) ?? []), p]);
-  const qui = tutte.filter(({ p }) => ids.has(p.placeId) && p.createdAt >= daMs && p.disdetta == null);
+  const qui = tutte.filter(({ p }) => ids.has(p.placeId) && p.createdAt >= daMs && p.disdetta == null && p.pieno == null);
   const ultime = (u: string) => [...(perUtente.get(u) ?? [])].sort((a, c) => a.createdAt - c.createdAt).slice(-30);
   const diParola = new Map([...new Set(qui.map((x) => x.utente))].map((u) => [u, clienteDiParola(ultime(u)) != null]));
   return { tavoli: qui.length, diParola: qui.filter((x) => diParola.get(x.utente)).length, persone: diParola.size, personeParola: [...diParola.values()].filter(Boolean).length };
@@ -543,7 +561,8 @@ export function splitBookings(list: BookingRequest[], now: Date = new Date()): {
   // Ore a due cifre (revisore 4/12): "9:00" veniva dopo "13:00" nel confronto come testo.
   const when = (b: BookingRequest) => `${b.date ?? "9999-99-99"} ${(b.time ?? "99:99").padStart(5, "0")}`;
   // Revisore 6/12: un tavolo disdetto non è più «in arrivo» (restava «Prenotata»): va tra le passate, come «Disdetta».
-  const passata = (b: BookingRequest) => (!!b.date && b.date < todayKey) || !!b.disdetta;
+  // Proposta 136: «Erano pieni» non è un tavolo in arrivo, come la disdetta.
+  const passata = (b: BookingRequest) => (!!b.date && b.date < todayKey) || !!b.disdetta || !!b.pieno;
   const upcoming = list.filter((b) => !passata(b)).sort((a, b) => when(a).localeCompare(when(b)));
   const past = list.filter(passata).sort((a, b) => when(b).localeCompare(when(a)));
   return { upcoming, past };

@@ -9530,6 +9530,106 @@ else {
   ok(pEvents.some((e) => e.type === "pagina" && e.props?.pagina === "prenotazioni"), "prenotazioni: vista di pagina con il suo nome");
   await pshot("80-prenotazioni-vuota");
 
+  // «Erano pieni? Ecco i tuoi piano B» (proposta 136, 12/12): «Erano pieni» su una richiesta in attesa la porta tra le
+  // passate come «Erano pieni» e in cima mette fino a 3 tuoi Da provare: stesso tipo e zona, poi stesso tipo in città,
+  // poi solo vicini; a parità il salvato più vecchio; mai un posto in un'altra città. «Prenota» apre il foglio con lo
+  // stesso giorno, ora e persone. Anche da «Ti hanno risposto?» nel profilo e dal foglio Prenota. Zero Google.
+  {
+    const bctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    await bctx.addInitScript(() => { try { localStorage.setItem("mapetite.intro", "visto"); } catch { /* ignorato */ } });
+    const bid = (n) => `00000000-0000-4000-8000-0000000008${n}`;
+    const pb = (n, name, category, lat, lng, created_at, tags = ["Da provare"], extra = {}) => ({ created_at, tags, places: { id: bid(n), google_place_id: `ChIJpb${n}`, name, category, address: "Via Roma 1, 00100 Roma RM, Italy", lat, lng, ...extra } });
+    const saved = [
+      pb("01", "Trattoria Piena", "italian_restaurant", 41.8900, 12.4700, "2026-12-01T10:00:00Z"),
+      pb("02", "Trattoria Vicina Recente", "italian_restaurant", 41.8930, 12.4720, "2026-12-05T10:00:00Z"),
+      pb("03", "Trattoria Vicina Vecchia", "italian_restaurant", 41.8870, 12.4680, "2026-09-01T10:00:00Z", ["Da provare"], { verdetto: "Cacio e pepe come una volta, tavoli fitti." }),
+      pb("04", "Bar Vicinissimo", "bar", 41.8905, 12.4705, "2025-01-01T10:00:00Z"),
+      pb("05", "Trattoria Lontana in Città", "italian_restaurant", 41.9500, 12.5000, "2026-11-01T10:00:00Z"),
+      pb("06", "Trattoria a Milano", "italian_restaurant", 45.4640, 9.1900, "2024-01-01T10:00:00Z"),
+      pb("07", "Trattoria Già Provata", "italian_restaurant", 41.8901, 12.4701, "2024-01-01T10:00:00Z", ["Già visitato"]),
+    ];
+    await bctx.addCookies([{ name: "e2e_profilo", value: encodeURIComponent(JSON.stringify({ email: "t@example.com", saved, reviews: [] })), url: BASE }]);
+    const mapRows = saved.map((x) => ({ tags: x.tags, note: null, created_at: x.created_at, places: { ...x.places, google_place_id: null } }));
+    // L'ultima regola registrata vince: prima tutto vuoto, poi i salvati per la mappa.
+    await bctx.route("**/rest/v1/**", (route) => route.fulfill({ json: [] }));
+    await bctx.route("**/rest/v1/saved_places**", (r) => (r.request().url().includes("select=place_id") ? r.fulfill({ json: mapRows.map((x) => ({ place_id: x.places.id })) }) : r.fulfill({ json: mapRows })));
+    const bp = await bctx.newPage();
+    bp.on("pageerror", (e) => errors.push(e.message));
+    const giornoTra = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+    const tra2 = giornoTra(2);
+    const richiesta = { id: "pb1", placeId: bid("01"), placeName: "Trattoria Piena", lat: 41.89, lng: 12.47, date: tra2, time: "21:00", people: 4, special: null, via: "whatsapp", phone: "+39 333 1234567", createdAt: Date.now() - 13 * 3_600_000 };
+    await bp.goto(`${BASE}/prenotazioni`, { waitUntil: "networkidle" });
+    await bp.evaluate((r) => localStorage.setItem("mapetite.prenotazioni", JSON.stringify([r])), richiesta);
+    await bp.reload({ waitUntil: "networkidle" });
+    await bp.getByTestId("prenotazione-in-arrivo").first().waitFor({ timeout: 5000 }).catch(() => {});
+    ok((await bp.getByTestId("piano-b").count()) === 0, "piano B: prima di «Erano pieni» non c'è");
+    await bp.getByTestId("prenotazione-altro").first().click();
+    const voceP = bp.getByTestId("prenotazione-pieno");
+    ok(await voceP.isVisible().catch(() => false) && ((await voceP.boundingBox())?.height ?? 0) >= 44, "piano B: in «Altro» della richiesta in attesa c'è «Erano pieni», alto almeno 44 px");
+    await voceP.click();
+    await bp.getByTestId("piano-b").waitFor({ timeout: 5000 }).catch(() => {});
+    const nomiB = await bp.getByTestId("piano-b-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
+    ok(JSON.stringify(nomiB) === JSON.stringify(["Trattoria Vicina Vecchia", "Trattoria Vicina Recente", "Trattoria Lontana in Città"]), `piano B: stesso tipo e zona dal più vecchio, poi stesso tipo in città; niente Milano, niente provati, niente il posto pieno (${nomiB.join(", ")})`);
+    ok(((await bp.getByTestId("piano-b-pieno").textContent()) ?? "").includes("Trattoria Piena") && ((await bp.getByTestId("piano-b-quando").textContent()) ?? "").includes("alle 21:00 · 4 persone"), `piano B: «Pieno da Trattoria Piena» e giorno, ora e persone della richiesta (${await bp.getByTestId("piano-b-quando").textContent().catch(() => "")})`);
+    ok(((await bp.getByTestId("piano-b-verdetto").first().textContent()) ?? "").includes("Cacio e pepe") && ((await bp.getByTestId("piano-b-riga").first().textContent()) ?? "").includes("Salvato 3 mesi fa"), `piano B: verdetto in cache e «Salvato 3 mesi fa» (${await bp.getByTestId("piano-b-riga").first().textContent().catch(() => "")})`);
+    { const href = await bp.getByTestId("piano-b-prenota").first().getAttribute("href");
+      ok(href === `/mappa?salvato=${bid("03")}&prenota=4&giorno=${tra2}&ora=21%3A00`, `piano B: «Prenota» apre la scheda con il foglio per 4, stesso giorno e ora (${href})`); }
+    { const st = await bp.evaluate(() => JSON.parse(localStorage.getItem("mapetite.prenotazioni"))[0]);
+      ok(typeof st.pieno === "number" && st.outcome === "non-andato" && st.dismissed === true, `piano B: la richiesta è segnata piena (${JSON.stringify({ p: st.pieno, o: st.outcome })})`); }
+    ok(((await bp.getByTestId("prenotazione-passata").first().getByTestId("prenotazione-esito").textContent().catch(() => "")) ?? "").includes("Erano pieni") && (await bp.getByTestId("prenotazione-in-arrivo").count()) === 0 && (await bp.getByTestId("prenotazione-com-e-andata").count()) === 0, "piano B: la richiesta va tra le passate come «Erano pieni», senza «Com'è andata?»");
+    { const dp = await bp.getByTestId("da-prenotare-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
+      ok(!dp.some((n) => nomiB.includes(n)), `piano B: i posti proposti non tornano in «Da prenotare» (${dp.join(", ")})`); }
+    { const w = await bp.evaluate(() => document.scrollingElement.scrollWidth); const b = await bp.getByTestId("piano-b-prenota").first().boundingBox(); const x = await bp.getByTestId("piano-b-chiudi").boundingBox();
+      ok(w <= 390 && b && b.height >= 44 && x && x.height >= 44, `piano B: niente scorrimento orizzontale, «Prenota» e ✕ alti 44 px (${w}px, ${b?.height}, ${x?.height})`); }
+    await bp.evaluate(() => window.scrollTo(0, 0));
+    await bp.screenshot({ path: `${OUT}/prenotazioni-piano-b.png`, caret: "initial" });
+    // «Prenota» del piano B: la scheda apre il foglio già con 4 persone, giorno e ora (passo del messaggio).
+    await bp.getByTestId("piano-b-prenota").first().click();
+    await bp.getByTestId("foglio-prenota").waitFor({ timeout: 8000 }).catch(() => {});
+    { const msg = (await bp.getByTestId("prenota-messaggio").textContent().catch(() => "")) ?? (await bp.getByTestId("prenota-messaggio").inputValue().catch(() => ""));
+      const val = msg || (await bp.getByTestId("prenota-messaggio").inputValue().catch(() => ""));
+      ok(await bp.getByTestId("foglio-prenota").isVisible().catch(() => false) && val.includes("21:00") && /4 persone|per 4/.test(val), `piano B: il foglio Prenota parte con giorno, ora e 4 persone (${val.slice(0, 120)})`); }
+    await bp.screenshot({ path: `${OUT}/prenotazioni-piano-b-foglio.png`, caret: "initial" });
+    await bp.goto(`${BASE}/prenotazioni`, { waitUntil: "networkidle" });
+    await bp.getByTestId("piano-b").waitFor({ timeout: 5000 }).catch(() => {});
+    await bp.getByTestId("piano-b-chiudi").click();
+    await bp.waitForTimeout(300);
+    ok((await bp.getByTestId("piano-b").count()) === 0, "piano B: la ✕ la chiude");
+    await bp.reload({ waitUntil: "networkidle" });
+    await bp.waitForTimeout(500);
+    ok((await bp.getByTestId("piano-b").count()) === 0, "piano B: chiusa resta chiusa dopo il ricaricamento");
+    // Dal profilo: «Ti hanno risposto?» → «Erano pieni? Vedi i tuoi piano B» → /prenotazioni con i piano B in cima.
+    await bp.evaluate((r) => localStorage.setItem("mapetite.prenotazioni", JSON.stringify([{ ...r, id: "pb2" }])), richiesta);
+    await bp.goto(`${BASE}/profilo`, { waitUntil: "networkidle" });
+    const pieniP = bp.getByTestId("ti-hanno-risposto-pieno");
+    await pieniP.waitFor({ timeout: 6000 }).catch(() => {});
+    ok(await pieniP.isVisible().catch(() => false), "piano B: nel profilo «Ti hanno risposto?» ha «Erano pieni? Vedi i tuoi piano B»");
+    await pieniP.click().catch(() => {});
+    await bp.waitForURL(/\/prenotazioni/, { timeout: 8000 }).catch(() => {});
+    await bp.getByTestId("piano-b").waitFor({ timeout: 6000 }).catch(() => {});
+    ok(bp.url().includes("/prenotazioni") && (await bp.getByTestId("piano-b-posto").count()) === 3, `piano B: dal profilo si arriva a «Le mie prenotazioni» con i 3 piano B (${bp.url()})`);
+    // Un tavolo già passato o un «Erano pieni» di 4 giorni fa: niente piano B.
+    await bp.evaluate((r) => localStorage.setItem("mapetite.prenotazioni", JSON.stringify([{ ...r, id: "pb3", pieno: Date.now() - 4 * 86_400_000, outcome: "non-andato", dismissed: true }])), richiesta);
+    await bp.reload({ waitUntil: "networkidle" });
+    await bp.waitForTimeout(500);
+    ok((await bp.getByTestId("piano-b").count()) === 0, "piano B: dopo 3 giorni dal «no» non si propone più");
+    await bp.evaluate(() => localStorage.removeItem("mapetite.prenotazioni"));
+    await bctx.close();
+  }
+  { let bk = null;
+    try { bk = await import(new URL("../../src/lib/booking.ts", import.meta.url).href); } catch (e) { ok(false, `piano B: booking.ts importabile (${e.message})`); }
+    let pa = null;
+    try { pa = await import(new URL("../../src/lib/prenotazioni-account.ts", import.meta.url).href); } catch { /* già segnalato altrove */ }
+    if (bk) {
+      const now = new Date(2026, 11, 12, 12, 0);
+      const b = (o) => ({ id: `x${Math.random()}`, placeId: "P", placeName: "X", lat: null, lng: null, date: "2026-12-14", time: "21:00", people: 2, special: null, via: "whatsapp", createdAt: now.getTime() - 86_400_000, ...o });
+      const p1 = b({ pieno: now.getTime() - 3_600_000, outcome: "non-andato", dismissed: true });
+      ok(bk.pienoRecente([b({}), p1], now)?.id === p1.id && bk.pienoRecente([{ ...p1, dismissedPianoB: true }], now) === null && bk.pienoRecente([{ ...p1, date: "2026-12-10" }], now) === null, "piano B: solo l'ultimo «Erano pieni» di 3 giorni, non chiuso, con il tavolo non passato");
+      ok(bk.clienteDiParola([b({ outcome: "bene" }), b({ outcome: "bene" }), b({ outcome: "male" }), p1]) === 3, "piano B: «Erano pieni» non è un tavolo mancato per «Cliente di parola»");
+      ok(bk.splitBookings([p1], now).past.length === 1 && bk.bookingStatus(p1, now) === "non-andata", "piano B: la richiesta piena è tra le passate");
+    }
+    if (pa) ok(pa.pulisciPrenotazione({ id: "abcd1", placeId: "P", placeName: "X", via: "whatsapp", createdAt: 1_765_000_000_000, pieno: 1_765_000_100_000, dismissedPianoB: true })?.pieno === 1_765_000_100_000, "piano B: «Erano pieni» passa anche sull'account"); }
+
   // «Da prenotare» (7/12): con dei Da provare (cookie e2e_profilo) la pagina propone «Prenota» su quelli, tolti i
   // provati, i «Non fa per me» e quelli con un tavolo in arrivo; prima i consigliati da un amico; zero Google.
   {

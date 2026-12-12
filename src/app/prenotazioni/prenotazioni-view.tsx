@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarPlus, CalendarX, Check, MessageCircle, MoreHorizontal, Navigation, Phone, Globe, Copy, Trash2, Undo2 } from "lucide-react";
+import { CalendarPlus, CalendarX, Check, Ban, MessageCircle, MoreHorizontal, Navigation, Phone, Globe, Copy, Trash2, Undo2 } from "lucide-react";
 import {
   bookingStatus,
   dayLabel,
   fromKey,
   inizioLocale,
   loadBookings,
+  pienoRecente,
   removeBooking,
   scaricaIcs,
+  segnaPieno,
   splitBookings,
   subscribeBookings,
   updateBooking,
@@ -28,6 +30,8 @@ import { caparraPer, pulisciTavolate, scadenzaDisdetta, TAVOLATA_DA } from "@/li
 import { romaAlle } from "@/lib/voto-gruppo";
 import QuantoATesta, { mostraQuota, mostraQuotaOggi } from "@/components/quanto-a-testa";
 import DaPrenotare, { postiDaPrenotare, type PostoDaPrenotare } from "@/components/da-prenotare";
+import PianoBSezione from "@/components/piano-b";
+import { scegliPianoB, type CandidatoPianoB, type TipoPosto } from "@/lib/piano-b";
 
 // "Le mie prenotazioni" (piano 1.5b): le richieste mandate ai locali dal foglio Prenota,
 // salvate nel telefono. Stato: Richiesta inviata → Confermata (lo segna l'utente: Mapetite
@@ -274,6 +278,17 @@ function UpcomingCard({ b, primo = true }: { b: BookingRequest; primo?: boolean 
       {/* "Altro" (revisore 14/11): le azioni rare fuori dalla vista, un tocco più in là. */}
       {altro && !disdici && (
         <div data-testid="prenotazione-altro-menu" className="mt-2 overflow-hidden rounded-btn border border-border bg-white">
+          {/* Proposta 136: il locale ha detto no → tra le passate come «Erano pieni», e in cima i tuoi piano B. */}
+          {!confermata && (
+            <button
+              type="button"
+              data-testid="prenotazione-pieno"
+              onClick={() => { segnaPieno(b.id); signal("prenotazione_pieno", b, { contesto: "prenotazioni" }); setAltro(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              className={VOCE}
+            >
+              <Ban size={15} className="shrink-0 text-text-muted" /> Erano pieni
+            </button>
+          )}
           {!confermata && percorso}
           {!confermata && calendario}
           {confermata && (
@@ -339,7 +354,7 @@ function PastCard({ b, userId }: { b: BookingRequest; userId: string | null }) {
           <p className="mt-0.5 text-sm font-sans text-text-muted">{when}</p>
           {b.outcome && (
             <p data-testid="prenotazione-esito" className="mt-1.5 inline-flex rounded-pill bg-white px-2.5 py-1 text-xs font-display font-semibold text-brand">
-              {b.disdetta ? "Disdetta" : OUTCOME_LABEL[b.outcome]}
+              {b.pieno ? "Erano pieni" : b.disdetta ? "Disdetta" : OUTCOME_LABEL[b.outcome]}
             </p>
           )}
         </div>
@@ -457,17 +472,23 @@ function EmptyState({ conPosti }: { conPosti: boolean }) {
   );
 }
 
-export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0, userId = null }: { daProvare?: PostoDaPrenotare[]; daProvareTotale?: number; userId?: string | null }) {
+export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0, userId = null, pianoB = [], tipi = {} }: { daProvare?: PostoDaPrenotare[]; daProvareTotale?: number; userId?: string | null; pianoB?: CandidatoPianoB[]; tipi?: Record<string, TipoPosto> }) {
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const list = useSyncExternalStore(subscribeBookings, loadBookings, () => EMPTY);
   const { upcoming, past } = splitBookings(list);
+  // «I tuoi piano B» (proposta 136): dopo «Erano pieni», i Da provare più adatti, senza quelli con un tavolo in arrivo.
+  const [adesso] = useState(() => Date.now());
+  const pieno = mounted ? pienoRecente(list, new Date(adesso)) : null;
+  const conTavolo = new Set(upcoming.map((b) => b.placeId));
+  const alternative = pieno ? scegliPianoB(pieno, tipi[pieno.placeId] ?? null, pianoB, conTavolo) : [];
   // Il primo "Sì, l'ho prenotato" da confermare in corallo pieno, gli altri a contorno (revisore 14/11).
   const primaDaConfermare = upcoming.find((b) => bookingStatus(b) === "inviata")?.id;
   // «Da prenotare»: i Da provare senza un tavolo già in arrivo (le prenotazioni passate non contano).
-  const giaPrenotati = new Set(upcoming.map((b) => b.placeId));
+  // Niente doppioni: i posti già proposti tra i piano B non tornano in «Da prenotare».
+  const giaPrenotati = new Set([...upcoming.map((b) => b.placeId), ...alternative.map((p) => p.id)]);
   const daPrenotare = mounted ? postiDaPrenotare(daProvare, giaPrenotati, list.length === 0 ? 4 : 3) : [];
   // «Tutti i Da provare · N» senza quelli che hanno già un tavolo in arrivo (revisore 7/12).
-  const daProvareLiberi = daProvareTotale - (mounted ? daProvare.length - postiDaPrenotare(daProvare, giaPrenotati, Infinity).length : 0);
+  const daProvareLiberi = daProvareTotale - (mounted ? daProvare.length - postiDaPrenotare(daProvare, conTavolo, Infinity).length : 0);
   const [sullAccount, setSullAccount] = useState(false);
   const accountAcceso = useOptIn("prenota-account");
   const onStato = useCallback((s: StatoAccount) => setSullAccount(s === "acceso"), []);
@@ -487,6 +508,8 @@ export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0, 
       <p className="mt-1 text-sm font-sans text-text-muted">
         I tuoi tavoli, salvati {sullAccount ? "sul telefono e sul tuo account" : "su questo telefono"}.
       </p>
+
+      {pieno && <PianoBSezione pieno={pieno} posti={alternative} adesso={adesso} />}
 
       {!mounted ? (
         <div aria-hidden className="mt-6 h-40 animate-pulse rounded-card bg-surface" />
