@@ -82,7 +82,7 @@ export default function PianoBSezione({ pieno, posti, adesso }: { pieno: Booking
                 <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-xl">{getCategoryEmoji(p.category, p.name)}</span>
                 <span className="min-w-0">
                   <span className="line-clamp-2 font-title text-[17px] font-medium leading-tight">{p.name}</span>
-                  {sotto && <span data-testid="piano-b-riga" className="mt-0.5 block truncate text-xs font-sans text-text-muted">{sotto}</span>}
+                  {sotto && <span data-testid="piano-b-riga" className="mt-0.5 block text-xs font-sans leading-snug text-text-muted">{sotto}</span>}
                   {p.verdict && <span data-testid="piano-b-verdetto" className={`${SERIF} mt-0.5 line-clamp-2 text-[14px] italic leading-snug text-text`}>{p.verdict}</span>}
                 </span>
               </Link>
