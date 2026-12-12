@@ -16,6 +16,24 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 
 ---
 
+## 12/12/2026 (sabato, CEO che chiude — tema: il secondo posto giusto, e la scoperta che non parte dalla fama)
+
+### 136. "Erano pieni? Ecco i tuoi piano B": dopo un "no" del locale, i tuoi Da provare simili e vicini
+- **Problema:** `PROBLEMI.md`, 53: sotto le feste il posto scelto è pieno; senza un piano B pronto si ripiega sul solito.
+- **Cosa fa:** in «Ti hanno risposto?» (112) e in «Le mie prenotazioni», accanto a Sì / Riscrivi, una terza risposta «Erano pieni». La richiesta passa tra le passate come «Pieno» e sotto compare «I tuoi piano B»: fino a 3 tuoi Da provare dello stesso tipo o della stessa zona (con verdetto dalla cache, «Salvato 2 mesi fa»), ognuno con «Prenota» che apre il foglio già esistente con giorno, ora e persone della richiesta di prima. Nessun Da provare adatto: la riga non compare.
+- **Da dove nasce:** TheFork e Places propongono altri posti con disponibilità, scelti dal catalogo e per popolarità (`COMPETITOR.md` 12/12); nessuno riparte dai posti che **tu** avevi già scelto. Ordine: stessa zona e tipo, poi il salvato più vecchio; mai voto o numero di recensioni.
+- **Valore per l'utente:** dal "no" a una nuova richiesta in due tocchi, senza rifare la ricerca. **Per il ristoratore:** il locale salvato e mai provato riceve una richiesta da chi l'aveva già scelto (domanda qualificata).
+- **Sforzo:** S/M (un valore in più nello stato della prenotazione, una fila che riusa le card di «Ti aspettano», il foglio Prenota con i dati precompilati). **Costo Google/Haiku:** zero (salvati e cache nostri).
+- **Stato proposto:** PRONTA.
+
+### 137. "Le liste di Mapetite": due liste scritte a mano per chi arriva e non ha amici nell'app
+- **Problema:** `PROBLEMI.md` 43 e 45: in produzione 0 profili pubblici e 4 posti in «Scoperti»; chi arriva trova Amici e Scoperta quasi vuoti. Google risponde con classifiche dei più amati (`COMPETITOR.md` 12/12).
+- **Cosa fa:** in home, sotto «Scoperti su Mapetite», una fila «Le liste di Mapetite» con 2 liste curate a mano (es. «Trattorie di quartiere a Roma, non da reel», «Aperitivo a Milano senza fila»), 8 posti ciascuna, ognuno con una riga scritta da chi l'ha scelto e «📌 Salva la lista» in un tocco (riusa «Salva i N posti che non hai»). Le liste sono una raccolta pubblica di un profilo «Mapetite»: nessuna tabella nuova.
+- **Da dove nasce:** Beli e Corner partono dagli amici (vuoto il primo giorno); Mapstr ha le mappe dei creator; Google le classifiche per popolarità. Una lista scelta da una persona, con il perché, è il contrario della classifica.
+- **Valore per l'utente:** il primo giorno ha subito posti veri e non famosi da tenere. **Per il ristoratore:** entrare in una lista curata vale più di una stella (mai a pagamento: lo direbbe la pagina).
+- **Sforzo:** S per il codice; i contenuti no. **Costo Google/Haiku:** zero (i posti si scelgono dai salvati già nel catalogo).
+- **Stato proposto:** **DA DECIDERE LORENZO** — "Scegli tu i 16 posti delle prime 2 liste (Roma e Milano), o le compone il team dai salvati e tu le approvi?"
+
 ## 11/12/2026 (venerdì, CEO che chiude — tema: chi ci torna davvero, contro il posto di moda)
 
 ### 134. "Ci torna": i posti fissi di una persona sul suo profilo e nel feed degli amici — COSTRUITA 11/12 alle 22:05 (esito del revisore nel BACKLOG)
@@ -24,7 +42,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Da dove nasce:** Mapstr conta le visite ripetute solo per te; Corner mostra dove sono stati gli amici, Beli i loro voti (COMPETITOR 11/12). Nessuno mostra **dove un amico torna**, che è il segnale più forte contro il posto di moda.
 - **Valore per l'utente:** il "posto fisso" di un amico vale più di dieci reel; si salva in un tocco. **Per il ristoratore:** il passaparola di chi torna porta gente simile ai suoi abituali, non la fila di una settimana.
 - **Sforzo:** S/M (una vista Supabase come `scopritori_pubblici`, una fila nel profilo pubblico che riusa `posti-fissi`, un tipo di evento nel feed). **Costo Google/Haiku:** zero (dati nostri, nessuna chiamata nuova).
-- **Stato proposto:** PRONTA.
+- **Stato proposto:** PRONTA → **FATTA 11/12 alle 22:05 (#266)** (revisione 12/12).
 
 ### 135. "Ci tornano": in «Scoperti su Mapetite» e sulla scheda, i posti dove più persone sono tornate — COSTRUITA 11/12 alle 22:05 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 52.
@@ -32,7 +50,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Da dove nasce:** Google, Beli e TheFork ordinano o premiano per numero di voti e recensioni (la trappola di VISIONE); nessuno usa il ritorno come segnale. Noi lo leggiamo dai comportamenti (VISIONE: "dove torni"), già nel database.
 - **Valore per l'utente:** tra i posti scoperti da altri, quelli che reggono alla seconda visita. **Per il ristoratore:** "i clienti tornano" detto da persone vere, il dato che un domani può vedere nel pannello in forma aggregata.
 - **Sforzo:** S (una colonna nella vista dei «Scoperti», un campo in più in `/api/places/visite`). **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA. Con il traffico di oggi la pillola resterà quasi sempre nascosta: si accende da sola con il gruppo di prova.
+- **Stato proposto:** PRONTA → **FATTA 11/12 alle 22:05 (#266)** (revisione 12/12). Con il traffico di oggi la pillola resterà quasi sempre nascosta: si accende da sola con il gruppo di prova.
 
 ## 10/12/2026 (giovedì, sessione delle 03:05 — tema: ritrovare i posti salvati nel momento in cui si decide)
 
@@ -47,12 +65,12 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Problema:** `PROBLEMI.md`, 51: a Milano per lavoro, i Da provare di Roma non servono.
 - **Cosa fa:** se l'ultima mappa aperta è in una città, in «Ti aspettano» prima i posti di quella città (poi gli altri, sempre dal più vecchio); il sottotitolo dice «a Milano». Nessuna posizione chiesta.
 - **Da dove nasce:** Mapstr Plus avvisa vicino a un salvato, a pagamento (COMPETITOR 10/12); noi lo facciamo gratis e senza GPS.
-- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA → **FATTA 10/12 alle 22:05 (#264)** (revisione 12/12).
 
 ### 133. "Non mi va più" su un Da provare vecchio — COSTRUITA 10/12 alle 22:05 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 51: dopo mesi un salvato non interessa più e sporca la lista.
 - **Cosa fa:** sulle card di «Ti aspettano» salvate da più di 2 mesi, «⋯ → Non mi va più» lo toglie dai Da provare (resta nei salvati con «Non fa per me», annullabile). È un segnale di gusto implicito per i consigli (VISIONE: comportamenti, non voti).
-- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA.
+- **Sforzo:** S. **Costo:** zero. **Stato proposto:** PRONTA → **FATTA 10/12 alle 22:05 (#264, passi 2 e 3 l'11/12, #265)** (revisione 12/12).
 
 ## 9/12/2026 (mercoledì, sessione delle 03:05 — tema: chi arriva per la prima volta trova subito posti veri e li salva)
 
@@ -61,14 +79,14 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Cosa fa:** senza account, «📌 Salva in Mapetite» tiene il posto sul telefono in un tocco («✓ Tenuto da parte»). In home, sopra «Scoperti», una riga sola: «3 posti tenuti da parte · Crea la tua mappa per non perderli ›». Alla registrazione (anche dopo la mappa del gusto) passano tutti tra i «Da provare», con «consigliato da» se c'era; poi la memoria sul telefono si cancella. Massimo 20 posti, 30 giorni.
 - **Da dove nasce:** Beli, Corner e Mapstr chiedono l'iscrizione prima di tenere qualunque posto; Google Maps chiede l'accesso (COMPETITOR 9/12). Noi facciamo il gesto che conta, "non perderlo quando lo incontri" (VISIONE), prima di chiedere qualcosa in cambio.
 - **Valore per l'utente:** il primo posto tenuto in un secondo; l'account arriva quando ha già un motivo. **Per il ristoratore:** chi l'ha appena scoperto non lo perde; il salvataggio conta nel pannello solo dopo la registrazione.
-- **Sforzo:** S/M (memoria sul telefono come «Li hai guardati», un passaggio al primo accesso che riusa il salvataggio esistente, la riga in home). **Costo Google/Haiku:** zero; sul telefono solo l'ID del posto (consentito da Google), niente dati Google sui nostri server prima della registrazione. Ordine dei posti tenuti: quello in cui li hai tenuti, mai la fama. **Stato proposto:** PRONTA.
+- **Sforzo:** S/M (memoria sul telefono come «Li hai guardati», un passaggio al primo accesso che riusa il salvataggio esistente, la riga in home). **Costo Google/Haiku:** zero; sul telefono solo l'ID del posto (consentito da Google), niente dati Google sui nostri server prima della registrazione. Ordine dei posti tenuti: quello in cui li hai tenuti, mai la fama. **Stato proposto:** PRONTA → **FATTA 9/12 alle 03:05 (#258)** (revisione 12/12).
 
 ### 130. "Comincia con questi 3": alla fine della mappa del gusto, tre posti veri da tenere in un tocco — COSTRUITA 9/12 alle 22:05 (esito del revisore nel BACKLOG)
 - **Problema:** `PROBLEMI.md`, 50: chi finisce la mappa del gusto arriva su una mappa vuota; «Mostrami i posti per me» lancia una ricerca Google (quota 50/giorno) e i posti si salvano uno per uno.
 - **Cosa fa:** dopo «Ecco cosa ho capito di te», tre card di posti veri presi da «Scoperti su Mapetite» della sua città (salvati da almeno 2 persone), scelti per i suoi 👍 e per "famosi o chicche", con il verdetto e la riga «Perché per te» già esistente. Ognuna con «＋», più «Tienili tutti e 3». Poi la mappa si apre con quei posti già sopra. Con meno di 3 posti adatti, il passo non c'è e resta quello di oggi.
 - **Da dove nasce:** Beli e Corner partono dagli amici (vuoto per chi non ne ha); Mapstr e Places partono da una mappa vuota. Noi partiamo da posti veri scelti da persone, ordinati dai gusti: "Poco conosciuto" prima, mai i più recensiti.
 - **Valore per l'utente:** in dieci secondi la sua mappa ha già tre posti giusti per lui. **Per il ristoratore:** i posti scoperti dalla community arrivano a chi è appena entrato e ha quei gusti (domanda qualificata).
-- **Sforzo:** S (riusa `loadScoperti`, «Perché per te» e il salvataggio; un passo in più, saltabile, nel primo accesso). **Costo Google/Haiku:** zero, e meno ricerche Google per chi sceglie i 3 posti invece di «Mostrami i posti per me». **Stato proposto:** PRONTA (dopo la 129, con cui condivide il passaggio dei posti nella mappa).
+- **Sforzo:** S (riusa `loadScoperti`, «Perché per te» e il salvataggio; un passo in più, saltabile, nel primo accesso). **Costo Google/Haiku:** zero, e meno ricerche Google per chi sceglie i 3 posti invece di «Mostrami i posti per me». **Stato proposto:** PRONTA → **FATTA 9/12 alle 22:05 (#260)** (revisione 12/12) (dopo la 129, con cui condivide il passaggio dei posti nella mappa).
 
 ## 8/12/2026 (martedì, Immacolata, sessione delle 22:05 — tema: la home di chi arriva)
 
@@ -260,7 +278,7 @@ Regole che valgono per tutte: una cosa principale per schermata; nessun numero i
 - **Cosa fa:** nel profilo di un amico (solo se il suo profilo è pubblico o siete amici), sotto le sue raccolte, la riga "🎁 Vuole provare: 3 posti" con i suoi "Da provare" più vecchi; da lì "Ti porto qui" (105). Chi non vuole mostrarli lo spegne con un tocco nelle impostazioni del profilo (spento di default per i profili privati).
 - **Valore per l'utente:** un regalo azzeccato senza chiedere. **Per il ristoratore:** domanda già qualificata.
 - **Sforzo:** S/M (dati già nel profilo; una riga, un interruttore di privacy). **Costo Google/Haiku:** zero.
-- **Stato proposto:** PRONTA, dopo la 105 (privacy: da aggiungere in `/privacy`, DA-FARE 11 resta a Lorenzo).
+- **Stato proposto:** PRONTA → **FATTA 5/12 notte** (#240; doppione della voce 107 più in alto, revisione 12/12), dopo la 105 (privacy: da aggiungere in `/privacy`, DA-FARE 11 resta a Lorenzo).
 
 ## 1/12/2026 (martedì, CEO che chiude — tema: le cene delle feste, chi non si presenta e il menu fisso)
 

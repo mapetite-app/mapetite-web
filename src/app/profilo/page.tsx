@@ -615,7 +615,7 @@ export default async function ProfiloPage({ searchParams }: { searchParams: Prom
             )}
             {postiFissi.length > 0 && (
               <ProfiloSezione id="posti-fissi" icon={<Repeat {...icon} />} title="I tuoi posti fissi" hint={`${postiFissi.length} ${postiFissi.length === 1 ? "posto dove torni" : "posti dove torni"}`}>
-                <PostiFissi posti={postiFissi} handle={"stato" in social || !social.is_public ? null : social.handle} />
+                <PostiFissi posti={postiFissi} handle={"stato" in social || !social.is_public ? null : social.handle} userId={user.id} />
               </ProfiloSezione>
             )}
             {reviews.length > 0 && (

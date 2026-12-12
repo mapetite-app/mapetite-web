@@ -2,6 +2,33 @@
 
 Bilancio della settimana, scritto dalla prima sessione del sabato (regola del team gstack). Fonti: `git log` di `main`, PR, `BACKLOG.md`, database di produzione.
 
+## Settimana 5–11/12 (scritta sabato 12/12, prima sessione)
+
+### Cosa è stato fatto
+- **In produzione (PR #240–#266, nessun revert):** la mia mappa nel profilo, «Potresti conoscere» per gusti in comune, la mappa degli amici e «＋ Amici» sui Salvati, «Novità per te» e pallino su Amici, 107 regalo, 113–114, 117–121 (disdette, «Passalo a un amico»), 122 «Chiedi agli amici», 124–126, 127 «Li hai guardati», 128 «Scoperti» per tutti, 129 «Tienilo da parte», 130 «Comincia da questi 3», 131–133 «Ti aspettano» e «Non mi va più», 134–135 «Ci torna / Ci tornano».
+- Tutto nei tre blocchi di Lorenzo (social, scoperta, prenotazione), zero Google, zero AI, Mapbox fermo al 2% (723 aperture).
+
+### Cosa ha funzionato
+- **Una o due cose visibili a sessione**, ognuna chiusa con voto ≥ 8,5 del revisore separato: nessuna voce lasciata spenta a fine settimana (122 e 124 accese dopo la terza revisione).
+- **Le bocciature hanno preso difetti veri prima dei tester:** posti suggeriti che gonfiavano «Scoperti» (premio alla popolarità), conteggi con posti col lucchetto, posti persi dopo l'accesso.
+- **Dal 8/12 le sessioni guardano i dati di produzione** prima di scegliere la voce (schede aperte e non salvate → 127; registrazione che fa scappare → 129).
+
+### Cosa non è andato
+1. **Revisori che bocciano al primo giro quasi sempre:** circa 20 bocciature in 7 giorni (119, 122, 124 bocciate due volte). Ogni giro costa una parte della sessione. Le cause si ripetono: privacy delle viste pubbliche (lucchetto, suggeriti) e stati incoerenti tra schermate.
+2. **Il social resta vuoto:** in produzione 7 utenti, **0 profili pubblici**, 0 @nomi, 0 salvati con 2+ visite, ultimo accesso vero l'8/11. «Ci torna», «Ci tornano», feed, «Potresti conoscere» si vedono solo nel giro finto. DA-FARE 16 (Lorenzo rende pubblica la sua mappa e la manda a 3 amici) aperta dal 2/12.
+3. **Credito Anthropic a zero dal 28/11 (DA-FARE 00) e App Store fermo (DA-FARE 14):** i posti nuovi restano senza verdetto, e il gruppo di prova non parte.
+
+### 3 azioni per la settimana 12–18/12
+- **Prima del revisore, un controllo fisso di 10 minuti** di chi costruisce: (a) ogni vista o conteggio pubblico esclude lucchetto, suggeriti, non provati e profili privati; (b) lo stesso posto ha la stessa etichetta in home, Salvati, mappa e scheda. Scritto in PR come elenco spuntato.
+- **Niente voci nuove che servono solo con molti utenti** finché i profili pubblici sono 0: prima ciò che si vede con un utente solo (136 «piano B», «Ci sono stato» più facile, 112) o che riempie il vuoto (137 liste curate, se Lorenzo dice sì).
+- **In cima a ogni messaggio a Lorenzo, una riga sola:** "Per vedere il social servono 3 minuti tuoi: DA-FARE 16". E ogni sessione controlla in produzione con un account vero la schermata cambiata.
+
+### Revisione dei documenti del team
+- **`PROPOSTE.md`:** 113–135 tutte fatte tranne 115 (DA DECIDERE LORENZO) e 123 (DA RIVEDERE); corretti gli stati di 107, 129, 130, 132–135 (scritti PRONTA ma fatti). Nuove 136 (PRONTA) e 137 (DA DECIDERE LORENZO).
+- **`COMPETITOR.md`:** aggiornato al 12/12. Nessuna novità di dicembre da Beli, Mapstr, Corner, Places; Google Maps ha lanciato l'8/10 classifiche annuali "dei più amati" (nessuna città italiana).
+- **`PROBLEMI.md`:** fino al 53 (pieno sotto le feste, senza piano B). Il più urgente resta il 43/45: il social parte vuoto.
+- **`PARTNER.md`:** nessun partner nuovo, nessun contatto partito.
+
 ## Settimana 28/11–4/12 (scritta sabato 5/12 alle 03:40, sessione delle 03:05)
 
 ### Cosa è stato fatto

@@ -48,7 +48,14 @@ async function daProvare(): Promise<{ posti: PostoDaPrenotare[]; totale: number 
 }
 
 // Le prenotazioni sono salvate nel telefono (src/lib/booking.ts): la pagina le legge lì, lato client.
+// «Com'è andata?» sulle passate segna la visita sulla mappa (12/12): serve l'id di chi è entrato.
+async function chiSono(): Promise<string | null> {
+  if (process.env.NODE_ENV === "development" && process.env.E2E_FAKE_USER) return process.env.E2E_FAKE_USER;
+  const { data } = await getUser();
+  return data?.user?.id ?? null;
+}
+
 export default async function PrenotazioniPage() {
-  const { posti, totale } = await daProvare();
-  return <PrenotazioniView daProvare={posti} daProvareTotale={totale} />;
+  const [{ posti, totale }, userId] = await Promise.all([daProvare(), chiSono()]);
+  return <PrenotazioniView daProvare={posti} daProvareTotale={totale} userId={userId} />;
 }
