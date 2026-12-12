@@ -358,6 +358,7 @@ function PastCard({ b, userId }: { b: BookingRequest; userId: string | null }) {
                   if (outcome !== "non-andato") track("ci_sono_stato", placeOf(b), { fonte: "prenotazioni", stato: outcome });
                   if (outcome !== "non-andato" && userId && b.date) {
                     void segnaVisitaFuori(userId, b.placeId, b.date, outcome === "bene" ? "Mi è piaciuto" : "Non fa per me").then((v) => {
+                      if (v === "senza-posto") return;
                       setVisita(v ?? "errore");
                       if (v) trackFeature("visita_da_prenotazione", { stato: v.esito, risultati: v.volte });
                     });
@@ -372,6 +373,13 @@ function PastCard({ b, userId }: { b: BookingRequest; userId: string | null }) {
         </div>
       )}
       {visita && visita !== "errore" && <VisitaSegnata v={visita} />}
+      {/* Revisore 12/12: se la mappa non si aggiorna lo si dice, con la strada per farlo a mano. */}
+      {visita === "errore" && (
+        <p data-testid="prenotazione-visita-errore" className="mt-3 text-sm font-sans text-text-muted">
+          Non sono riuscito a segnarlo sulla mappa.{" "}
+          {UUID_RE_PREN.test(b.placeId) && <Link href={`/mappa?salvato=${b.placeId}`} className="font-display font-semibold text-accent">Segnalo dalla scheda ›</Link>}
+        </p>
+      )}
       {/* Proposta 124 (7/12): dopo una cena da 3 o più, negli ultimi 7 giorni, il conto diviso per il gruppo. Una cosa
           alla volta: compare dopo «Com'è andata?». Bocciata due volte il 7/12 (8,5 calcolo; 8,0 la sera stessa): SPENTA,
           si prova con ?beta=quota finché un revisore nuovo non la approva. */}
@@ -401,6 +409,8 @@ function PastCard({ b, userId }: { b: BookingRequest; userId: string | null }) {
     </li>
   );
 }
+
+const UUID_RE_PREN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Dopo «Com'è andata?»: cosa è cambiato sulla tua mappa, con il link alla scheda del posto.
 function VisitaSegnata({ v }: { v: VisitaFuori }) {

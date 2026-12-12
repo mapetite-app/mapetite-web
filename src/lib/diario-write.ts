@@ -34,7 +34,7 @@ export type VisitaFuori = { esito: "nuova" | "tornato" | "stessa"; volte: number
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VOTI = ["Mi è piaciuto", "Non fa per me"];
 
-export async function segnaVisitaFuori(userIdDato: string | null, place: string, date: string, voto: "Mi è piaciuto" | "Non fa per me" | null): Promise<VisitaFuori | null> {
+export async function segnaVisitaFuori(userIdDato: string | null, place: string, date: string, voto: "Mi è piaciuto" | "Non fa per me" | null): Promise<VisitaFuori | "senza-posto" | null> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const client = await browserClient().catch(() => null);
   if (!client) return null;
@@ -47,7 +47,8 @@ export async function segnaVisitaFuori(userIdDato: string | null, place: string,
     const { data } = await client.from("places").select("id").eq("google_place_id", place).limit(1).maybeSingle<{ id: string }>();
     placeId = data?.id ?? null;
   }
-  if (!placeId) return null;
+  // Posto mai entrato in Mapetite (vecchia prenotazione dall'id Google): niente da segnare, e non è un errore.
+  if (!placeId) return "senza-posto";
   const { data, error } = await client.from("saved_places").select("tags, visited_at, visite").eq("user_id", userId).eq("place_id", placeId).maybeSingle<{ tags: string[] | null; visited_at: string | null; visite: number | null }>();
   if (error) return null;
   const conVoto = (tags: string[]) => (voto ? [...tags.filter((t) => !VOTI.includes(t)), voto] : tags);
@@ -66,6 +67,12 @@ export async function segnaVisitaFuori(userIdDato: string | null, place: string,
   // Provato senza data (righe vecchie, «Non ricordo»): può essere proprio questa cena. Si mette la data, senza contare
   // un ritorno: meglio una visita in meno che una inventata.
   if (!giorno && prima <= 1) {
+    const { error: e } = await client.from("saved_places").update({ tags: conVoto(tags), visited_at: date }).eq("user_id", userId).eq("place_id", placeId);
+    return e ? null : { esito: "stessa", volte: prima, placeId };
+  }
+  // Revisore 12/12 (grave): la cena di venerdì segnata sabato dalla scheda («Com'è andata?» parte da oggi) è la stessa
+  // visita della prenotazione di venerdì. Con una visita sola e un giorno di scarto: si corregge la data, niente ritorno.
+  if (giorno && giorno !== date && prima <= 1 && Math.abs(Date.parse(`${giorno}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) <= 86_400_000) {
     const { error: e } = await client.from("saved_places").update({ tags: conVoto(tags), visited_at: date }).eq("user_id", userId).eq("place_id", placeId);
     return e ? null : { esito: "stessa", volte: prima, placeId };
   }
