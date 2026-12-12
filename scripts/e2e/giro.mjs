@@ -9725,9 +9725,33 @@ else {
   ok(dl.suggestedFilename() === "prenotazione-terrazza-uno.ics" && icsFile.includes("BEGIN:VEVENT") && icsFile.includes("SUMMARY:Tavolo da Terrazza Uno") && icsFile.includes("T210000") && icsFile.includes("Prenotato (l'hai segnato tu)") && icsFile.includes("TRIGGER:-PT2H") && icsFile.includes("URL:https://www.google.com/maps/dir/?api=1&destination="), `prenotazioni: 'Calendario' scarica il file .ics con avviso 2 ore prima e indicazioni (${dl.suggestedFilename()})`);
   ok(pEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_calendario"), "prenotazioni: calendario registrato");
 
-  // Com'è andata?
+  // Com'è andata? (12/12: segna anche la visita sulla mappa; Rooftop Tre ha l'id Google, già provato 10 giorni fa
+  // con 2 visite → terza volta, data della prenotazione, 👍 al posto del voto vecchio.)
+  const visitaPren = { patch: null, gid: null };
+  const UUID_ROOF = "55555555-0000-4000-8000-000000000005";
+  await pp.route("**/rest/v1/places?**", (r) => { if (r.request().url().includes("google_place_id=eq.P3")) { visitaPren.gid = true; return r.fulfill({ json: [{ id: UUID_ROOF }] }); } return r.fallback(); });
+  await pp.route("**/rest/v1/saved_places**", (r) => {
+    const m = r.request().method();
+    if (m === "PATCH") { visitaPren.patch = { url: r.request().url(), body: r.request().postDataJSON() }; return r.fulfill({ status: 204, body: "" }); }
+    if (m === "GET" && r.request().url().includes(`place_id=eq.${UUID_ROOF}`)) {
+      const x = new Date(); x.setDate(x.getDate() - 10);
+      return r.fulfill({ json: [{ tags: ["Già visitato", "Non fa per me"], visited_at: x.toISOString().slice(0, 10), visite: 2 }] });
+    }
+    return r.fallback();
+  });
   await past.nth(0).getByRole("button", { name: "👍 Mi è piaciuto" }).click();
   await pp.waitForTimeout(200);
+  { const v = past.nth(0).getByTestId("prenotazione-visita");
+    await v.waitFor({ timeout: 5000 }).catch(() => {});
+    const ieri = await pp.evaluate(() => { const x = new Date(); x.setDate(x.getDate() - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; });
+    const b = visitaPren.patch?.body ?? {};
+    ok(visitaPren.gid && b.visite === 3 && b.visited_at === ieri && Array.isArray(b.tags) && b.tags.includes("Mi è piaciuto") && !b.tags.includes("Non fa per me") && b.tags.includes("Già visitato") && (visitaPren.patch?.url ?? "").includes(`place_id=eq.${UUID_ROOF}`),
+      `prenotazioni (12/12): «Com'è andata?» su un posto già provato conta un ritorno (visite 3, data del tavolo, 👍 al posto del 👎) (${JSON.stringify(b)})`);
+    ok(((await v.textContent().catch(() => "")) ?? "").includes("Ci sei tornato · 3ª volta") && (await v.getAttribute("href").catch(() => null)) === `/mappa?salvato=${UUID_ROOF}` && pEvents.some((e) => e.type === "funzione" && e.props?.nome === "visita_da_prenotazione" && e.props?.stato === "tornato"),
+      "prenotazioni (12/12): sotto la card «↻ Ci sei tornato · 3ª volta · Vedi ›» verso la scheda sulla mappa");
+    await past.nth(0).screenshot({ path: `${OUT}/prenotazioni-visita-tornato.png`, caret: "initial" }).catch(() => {}); }
+  await pp.unroute("**/rest/v1/places?**");
+  await pp.unroute("**/rest/v1/saved_places**");
   ok((await past.nth(0).getAttribute("data-stato")) === "fatta" && (await past.nth(0).getByTestId("prenotazione-esito").textContent()).includes("Ti è piaciuto"), "prenotazioni: 'Com'è andata?' → Fatta con l'esito");
   ok(pEvents.some((e) => e.type === "funzione" && e.props?.nome === "prenotazione_esito" && e.props?.stato === "bene") && pEvents.some((e) => e.type === "ci_sono_stato" && e.props?.fonte === "prenotazioni" && e.googlePlaceId === "P3"), "prenotazioni: esito registrato (anche come 'ci sono stato')");
 
@@ -10222,11 +10246,31 @@ else {
     const card = d.getByTestId("profilo-diario");
     // "I tuoi posti fissi" (PROPOSTE 8): 2+ visite, dal più frequentato, con "Proponi"
     { const pf = d.getByTestId("posti-fissi");
-      const nomiPf = (await pf.getByTestId("posto-fisso").allTextContents().catch(() => [])).join("|");
+      const nomiPf = (await pf.locator("li").allTextContents().catch(() => [])).map((t) => t.replace(/\+ Oggi$/, "").trim()).join("|");
       ok(await pf.isVisible().catch(() => false) && /Osteria Due.*3 volte\|.*Bar Sette.*2 volte$/.test(nomiPf) && (await pf.getByTestId("posto-fisso").first().getAttribute("href")) === `/mappa?salvato=${pid("01")}`, `posti fissi: nel profilo Osteria (3 volte) e Bar (2 volte), toccabili (${nomiPf})`);
       ok((await pf.getByTestId("posti-fissi-condividi").count()) === 0, "posti fissi: senza profilo pubblico niente 'Proponi' (il link non porterebbe ai posti)");
       await pf.scrollIntoViewIfNeeded().catch(() => {});
-      await d.screenshot({ path: `${OUT}/49b-posti-fissi.png`, caret: "initial" }); }
+      await d.screenshot({ path: `${OUT}/49b-posti-fissi.png`, caret: "initial" });
+      // 12/12: «+ Oggi» segna un ritorno senza aprire la scheda (Osteria: 3 → 4 volte, data di oggi); un secondo tocco non conta.
+      let pfPatch = null;
+      await d.route("**/rest/v1/saved_places**", (r) => {
+        const req = r.request();
+        if (req.method() === "PATCH") { pfPatch = req.postDataJSON(); return r.fulfill({ status: 204, body: "" }); }
+        if (req.url().includes(`place_id=eq.${pid("01")}`) && req.url().includes("visite")) return r.fulfill({ json: [{ tags: ["Già visitato"], visited_at: "2026-08-01", visite: 3 }] });
+        return r.fallback();
+      });
+      const oggiBtn = pf.getByTestId("posto-fisso-oggi").first();
+      await oggiBtn.click();
+      await d.waitForFunction(() => document.querySelector('[data-testid="posto-fisso-oggi"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 5000 }).catch(() => {});
+      const oggiPf = await d.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()));
+      ok(pfPatch?.visite === 4 && pfPatch?.visited_at === oggiPf && ((await oggiBtn.textContent()) ?? "").includes("✓ Oggi") && ((await pf.getByTestId("posto-fisso-volte").first().textContent()) ?? "").includes("4 volte"),
+        `posti fissi (12/12): «+ Oggi» conta un ritorno (4 volte, data di oggi) e il pulsante diventa «✓ Oggi» (${JSON.stringify(pfPatch)})`);
+      pfPatch = null;
+      await oggiBtn.click();
+      await d.waitForTimeout(300);
+      ok(pfPatch === null, "posti fissi (12/12): un secondo tocco lo stesso giorno non conta un'altra visita");
+      await pf.screenshot({ path: `${OUT}/49c-posti-fissi-oggi.png`, caret: "initial" });
+      await d.unroute("**/rest/v1/saved_places**"); }
     ok(await card.isVisible() && (await card.getAttribute("href")) === "/profilo/diario" && (await card.getByTestId("tessera-numero").textContent()) === "5", "diario: nel profilo la tessera 'Diario' con il numero dei posti provati");
     await card.click();
     await d.waitForURL(/\/profilo\/diario/, { timeout: 8000 }).catch(() => {});
