@@ -1998,14 +1998,16 @@ export default function MapView({
       setPlaceUuids((prev) => ({ ...prev, ...uuidMap }));
       // Arrivo dal profilo (/mappa?salvato=UUID): apre la scheda di quel salvato.
       const wanted = fetched.find((p) => p.id === openSavedRef.current);
+      // 12/12: il foglio da aprire si prende subito. Arrivando da un'altra pagina i salvati si leggono due volte, e la
+      // seconda lettura (senza salvato da aprire) cancellava il foglio prima che la scheda lo usasse: «Prenota» da
+      // «Da prenotare» e dai piano B apriva la scheda senza il foglio.
+      const pb = openSavedRef.current ? openBookRef.current : null;
+      if (openSavedRef.current) openBookRef.current = null;
       openSavedRef.current = null;
-      if (!wanted) openBookRef.current = null;
       if (wanted) {
         setTimeout(() => {
           setFocusedId(wanted.id);
-          const pb = openBookRef.current;
           if (pb) setPendingBooking({ placeId: wanted.id, details: { date: pb.date, time: pb.time, people: pb.people, special: null } });
-          openBookRef.current = null;
           dispatch({ type: "OPEN_VENUE", placeId: wanted.id });
           const map = (mapRef.current as { getMap?: () => { jumpTo: (opts: { center: [number, number]; zoom: number }) => void } } | null)?.getMap?.();
           if (map) map.jumpTo({ center: [wanted.lng, wanted.lat], zoom: 15 });

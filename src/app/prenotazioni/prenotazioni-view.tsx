@@ -485,7 +485,8 @@ export default function PrenotazioniView({ daProvare = [], daProvareTotale = 0, 
   const primaDaConfermare = upcoming.find((b) => bookingStatus(b) === "inviata")?.id;
   // «Da prenotare»: i Da provare senza un tavolo già in arrivo (le prenotazioni passate non contano).
   // Niente doppioni: i posti già proposti tra i piano B non tornano in «Da prenotare».
-  const giaPrenotati = new Set([...upcoming.map((b) => b.placeId), ...alternative.map((p) => p.id)]);
+  // Né il posto che era pieno.
+  const giaPrenotati = new Set([...upcoming.map((b) => b.placeId), ...alternative.map((p) => p.id), ...(pieno ? [pieno.placeId] : [])]);
   const daPrenotare = mounted ? postiDaPrenotare(daProvare, giaPrenotati, list.length === 0 ? 4 : 3) : [];
   // «Tutti i Da provare · N» senza quelli che hanno già un tavolo in arrivo (revisore 7/12).
   const daProvareLiberi = daProvareTotale - (mounted ? daProvare.length - postiDaPrenotare(daProvare, conTavolo, Infinity).length : 0);

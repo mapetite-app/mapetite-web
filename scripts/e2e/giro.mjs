@@ -9578,7 +9578,7 @@ else {
       ok(typeof st.pieno === "number" && st.outcome === "non-andato" && st.dismissed === true, `piano B: la richiesta è segnata piena (${JSON.stringify({ p: st.pieno, o: st.outcome })})`); }
     ok(((await bp.getByTestId("prenotazione-passata").first().getByTestId("prenotazione-esito").textContent().catch(() => "")) ?? "").includes("Erano pieni") && (await bp.getByTestId("prenotazione-in-arrivo").count()) === 0 && (await bp.getByTestId("prenotazione-com-e-andata").count()) === 0, "piano B: la richiesta va tra le passate come «Erano pieni», senza «Com'è andata?»");
     { const dp = await bp.getByTestId("da-prenotare-posto").evaluateAll((els) => els.map((e) => e.querySelector(".font-title")?.textContent ?? ""));
-      ok(!dp.some((n) => nomiB.includes(n)), `piano B: i posti proposti non tornano in «Da prenotare» (${dp.join(", ")})`); }
+      ok(!dp.some((n) => nomiB.includes(n)) && !dp.includes("Trattoria Piena"), `piano B: né i posti proposti né quello pieno tornano in «Da prenotare» (${dp.join(", ")})`); }
     { const w = await bp.evaluate(() => document.scrollingElement.scrollWidth); const b = await bp.getByTestId("piano-b-prenota").first().boundingBox(); const x = await bp.getByTestId("piano-b-chiudi").boundingBox();
       ok(w <= 390 && b && b.height >= 44 && x && x.height >= 44, `piano B: niente scorrimento orizzontale, «Prenota» e ✕ alti 44 px (${w}px, ${b?.height}, ${x?.height})`); }
     await bp.evaluate(() => window.scrollTo(0, 0));
