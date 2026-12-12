@@ -63,6 +63,12 @@ export async function segnaVisitaFuori(userIdDato: string | null, place: string,
     return e ? null : { esito: "nuova", volte: 1, placeId };
   }
   const prima = visiteDi(tags, data.visite);
+  // Provato senza data (righe vecchie, «Non ricordo»): può essere proprio questa cena. Si mette la data, senza contare
+  // un ritorno: meglio una visita in meno che una inventata.
+  if (!giorno && prima <= 1) {
+    const { error: e } = await client.from("saved_places").update({ tags: conVoto(tags), visited_at: date }).eq("user_id", userId).eq("place_id", placeId);
+    return e ? null : { esito: "stessa", volte: prima, placeId };
+  }
   if (giorno === date) {
     if (voto && !tags.includes(voto)) {
       const { error: e } = await client.from("saved_places").update({ tags: conVoto(tags) }).eq("user_id", userId).eq("place_id", placeId);
