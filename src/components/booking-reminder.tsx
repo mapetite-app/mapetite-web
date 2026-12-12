@@ -424,7 +424,8 @@ export default function BookingReminder() {
                   if (outcome !== "non-andato") track("ci_sono_stato", { id: b.placeId }, { fonte: "prenota", stato: outcome });
                   // 12/12: la visita va anche sulla mappa (o conta come un ritorno), come da «Le mie prenotazioni».
                   if (outcome !== "non-andato" && b.date) void segnaVisitaFuori(null, b.placeId, b.date, outcome === "bene" ? "Mi è piaciuto" : "Non fa per me").then((v) => {
-                    if (v && v !== "senza-posto") trackFeature("visita_da_prenotazione", { stato: v.esito, risultati: v.volte, contesto: "promemoria" });
+                    if (!v) trackFeature("visita_da_prenotazione", { stato: "errore", contesto: "promemoria" });
+                    else if (v !== "senza-posto") trackFeature("visita_da_prenotazione", { stato: v.esito, risultati: v.volte, contesto: "promemoria" });
                   });
                 }}
                 className="min-h-10 rounded-pill border border-border bg-white px-3 text-sm font-display font-semibold text-brand active:scale-95"

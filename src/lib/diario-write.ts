@@ -36,6 +36,7 @@ const VOTI = ["Mi è piaciuto", "Non fa per me"];
 
 export async function segnaVisitaFuori(userIdDato: string | null, place: string, date: string, voto: "Mi è piaciuto" | "Non fa per me" | null): Promise<VisitaFuori | "senza-posto" | null> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  if (!place.trim()) return "senza-posto";
   const client = await browserClient().catch(() => null);
   if (!client) return null;
   // Senza id (promemoria in home e profilo): quello della sessione sul telefono, senza chiamate in più.
@@ -71,7 +72,8 @@ export async function segnaVisitaFuori(userIdDato: string | null, place: string,
     return e ? null : { esito: "stessa", volte: prima, placeId };
   }
   // Revisore 12/12 (grave): la cena di venerdì segnata sabato dalla scheda («Com'è andata?» parte da oggi) è la stessa
-  // visita della prenotazione di venerdì. Con una visita sola e un giorno di scarto: si corregge la data, niente ritorno.
+  // visita della prenotazione di venerdì. Con una visita sola e un giorno di scarto: si corregge la data, niente ritorno
+  // (anche due uscite vere in giorni di fila contano una: meglio una visita in meno che una inventata).
   if (giorno && giorno !== date && prima <= 1 && Math.abs(Date.parse(`${giorno}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) <= 86_400_000) {
     const { error: e } = await client.from("saved_places").update({ tags: conVoto(tags), visited_at: date }).eq("user_id", userId).eq("place_id", placeId);
     return e ? null : { esito: "stessa", volte: prima, placeId };
